@@ -1,5 +1,5 @@
 #!/bin/bash
-# 27. Uninstall gives the home directory back as it was
+# 30. Uninstall gives the home directory back as it was
 
 INNER=default   # the socket install.sh uses, in the private TMUX_TMPDIR of this case
 DIR="$HOME/.tmux-persistent-console"

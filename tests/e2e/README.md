@@ -79,9 +79,9 @@ just e2e --src /tmp/v0.2.1
 | 24 ★ | `connect-console`, `console-help` | 2 of 4 fail | a closed console 1 opens console 10; the help is an old one |
 | 25 | `PTTY_AWAKE` | 5 of 5 fail | new in this version |
 | 26 | Settings for AI programs | 4 of 10 fail | Shift+Enter arrives as Enter, a long output is cut. On tmux 3.2a Esc comes late and programs do not learn that you left |
-| 27 ★ | Uninstall | 12 of 12 fail | the user's tmux config does not come back, files stay behind |
 | 28 | `ptty-doctor` | 9 of 9 fail | new in this version |
 | 29 ★ | Install over the first versions | 2 of 2 fail | the installer writes into the old folder, or stops |
+| 30 ★ | Uninstall | 12 of 12 fail | the user's tmux config does not come back, files stay behind |
 
 The wheel case, the cases of 18 and 22, those of 23 and 24 that are not about the
 config or the help, and the clipboard, terminal and shell cases of 26 were also seen
