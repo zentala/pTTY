@@ -13,7 +13,7 @@ Checks recent builds on GitHub Actions.
 **Usage:**
 ```bash
 ./tools/check-ci.sh              # Check main branch
-./tools/check-ci.sh develop      # Check develop branch
+./tools/check-ci.sh my-branch    # Check another branch
 ```
 
 **Output:**
@@ -26,12 +26,12 @@ Branch: main
 
 📊 Latest Workflow Runs:
 
-✅ 🧪 Test Infrastructure
+✅ CI
    Status: completed | Conclusion: success
    Date: 2025-10-07
    URL: https://github.com/zentala/pTTY/actions/runs/...
 
-🔄 🔒 Security Scan
+🔄 Release
    Status: in_progress | Conclusion: running
    Date: 2025-10-07
    URL: https://github.com/zentala/pTTY/actions/runs/...
@@ -82,7 +82,7 @@ Pushes to GitHub and automatically watches the build status.
 **Usage:**
 ```bash
 ./tools/push-and-watch.sh              # Push to main and watch
-./tools/push-and-watch.sh develop      # Push to develop and watch
+./tools/push-and-watch.sh my-branch    # Push another branch and watch
 ```
 
 **What it does:**
@@ -115,84 +115,16 @@ Continue watching with:
 
 ---
 
-## 📋 Workflow Descriptions
+## 📋 Workflows
 
-The repo's GitHub Actions workflows:
+| File | Runs on | Does |
+|---|---|---|
+| `ci.yml` | pull request to `main`, push to `main` | all tests; `gate` is the required check |
+| `release.yml` | push to `main` | tags and publishes a version that is not published yet |
+| `tag-validation.yml` | a tag pushed by a person | checks that the installer can use that tag |
 
-### 🧪 Test Infrastructure (`test-infrastructure.yml`)
-
-**Trigger:**
-- Push to `main` or `develop`
-- Pull Request to `main`
-- Manual dispatch (workflow_dispatch)
-
-**Jobs:**
-
-1. **Quick Validation** (always)
-   - Checks bash script syntax
-   - Validates tmux.conf
-   - Checks Terraform config
-
-2. **Cloud Testing** (main/PR/manual only)
-   - Deploys to Oracle Cloud Free Tier
-   - Installs pTTY
-   - Runs the automated test suite
-   - Cleanup (tears down the infrastructure)
-
-3. **Security Scan**
-   - Checkov (Terraform security)
-   - TruffleHog (secret detection)
-
-**Test types** (manual dispatch):
-- `full` - Full test suite (default)
-- `quick` - Fast tests only
-- `stress` - 3 test cycles
-
-**Duration:** ~15-30 minutes (with Oracle Cloud)
-
----
-
-### 📦 Release (`release.yml`)
-
-Creates a release automatically when a tag is pushed.
-
-**Trigger:**
-- Tag push: `v*` (e.g. `v3.0`, `v3.1-beta`)
-
-**What it does:**
-- Creates a GitHub Release
-- Generates a changelog
-- Attaches install files
-
----
-
-### 🔍 PR Validation (`pr-validation.yml`)
-
-Validates pull requests.
-
-**Trigger:**
-- PR opened
-- PR updated
-
-**What it checks:**
-- Code syntax
-- Unit tests
-- Conflicts with main
-
----
-
-### 🐳 Docker Test (`docker-test.yml`)
-
-Tests in a clean Docker environment.
-
-**Trigger:**
-- Push to `src/`, `tests/`, `Dockerfile`
-- Pull Request
-
-**What it tests:**
-- Docker image build
-- Install inside the container
-- Basic tmux functionality
+Nothing runs on `dev`. The flow is described in
+[CONTRIBUTING.md](../CONTRIBUTING.md#dev-and-main).
 
 ---
 
@@ -294,19 +226,6 @@ gh run rerun <run-id>
 ./tools/watch-ci.sh
 ```
 
-### Manual workflow trigger
-
-```bash
-# Trigger test-infrastructure with specific test type
-gh workflow run test-infrastructure.yml \
-  --ref main \
-  -f test_type=stress \
-  -f keep_infrastructure=false
-
-# Watch it
-./tools/watch-ci.sh
-```
-
 ---
 
 ## 🐛 Troubleshooting
@@ -350,29 +269,8 @@ gh auth login
 
 ### Build doesn't start
 
-**Problem:** The workflow may not trigger on your branch.
-
-**Solution:**
-```bash
-# Check workflow triggers
-cat .github/workflows/test-infrastructure.yml | grep -A 5 "on:"
-
-# Manual trigger if allowed
-gh workflow run test-infrastructure.yml --ref your-branch
-```
-
-### No builds show up for your commit
-
-**Problem:** The commit may not match the trigger paths (e.g. docs-only change).
-
-**Solution:**
-```bash
-# Check what paths trigger workflow
-cat .github/workflows/test-infrastructure.yml | grep -A 10 "paths:"
-
-# If you want to force run:
-gh workflow run test-infrastructure.yml
-```
+CI starts for a pull request to `main` and for `main` itself, not for a push to
+`dev` or to a feature branch.
 
 ---
 
@@ -380,7 +278,6 @@ gh workflow run test-infrastructure.yml
 
 - **GitHub Actions**: `.github/workflows/`
 - **CI/CD Tests**: `tests/README.md`
-- **Oracle Cloud Setup**: `tests/terraform/README.md`
 
 ---
 

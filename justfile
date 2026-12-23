@@ -4,8 +4,8 @@
 default:
     @just --list
 
-# syntax, references and unit tests; needs only bash
-check: syntax refs test
+# all tests this machine can run
+check: syntax refs test test-release e2e-if-possible
 
 syntax:
     @for f in install.sh $(git ls-files '*.sh'); do bash -n "$f" || exit 1; done
@@ -19,6 +19,24 @@ refs:
 test:
     bash tests/unit/test-session-list.sh
     bash tests/unit/test-sha256-verify.sh
+
+# the release scripts, in a temporary repository
+test-release:
+    bash tests/unit/test-release.sh
+
+# end-to-end tests on this machine's tmux; needs Linux, tmux and fzf
+e2e *args:
+    tests/e2e/run.sh {{args}}
+
+# end-to-end tests on every supported tmux version; needs docker
+e2e-matrix *args:
+    tests/e2e/matrix.sh {{args}}
+
+[private]
+e2e-if-possible:
+    @if [ "$(uname)" = Linux ] && command -v tmux > /dev/null && command -v fzf > /dev/null; \
+    then tests/e2e/run.sh; \
+    else echo "e2e: NOT RUN, it needs Linux with tmux and fzf (or docker: just e2e-matrix)"; fi
 
 # needs shellcheck
 lint:

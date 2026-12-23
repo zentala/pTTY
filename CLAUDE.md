@@ -8,7 +8,7 @@ for this repository.
 - Product: pTTY, an opinionated tmux preset for persistent AI coding terminals.
 - Current milestone: v0.2 pre-release hardening.
 - Release gate: follow `.plan/REVIEW.md` and `.plan/epic-v0.2-ptty/ORCHESTRATOR.md`.
-- Do not tag a release while `.plan/REVIEW.md` says `NO-GO`.
+- Do not prepare a release while `.plan/REVIEW.md` says `NO-GO`.
 
 ## Product Contract
 
@@ -57,31 +57,29 @@ changing behavior.
   Any new referenced file must be included in the remote download list in
   `install.sh`.
 
-## Release Process
+## Branches and Releases
 
-**The only supported way to cut a release is `scripts/release.sh <version>`.**
-Never hand-edit `PTTY_VERSION`, `MANIFEST_SHA256`, `SHA256SUMS`, the `VERSION`
-constants in `src/mission-control.sh` / `src/help-reference.sh`, or git tags —
-hand-editing is how the v0.2.0 incident happened (tag cut without
-`SHA256SUMS`; every fresh install died on a 404).
+Work on `dev`. A merge to `main` publishes. The full flow is in
+[CONTRIBUTING.md](CONTRIBUTING.md#dev-and-main).
 
-How releasing works:
+- **`scripts/release.sh <version>` on `dev` is the only way to prepare a
+  release.** Never edit `PTTY_VERSION`, `MANIFEST_SHA256`, `SHA256SUMS`, the
+  `VERSION` constants in `src/mission-control.sh` and `src/help-reference.sh`, or
+  tags by hand. A hand-made tag without `SHA256SUMS` broke every new install of
+  v0.2.0.
+- The script makes one commit. It pushes and tags nothing. The `Release` workflow
+  tags and publishes after the merge to `main` (`scripts/publish-release.sh`).
+- Write changes under `## [Unreleased]` in `CHANGELOG.md` as you go. The script
+  turns that section into the release notes.
+- GitHub runs no tests on `dev`: run `just check` yourself. On a pull request to
+  `main` the `gate` job needs every test, and refuses changed installed files
+  without a new version (`scripts/check-release.sh`).
+- `tools/gen-sha256sums.sh --check` is red on `dev` between releases. That is
+  expected; do not regenerate the hashes.
 
-1. Write the changes under a `## [Unreleased]` heading in `CHANGELOG.md`
-   (merged to main like any other change).
-2. On a clean, pushed main: `scripts/release.sh X.Y.Z --dry-run` to see the
-   plan, then without `--dry-run` to release. The script bumps every embedded
-   version, regenerates the manifest and its pinned hash, stamps the
-   changelog, commits, tags `vX.Y.Z`, pushes, and polls
-   raw.githubusercontent.com until the tag serves `SHA256SUMS`.
-3. CI enforces the contract: `tag-validation.yml` rejects tags whose tree
-   breaks the installer, and `pr-validation.yml` fails main whenever
-   `install.sh` points at a ref that does not serve the manifest.
-
-Mental model: the public one-liner serves `install.sh` from **main**, but the
-script downloads payload files from tag `v$PTTY_VERSION` — so the version
-constant on main is a promise that the tag exists and contains `SHA256SUMS`.
-`release.sh` keeps that promise atomically.
+Why: the public one-liner serves `install.sh` from **main**, but the script
+downloads the other files from tag `v$PTTY_VERSION`. So the version on main is a
+promise that the tag exists and holds those files.
 
 ## Development Rules
 
@@ -95,18 +93,14 @@ constant on main is a promise that the tag exists and contains `SHA256SUMS`.
 
 ## Local Validation
 
-Run the relevant subset before marking work complete:
+Run before marking work complete:
 
 ```bash
-bash -n install.sh
-for script in src/*.sh tools/*.sh tests/scripts/*.sh; do bash -n "$script"; done
-bash tools/check-tmux-references.sh
-bash tools/check-markdown-links.sh README.md CLAUDE.md
+just check          # everything this machine can run
+just e2e reset      # only the end-to-end cases with "reset" in the name
+just e2e-matrix     # tmux 3.2a, 3.3a, 3.4 and 3.5a; needs docker
 ```
 
-On Linux with tmux available, also run:
-
-```bash
-tmux -f src/tmux.conf start-server \; source-file src/tmux.conf \; list-keys
-tests/docker/test-local.sh test
-```
+The end-to-end tests need Linux; `just check` says when it left them out. They
+use a private tmux socket and HOME and never touch running sessions. Add a case
+for every bug a user can see: [tests/e2e/README.md](tests/e2e/README.md).
