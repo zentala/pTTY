@@ -10,7 +10,8 @@ echo ""
 if command -v systemctl &> /dev/null; then
     if [ -f "$HOME/.config/systemd/user/tmux-console.service" ]; then
         echo "🛑 Disabling systemd autostart..."
-        systemctl --user disable --now tmux-console.service 2>/dev/null || true
+        # No --now: the unit refuses to be stopped. The consoles are closed below.
+        systemctl --user disable tmux-console.service 2>/dev/null || true
         rm -f "$HOME/.config/systemd/user/tmux-console.service"
         systemctl --user daemon-reload 2>/dev/null || true
         echo "   ✓ Removed tmux-console.service"

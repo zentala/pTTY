@@ -33,6 +33,8 @@ second pair of quotes, as above, or stdin with `-`, which needs none.
 sent to a `running` program goes to that program, not to a shell. `list` knows
 only the name of the program and calls a running shell script `idle` too. `wait`
 looks closer, so ask it before you type into a console you did not start.
+Then read its last lines: if a person has typed something after the prompt and
+not pressed Enter, your text is added to it.
 
 One sender per console: two that send at the same moment mix their text.
 
@@ -56,7 +58,7 @@ count starts over.
 - If the screen was cleared and then shows exactly the same lines again, they do
   not count as new.
 - tmux keeps a limited history, `history-limit` lines. If more arrived since your last read, the
-  oldest are gone, and lines that repeat may be printed again.
+  oldest are gone, and lines that repeat may be printed again or left out.
 
 ### Wait until it is done or needs you
 
@@ -70,7 +72,11 @@ ssh HOST ptty wait 5 --for quiet --seconds 20
 ends in `idle`. An AI CLI keeps running when it has finished its turn, so it has
 to ring the [bell](#make-the-ai-cli-ring-the-bell).
 
-- `idle`: the shell of the console waits for a command.
+- `idle`: the shell of the console waits for a command. This is reliable in bash,
+  zsh and fish. Other shells, such as dash, count as idle too while they run a
+  loop or `read`. A question that hides the key you press (`read -s -n 1`), or
+  `read -e`, looks like a prompt. A shell without line editing, or one started
+  with options such as `-o vi`, is never idle: `wait` times out.
 - `bell`: a bell counts from your last `send` on. Sending text answers it.
 - `text`: only output newer than the call counts. For a program that may answer
   before the call, use `read --new`.
@@ -92,7 +98,7 @@ ssh HOST ptty wait 5 --timeout 3600 && ssh HOST ptty read 5 --new
 | `needs-you` | The program rang the bell and nobody has looked yet |
 | `running` | A program runs |
 | `idle` | A shell waits for a command |
-| `asleep` | The console does not exist yet; `ptty send` and `ptty open` start it |
+| `asleep` | The console does not run yet, like 5-10 on a new server; `ptty send` and `ptty open` start it |
 
 | Exit code | Means |
 |---|---|
@@ -117,11 +123,20 @@ The bell is how a console says "needs you" in the tab bar, in `ptty list` and to
 **Claude Code**, `~/.claude/settings.json`:
 
 ```json
-{ "preferredNotifChannel": "terminal_bell" }
+{
+  "preferredNotifChannel": "terminal_bell",
+  "hooks": {
+    "Stop": [
+      { "hooks": [{ "type": "command", "command": "echo '{\"terminalSequence\": \"\\u0007\"}'" }] }
+    ]
+  }
+}
 ```
 
-It rings about a minute after Claude has finished, or a few seconds after it asked
-for permission, and only while nobody seems to be at that console.
+The first line rings a few seconds after Claude asked for permission, and about a
+minute after it has finished, unless you typed there since. The `Stop` hook rings
+as soon as it has finished, so with both you hear it twice if you do not answer.
+A hook has no terminal, so it hands the bell to Claude Code ([docs](https://code.claude.com/docs/en/hooks)).
 
 **Codex CLI**, `~/.codex/config.toml`. Without `always` it stays silent while its
 terminal has the focus:

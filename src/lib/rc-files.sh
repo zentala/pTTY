@@ -32,6 +32,10 @@ write_rc_file() { # <file> <text>
         return
     fi
     [ -w "$file" ] || return 1
+    if [ -e "$copy" ]; then
+        echo "   ⚠ $copy is left from an interrupted run, or yours. Compare it with $file, then move it away."
+        return 1
+    fi
     cp -p "$file" "$copy" || { rm -f "$copy"; return 1; }
     if ! printf '%s' "$2" > "$file"; then
         cat "$copy" > "$file" && rm -f "$copy"
@@ -63,11 +67,18 @@ without_unmarked_blocks() {
     sed -e '/^# tmux-persistent-console$/{N;N;d;}' -e '/^# Safe exit wrapper for tmux sessions$/{N;d;}'
 }
 
+# True when a start mark has lost its end mark: the text below it may be the user's.
+has_open_block() {
+    awk '/^# >>> pTTY( path)? >>>$/ { bad = bad || open; open = 1 }
+         /^# <<< pTTY( path)? <<<$/ { open = 0 }
+         END { exit !(bad || open) }'
+}
+
 # A file that holds nothing else came from install.sh and goes away.
 clean_rc_file() { # <file>
     local text
     [ -f "$1" ] || return 0
-    if read_rc_file "$1"; then
+    if read_rc_file "$1" && ! has_open_block <<< "$RC_TEXT"; then
         text=$(sed -e '/^# >>> pTTY path >>>$/,/^# <<< pTTY path <<<$/d' \
             -e '/^# >>> pTTY >>>$/,/^# <<< pTTY <<<$/d' <<< "${RC_TEXT}x" | without_unmarked_blocks)
         text="${text%x}"
@@ -75,5 +86,5 @@ clean_rc_file() { # <file>
         if [ -z "${text//[[:space:]]/}" ] && [ ! -L "$1" ]; then rm -f "$1"
         else write_rc_file "$1" "$text"; fi && echo "   ✓ Removed the pTTY lines from $1" && return
     fi
-    echo "   ⚠ Could not change $1. Remove the lines between the pTTY marks yourself."
+    echo "   ⚠ Could not change $1. Remove the pTTY lines yourself."
 }

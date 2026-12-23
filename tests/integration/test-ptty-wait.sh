@@ -26,7 +26,13 @@ busy=(
     'bash < job.sh'
     'read -t 2 -p "name? " x; touch ended'
     'end=$((SECONDS + 2)); while [ $SECONDS -le $end ]; do :; done; touch ended'
+    '(cd / && ~/raw.sh; true); touch ended'
+    'for i in 1; do ~/raw.sh; done | cat; touch ended'
+    'read -t 2 -n 1 -p "Delete all? [y/N] " x; touch ended'
 )
+# An AI CLI or a pager sets the terminal to single keys itself.
+printf '#!/bin/sh\nstty raw -echo; sleep 2; stty sane\n' > "$HOME/raw.sh"
+chmod +x "$HOME/raw.sh"
 busy_until_done() { # <shell> <command>...
     local shell="$1" command
     shift
@@ -41,7 +47,7 @@ busy_until_done bash "${busy[@]}"
 if command -v zsh > /dev/null; then
     touch "$HOME/.zshrc"
     ptty send 10 zsh; ptty wait 10 --for idle > /dev/null
-    busy_until_done zsh "${busy[@]:0:6}"
+    busy_until_done zsh "${busy[@]:0:6}" "${busy[@]:8:2}"
 fi
 
 # The shell reads a slow start file first, and says something while it does.
@@ -54,6 +60,15 @@ tmux kill-session -t =console-6
 printf 'touch pasted-early\ntouch pasted-late' | ptty send 6 - --no-enter
 sleep 2 # until the start file has ended
 assert_eq "a paste into a console that just woke up runs nothing" no "$([ -e "$HOME/pasted-early" ] && echo yes || echo no)"
+cp "$WORK/profile" "$HOME/.bash_profile"
+
+echo 'sleep 600 &' >> "$HOME/.bash_profile"
+ptty reset 6 --yes
+assert_eq "a job that the start file left behind does not count" idle "$(ptty wait 6 --for idle --timeout 5)"
+cp "$WORK/profile" "$HOME/.bash_profile"
+echo 'set +o emacs' >> "$HOME/.bash_profile"
+ptty reset 6 --yes
+assert_eq "a prompt that ptty does not know is named" yes "$(grep -q 'no prompt' "$ERR" && echo yes)"
 cp "$WORK/profile" "$HOME/.bash_profile"
 
 ptty send 7 'sleep 30'

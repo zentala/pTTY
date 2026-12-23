@@ -1,3 +1,4 @@
+#!/bin/bash
 # The laptop side of the animation. "ssh" is played by a tmux client on the same
 # machine; drop.sh kills that client the way a lost network does.
 . /tmp/ptty-demo/env.sh

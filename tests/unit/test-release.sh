@@ -130,6 +130,10 @@ tagged="$(git rev-parse HEAD)"
 echo y >> README.md; git commit -q -m docs -- README.md
 ok "the next push to main does nothing" says "nothing to do" scripts/publish-release.sh
 rm "$RELEASES/v$NEW"
+sed -i "s/^## \[$NEW\]/## [renamed]/" CHANGELOG.md
+ok "without a changelog section it fails" fails_with "add its changelog section" scripts/publish-release.sh
+ok "and publishes nothing" [ ! -e "$RELEASES/v$NEW" ]
+git checkout -q -- CHANGELOG.md
 ok "the next push finishes a broken one too" says "Published v$NEW" scripts/publish-release.sh
 ok "with the notes of that version" same "- shiny & new" "$(cat "$RELEASES/v$NEW")"
 ok "and moves no tag" same "$tagged" "$(git ls-remote origin "refs/tags/v$NEW^{}" | cut -f1)"

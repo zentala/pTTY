@@ -64,7 +64,7 @@ test_from_v0_2_1_with_programs_running() {
     expect "the terminal shows the old help" eval '[ "$(client_session)" = help ]'
 
     install "$SRC" --update
-    keeps console- "$before"
+    keeps console- "$before"   # all ten, although a new install starts four
     pane_has 4 "half a prompt" || fail "the text in console-4 is gone"
     expect "the terminal is back in console-1" on_console 1
     expect "the new bar marks F1" tab_current F1

@@ -83,9 +83,9 @@ if run_remote "tmux ls | grep -E 'console-(10|[1-9])'" "Test 2: Console sessions
     ((TESTS_PASSED++))
 fi
 
-# Test 3: All 10 sessions exist
+# Test 3: The first 4 sessions exist
 ((TESTS_TOTAL++))
-if run_remote "[ \$(tmux ls | grep -c 'console-') -eq 10 ]" "Test 3: All 10 console sessions exist"; then
+if run_remote "[ \$(tmux ls | grep -c 'console-') -eq 4 ]" "Test 3: The first 4 console sessions exist"; then
     ((TESTS_PASSED++))
 fi
 

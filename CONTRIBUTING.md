@@ -56,7 +56,8 @@ tests or workflows needs no release.
 
 Between the merge and the tag the installer cannot download its files; it says
 that a release may be on its way. If the `Release` workflow fails half way,
-re-run it. It picks up where it stopped, and so does the next push to `main`.
+re-run it. It picks up where it stopped, and so does the next push to `main`
+that keeps the version.
 
 ### Making `gate` required
 

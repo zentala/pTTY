@@ -40,6 +40,7 @@ for ((attempt = 1; ; attempt++)); do
 done
 echo "$tag serves SHA256SUMS."
 
-scripts/changelog-section.sh "$version" \
-    | gh release create "$tag" --repo "$repo" --verify-tag --title "pTTY $tag" --notes-file -
+# Not a pipe: gh would publish a release with empty notes when the section is missing.
+notes="$(scripts/changelog-section.sh "$version")" || die "$tag has a tag but no release: add its changelog section"
+gh release create "$tag" --repo "$repo" --verify-tag --title "pTTY $tag" --notes-file - <<< "$notes"
 echo "Published $tag."

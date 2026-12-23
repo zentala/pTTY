@@ -129,7 +129,7 @@ section "tmux sessions"
 if command -v tmux &> /dev/null; then
     if tmux ls 2>/dev/null | grep -q "^console-1:"; then
         n=$(tmux ls 2>/dev/null | grep -c "^console-")
-        ok "$n console-* sessions running"
+        ok "$n console-* sessions running (one that is asleep starts when you open it)"
         tmux ls 2>/dev/null | grep "^console-" | sed 's/^/    /'
     else
         err "no console-* sessions found — service may have started but setup.sh failed"

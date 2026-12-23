@@ -42,7 +42,7 @@ test_installs_every_file() {
     local wrong; wrong="$(diff -rq "$SRC/src" "$dir" | grep -v "^Only in $dir")"
     [ -z "$wrong" ] || fail "not installed as released: $wrong"
     cmp "$SRC/scripts/doctor.sh" "$dir/doctor.sh" || fail "doctor.sh was not installed"
-    tmux has-session -t =console-10 || fail "the consoles were not created"
+    tmux has-session -t =console-4 || fail "the consoles were not created"
 }
 
 test_names_the_causes_of_a_failed_download() {

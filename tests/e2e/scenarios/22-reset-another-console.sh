@@ -53,6 +53,13 @@ test_with_the_ptty_command() {
     check_only_3_was_reset
 }
 
+test_opens_the_shell_of_the_user() {
+    prepare
+    inner set -g default-shell /bin/sh
+    TMUX="$TMUX_TMPDIR/tmux-$(id -u)/$INNER,0,0" bash "$HOME/.tmux-persistent-console/restart-session.sh" console-3 || fail "the reset failed"
+    expect "console-3 runs sh, not bash" running 3 sh
+}
+
 test_a_console_with_two_windows() {
     hide_commands gum
     prepare

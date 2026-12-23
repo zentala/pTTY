@@ -20,7 +20,7 @@ require_number() { # <option> <value>
 
 require_server() {
     tmux list-sessions >/dev/null 2>&1 ||
-        die 1 "tmux is not running. Start all consoles with: setup-console-sessions"
+        die 1 "tmux is not running. Start the consoles with: setup-console-sessions"
 }
 
 # Sets SESSION from what the user typed: 5, f5, F5, console-5 or the name of
@@ -76,20 +76,34 @@ shell_is_back() {
     IFS='|' read -r pid tty command < <(tmux display-message -p -t "=$SESSION:" \
         '#{pane_pid}|#{pane_tty}|#{pane_current_command}')
     is_shell "$command" || return 1
-    # These three read keys one by one at their prompt, and only there.
-    case "${command#-}" in bash|zsh|fish) reads_single_keys "$tty" || return 1 ;; esac
+    # These three set the terminal to single keys at their prompt, and only there.
+    case "${command#-}" in bash|zsh|fish) edits_a_line "$tty" || return 1 ;; esac
     # The shell owns the terminal, or a shell started without a script does.
     front=$(ps -o tpgid= -p "$pid" 2>/dev/null) || return 0 # no usable ps: trust the name
     front="${front//[[:space:]]/}"
+    ! shares_terminal "$front" "$tty" || return 1
     [ "$front" = "$pid" ] && return 0
     args=$(ps -o args= -p "$front" 2>/dev/null)
     [[ "$args" =~ ^[^\ ]+(\ --(rcfile|init-file)\ [^\ ]+|\ --[^\ ]+|\ -[^-c\ ]+)*$ ]]
 }
 
-reads_single_keys() { # <terminal>
+# Without -echo it is `read -n 1`, a question that one key answers.
+edits_a_line() { # <terminal>
     local mode
     mode=$(stty -a -F "$1" 2>/dev/null || stty -a -f "$1" 2>/dev/null) || return 0
-    [[ "$mode" == *-icanon* ]]
+    [[ "$mode" == *-icanon* && "$mode" =~ -echo([[:space:]]|$) ]]
+}
+
+# `(cd app; claude)` runs in the process group of a shell, and tmux names the
+# shell. What a start file left in the background is there too, but does not read
+# the terminal.
+shares_terminal() { # <process group> <terminal>
+    local pid stat group
+    while read -r pid stat group; do
+        [ "$group" = "$1" ] && [ "$pid" != "$1" ] && [[ "$stat" != Z* ]] || continue
+        [ "$(readlink "/proc/$pid/fd/0" 2>/dev/null || echo "$2")" != "$2" ] || return 0
+    done < <(ps -A -o pid=,stat=,pgid= 2>/dev/null)
+    return 1
 }
 
 # A new shell drops or garbles what is typed before its prompt is up.
@@ -98,4 +112,5 @@ wait_for_prompt() {
         [ -n "$(capture_text)" ] && shell_is_back && return
         sleep 0.1
     done
+    echo "ptty: $SESSION shows no prompt that ptty knows after 10 seconds. Check it with: ptty read $(short_name)" >&2
 }
