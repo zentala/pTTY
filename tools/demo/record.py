@@ -4,8 +4,9 @@
 usage: record.py scene.json out.jsonl
 
 A scene is {"cols", "rows", "cmd", "steps": [...]}. Each step may hold, in this
-order: "sh" (run a command outside the terminal), "cap" (caption), "key" (name
-shown on the key caps), "send" (bytes to type at once), "type" (text typed letter
+order: "step" (number of the step that starts), "lost" (the picture freezes until
+the next step), "sh" (run a command outside the terminal), "cap" ([caption, keys]),
+"card" (the end card), "key" (these keys go down), "send" (bytes to type at once), "type" (text typed letter
 by letter), "click" ([column, row, button]), "wait" (seconds), "shot" (file name
 of a still).
 """
@@ -57,9 +58,12 @@ class Recorder:
         os.write(self.fd, text.encode())
 
     def step(self, step):
+        for kind in ("step", "lost"):
+            if kind in step:
+                self.emit(kind, step[kind])
         if "sh" in step:
             os.system(step["sh"])
-        for kind in ("cap", "key"):
+        for kind in ("cap", "card", "key"):
             if kind in step:
                 self.emit(kind, step[kind])
         if "send" in step:
@@ -69,8 +73,6 @@ class Recorder:
             self.pump(0.07)
         if "click" in step:
             col, row, button = step["click"]
-            self.emit("click", [col, row])
-            self.pump(0.45)
             self.write(f"\x1b[<{button};{col};{row}M\x1b[<{button};{col};{row}m")
         alive = self.pump(step.get("wait", 0.5))
         if "shot" in step:

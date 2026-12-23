@@ -74,6 +74,8 @@ start_consoles() {
 python3 "$HERE/scenes.py" "$OUT"
 for scene in tour full phone; do
     prepare
+    # Slower in the animation: the screen should change once a second at most.
+    if [ "$scene" = tour ]; then echo 'export DEMO_PACE=1.1' >> "$DEMO/home/.bashrc"; fi
     start_consoles
     python3 "$HERE/record.py" "$OUT/$scene.json" "$OUT/$scene.jsonl"
 done

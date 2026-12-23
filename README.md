@@ -5,7 +5,7 @@ Linux gives you `Ctrl+Alt+F1`, `F2`, `F3`: one key, one console. pTTY gives you 
 It is a tmux setup in plain Bash. You install it on the server. Your laptop needs only ssh.
 
 <!-- NOTE(intent): recorded from the real program by tools/demo; re-record with `just demo` after a visible change -->
-![Console 2 turns amber because an agent waits for an answer. Ctrl+F2 opens it, Ctrl+F11 shows all consoles, ssh drops, and after reconnecting the agent in console 1 is still working.](docs/images/demo.webp)
+![pTTY in five steps. Connect with ssh: console 1 opens. Switch: Ctrl+F2 opens console 2, amber because it waits for you. See all: Ctrl+F11 lists the ten consoles. Lose Wi-Fi: the connection is gone. Come back: the agent in console 1 kept working.](docs/images/demo.webp)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Built on tmux](https://img.shields.io/badge/Built%20on-tmux-green.svg)](https://github.com/tmux/tmux)
