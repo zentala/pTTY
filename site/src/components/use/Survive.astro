@@ -1,17 +1,16 @@
 ---
 /** Leaving, and what ends a program: said once, with a mark on every line. */
-import narrow from '../data/screens-48.json'
-import type { Recording } from '../lib/screens'
-import Icon from './Icon.astro'
-import Screen from './Screen.astro'
+import { SCREENS } from '../../lib/recordings'
+import Icon from '../Icon.astro'
+import Screen from '../Screen.astro'
 
-const recording = narrow as unknown as Recording
+const recording = SCREENS.narrow
 /** The command, the three lines of the note, and the prompt of the laptop. */
 const LEAVE_ROWS = 5
 /** The longest of those lines, so the note is set as large as its column allows. */
 const LEAVE_COLS = 42
 const LEAVE_LABEL =
-  'A terminal on your laptop after exit. It says: Console 3 keeps running on this server. Come back: the same ssh command.'
+  'A terminal on your laptop after exit. It says: Console 3 keeps running on this server. Come back: the same SSH command.'
 
 const KEEPS = ['The connection drops', 'Wi-Fi or VPN changes', 'The laptop sleeps or restarts', 'You close the window', 'You type exit']
 const ENDS = [
@@ -100,6 +99,7 @@ const ENDS = [
   }
   /* One tone above the black band, so the laptop's terminal has an edge. */
   .leave :global(.terminal) {
+    max-width: 30rem;
     background: var(--bar);
   }
   .leave :global(.terminal pre) {

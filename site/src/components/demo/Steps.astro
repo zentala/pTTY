@@ -1,0 +1,197 @@
+---
+/**
+ * The five steps of the demo as a stepper: numbers on one line, joined by a line
+ * that fills as the demo goes on. Below it stand the keys and the sentence of the
+ * current step. Without JavaScript it is a plain numbered list.
+ */
+import { STEPS } from '../../lib/demo'
+import Chord from '../Chord.astro'
+import Icon from '../Icon.astro'
+---
+
+<ol class="steps">
+  {
+    STEPS.map((step, i) => (
+      <li>
+        <button class="step" type="button" data-step={i} aria-current={i === 0 ? 'step' : undefined}>
+          <span class="n">{i + 1}</span>
+          <span class="name">{step.name}</span>
+        </button>
+        <p class="detail">
+          <span class="how">
+            {step.keys && <Chord keys={step.keys} />}
+            {step.command && <code>{step.command}</code>}
+            {step.icon && <Icon name={step.icon} />}
+          </span>
+          <span class="say">{step.say}</span>
+        </p>
+      </li>
+    ))
+  }
+  <li class="free needs-js"><p class="detail" data-free></p></li>
+</ol>
+
+<style>
+  .steps {
+    --rail: color-mix(in srgb, var(--line) 45%, var(--ground));
+    display: grid;
+    grid-template-columns: auto repeat(4, minmax(0.5rem, 1fr) auto);
+    align-items: center;
+    gap: 0.25rem 0.5rem;
+    min-width: 0;
+  }
+  li {
+    display: contents;
+  }
+  .step {
+    display: inline-flex;
+    grid-row: 1;
+    align-items: center;
+    gap: 0.5rem;
+    height: var(--control);
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--ink-soft);
+    font-weight: 650;
+    white-space: nowrap;
+  }
+  .n {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 1.875rem;
+    height: 1.875rem;
+    border: var(--border) solid var(--line);
+    border-radius: 50%;
+    background: var(--surface);
+    color: var(--ink);
+    font-size: var(--size-small);
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+  }
+  .step:hover .n {
+    border-color: var(--here);
+    box-shadow: inset 0 0 0 1px var(--here);
+  }
+  .step:hover .name {
+    text-decoration: underline 2px var(--here);
+    text-underline-offset: 0.3em;
+  }
+  .step[data-done] .n {
+    border-color: var(--ink);
+  }
+  .step[aria-current] {
+    color: var(--ink);
+  }
+  .step[aria-current] .n {
+    border-color: var(--here);
+    background: var(--here);
+    color: var(--on-signal);
+  }
+  /* The line to a step: full once the step before it is over, filling while that step plays. */
+  li:not(.free) + li:not(.free)::before {
+    content: '';
+    grid-row: 1;
+    height: 2px;
+    background:
+      linear-gradient(var(--here), var(--here)) left / var(--done, 0%) 100% no-repeat,
+      var(--rail);
+  }
+  li:has([data-done]) + li::before {
+    --done: 100%;
+  }
+  :global([data-playing]) li:has([aria-current]) + li::before {
+    /* As long as STEP_MS in src/scripts/demo.ts. */
+    animation: step-fill 4.8s linear;
+  }
+  @keyframes step-fill {
+    from {
+      background-size:
+        0% 100%,
+        auto;
+    }
+    to {
+      background-size:
+        100% 100%,
+        auto;
+    }
+  }
+
+  .detail {
+    display: flex;
+    grid-area: 2 / 1 / 3 / -1;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.875rem;
+    align-content: start;
+    max-width: none;
+    min-height: var(--control);
+    font-size: clamp(1.125rem, 1rem + 0.45vw, 1.3125rem);
+    font-weight: 600;
+    line-height: 1.35;
+    letter-spacing: -0.012em;
+  }
+  .how {
+    display: inline-flex;
+    align-items: center;
+  }
+  .how code {
+    padding: 0.3rem 0.625rem;
+    border-radius: 4px;
+    background: var(--screen);
+    color: var(--on-screen);
+    font-size: 0.875rem;
+    font-weight: 400;
+    letter-spacing: 0;
+  }
+  .how :global(.icon) {
+    width: 1.75rem;
+    height: 1.75rem;
+  }
+  .say {
+    flex: 1 1 16rem;
+  }
+  /* Every sentence lies in the same cell, so the tallest one sets the height and nothing below moves. */
+  :global(.js) li:not(:has([aria-current])) .detail,
+  :global(.js [data-exploring]) li:not(.free) .detail {
+    visibility: hidden;
+  }
+  :global(.js [data-exploring]) .free .detail {
+    visibility: visible;
+  }
+
+  /* Without JavaScript: a list to read. */
+  :global(html:not(.js)) .steps {
+    grid-template-columns: auto 1fr;
+    gap: 0.5rem 1rem;
+  }
+  :global(html:not(.js)) :is(.step, .detail) {
+    grid-area: auto;
+  }
+  :global(html:not(.js)) .step {
+    pointer-events: none;
+  }
+  :global(html:not(.js)) li::before {
+    display: none;
+  }
+
+  @media (max-width: 27rem) {
+    .steps {
+      column-gap: 0.25rem;
+    }
+  }
+  @media (max-width: 43.99rem) {
+    /* On a phone only the current step shows its name; the others are numbers. */
+    :global(.js) .step:not([aria-current]) .name {
+      display: none;
+    }
+  }
+  /* From a tablet up the keys stand beside the sentence, and the controls at its end. */
+  @media (min-width: 44rem) {
+    .detail {
+      flex-wrap: nowrap;
+      padding-right: calc(var(--controls) + 1rem);
+    }
+  }
+</style>

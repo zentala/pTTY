@@ -1,6 +1,9 @@
 ---
-/** Light, dark, or what the system says. The choice is kept in localStorage; Page.astro applies it before the first paint. */
-import Icon from './Icon.astro'
+/**
+ * Light, dark, or what the system says: three buttons joined into one.
+ * The choice is kept in localStorage; Page.astro applies it before the first paint.
+ */
+import Button from './Button.astro'
 
 const CHOICES = [
   { value: 'system', label: 'Colours of the system' },
@@ -9,39 +12,17 @@ const CHOICES = [
 ] as const
 ---
 
-<div class="theme needs-js" role="group" aria-label="Colours of the page">
-  {
-    CHOICES.map(({ value, label }) => (
-      <button type="button" data-theme-set={value} aria-pressed={String(value === 'system')} title={label}>
-        <Icon name={value} />
-        <span class="hidden">{label}</span>
-      </button>
-    ))
-  }
+<div class="theme joined needs-js" role="group" aria-label="Colours of the page">
+  {CHOICES.map(({ value, label }) => <Button icon={value} label={label} data-theme-set={value} aria-pressed={String(value === 'system')} />)}
 </div>
 
 <style>
-  .theme {
-    display: flex;
-    padding: 3px;
-    border-radius: 6px;
-    background: var(--case);
+  .theme :global(.button) {
+    width: 2.5rem;
   }
-  button {
-    display: grid;
-    place-items: center;
-    width: 2.375rem;
-    height: calc(var(--control) - 6px);
-    border: 0;
-    border-radius: 4px;
-    background: none;
-    color: var(--ink-soft);
-  }
-  button:hover {
-    color: var(--ink);
-  }
-  button[aria-pressed='true'] {
-    background: var(--cap);
-    color: var(--ink);
+  @media (max-width: 30rem) {
+    .theme :global(.button) {
+      width: 2.25rem;
+    }
   }
 </style>

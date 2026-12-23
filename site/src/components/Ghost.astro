@@ -11,6 +11,7 @@ interface Props {
 <span class="ghost" aria-hidden="true"><Icon name={Astro.props.name} /></span>
 
 <style>
+  /* The icon is drawn opaque and the whole element is made faint, so strokes that cross do not add up. */
   .ghost {
     position: absolute;
     top: 50%;
@@ -18,7 +19,8 @@ interface Props {
     width: clamp(18rem, 42vw, 34rem);
     aspect-ratio: 1;
     translate: 0 -50%;
-    color: var(--ghost-ink, var(--ghost));
+    color: var(--ghost-ink, var(--ink));
+    opacity: var(--ghost-strength);
     pointer-events: none;
   }
   .ghost :global(.icon) {

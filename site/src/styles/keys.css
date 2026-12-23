@@ -1,66 +1,85 @@
-/* Keycaps. --u scales a cap: 1 is a key of the working row. */
-.cap {
-  --u: 1;
+/*
+ * A keyboard key seen from above and a little from the front: a body and, set
+ * into it, the top you press. The sides are thin and the front is deep, as on a
+ * real key. The outer corner is the inner corner plus the rim, so both curves
+ * share one centre. --k is the height of a key, --w its width in keys.
+ */
+.key {
+  --size: var(--k, 2.5rem);
+  --rim: max(1px, round(calc(var(--size) * 0.05), 1px));
+  --front: round(calc(var(--size) * 0.15), 1px);
+  --corner: round(calc(var(--size) * 0.07), 1px);
   --top: var(--cap);
   --side: var(--cap-side);
   --legend: var(--ink);
   position: relative;
   display: inline-flex;
-  flex-direction: column;
-  min-width: 0;
-  padding: calc(3px * var(--u)) calc(6px * var(--u)) calc(15px * var(--u));
+  box-sizing: border-box;
+  min-width: calc(var(--size) * var(--w, 1));
+  height: var(--size);
+  padding: var(--rim) var(--rim) var(--front);
   border: 0;
-  border-radius: calc(6px * var(--u));
+  border-radius: calc(var(--corner) + var(--rim));
   background: var(--side);
   color: var(--legend);
-  font-family: var(--text);
+  font: 650 calc(var(--size) * 0.32) / 1.1 var(--text);
   text-align: left;
+  white-space: nowrap;
+  vertical-align: middle;
 }
-.cap .top {
+.key .top {
   flex: 1;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: calc(7px * var(--u)) calc(9px * var(--u)) calc(6px * var(--u));
-  border-radius: calc(5px * var(--u));
+  min-width: 0;
+  padding: 0.22em 0.36em;
+  border-radius: var(--corner);
   background: var(--top);
-  line-height: 1.1;
 }
-.cap.mod {
+.key.mod {
+  --w: 1.5;
   --top: var(--mod);
   --side: var(--mod-side);
 }
-.cap[data-state='here'] {
+.key[data-state='here'] {
   --top: var(--here);
   --side: var(--here-side);
   --legend: var(--on-signal);
 }
-.cap[data-state='needs-you'] {
+.key[data-state='needs-you'] {
   --top: var(--needs-you);
   --side: var(--needs-you-side);
   --legend: var(--on-signal);
 }
 /* A sleeping console is dark, on the keys as in the status bar. */
-.cap[data-state='asleep'] {
+.key[data-state='asleep'] {
   --top: var(--case);
   --side: var(--mod-side);
   --legend: var(--ink-soft);
 }
+/* A pressed key: the top goes down into the body. */
+.key.down .top,
+button.key:active .top {
+  translate: 0 round(calc(var(--front) * 0.5), 1px);
+  filter: brightness(0.93);
+}
 
-/* A small cap inside a sentence or a table: a picture of a key, not a control. */
-.cap.small {
-  --u: 0.55;
-  vertical-align: middle;
-  font-size: 0.875rem;
-  font-weight: 650;
-  white-space: nowrap;
-}
-.cap.small .top {
-  padding-inline: 0.5em;
-}
-.chord {
+/* The piece of keyboard that keys sit in. */
+.keyboard {
+  --pad: round(calc(var(--k, 2.5rem) * 0.09), 1px);
   display: inline-flex;
   align-items: center;
-  gap: 0.25rem;
+  gap: round(calc(var(--k, 2.5rem) * 0.07), 1px);
+  padding: var(--pad);
+  /* The corner of a key (inner corner + rim) plus the plate around it. */
+  border-radius: calc(var(--k, 2.5rem) * 0.12 + var(--pad));
+  background: var(--deck);
+  vertical-align: middle;
+}
+.chord {
   white-space: nowrap;
+}
+.chord.small {
+  --k: 2rem;
 }

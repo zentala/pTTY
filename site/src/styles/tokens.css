@@ -1,7 +1,8 @@
 /*
- * NOTE(intent): the page is a desk with an old keyboard on it. The ground is the
- * putty grey of computer cases; in the dark theme it is a charcoal case. The
- * signal colours are pTTY's own, from src/status-format-v4.tmux.
+ * NOTE(intent): the ground is the putty grey of old computer cases; in the dark
+ * theme it is a charcoal case. On it stand three kinds of thing that never look
+ * alike: flat controls, pictures of keyboard keys, and the terminal. The signal
+ * colours are pTTY's own, from src/status-format-v4.tmux.
  * Every themed colour is light-dark(light, dark). The system decides, unless the
  * switch in the header sets data-theme on <html>.
  * The fonts are preloaded and block for a moment: text appears once, in its
@@ -43,12 +44,18 @@
   --case: light-dark(#c6c6bf, #2a2d30);
   --ink: light-dark(#17181a, #ecece7);
   --ink-soft: light-dark(#45474a, #b4b6b5);
-  --cap: light-dark(#f4f4f0, #4a4f54);
-  --cap-side: light-dark(#a9a9a1, #0f1011);
-  --mod: light-dark(#d2d2cb, #3a3e42);
-  --mod-side: light-dark(#92928a, #0f1011);
+  --cap: light-dark(#f4f4f0, #565c62);
+  --cap-side: light-dark(#9d9d95, #2e3236);
+  --mod: light-dark(#d2d2cb, #41464b);
+  --mod-side: light-dark(#8a8a82, #24272a);
   --yes: light-dark(#136c2e, #87d787);
-  --ghost: light-dark(rgb(23 24 26 / 0.04), rgb(236 236 231 / 0.035));
+  /* Flat controls and cards: one surface, one line around it. */
+  --surface: light-dark(#ecece7, #2f3337);
+  --line: light-dark(#77776f, #6c7278);
+  /* The plate that keys stand on: lighter than a key's body in the light theme, darker in the dark one. And the frame of a window. */
+  --deck: light-dark(#c2c2bb, #0d0e0f);
+  --chrome: light-dark(#34373a, #3a3f44);
+  --ghost-strength: 0.05;
 
   --text: Archivo, 'Helvetica Neue', Arial, sans-serif;
   --mono: Terminal, ui-monospace, 'Cascadia Mono', Consolas, monospace;
@@ -63,6 +70,10 @@
   --section: clamp(3.5rem, 6vw, 6rem);
   --wide: 76rem;
   --control: 2.75rem;
+  --radius: 6px;
+  /* Controls and cards carry a thin line; the terminal window, the server and the wire a frame. */
+  --border: 1px;
+  --frame: 2px;
   --ease: cubic-bezier(0.23, 1, 0.32, 1);
 }
 :root[data-theme='light'] {

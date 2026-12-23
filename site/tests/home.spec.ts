@@ -1,21 +1,14 @@
-/** The first page: short, one guided demo, the colour switch, and no flash while it loads. */
+/** The first page: the value first, short, the colour switch, and no flash while it loads. The demo: demo.spec.ts. */
 import { expect, test, type Page } from '@playwright/test'
 import { PAGES, words } from './site'
 
-/** Words outside the demo, the header and the footer. The first page is for choosing, not for learning. */
-const MOST_WORDS = 155
+/** Words outside the demo and the pictures of the four ideas. The first page is for choosing, not for learning. */
+const MOST_WORDS = 160
 const MOST_SCREENS = 4
-const STEP_NAMES = ['Connect', 'Switch', 'Wake', 'Lose the connection', 'Come back']
-/** Five steps of 4.8 seconds each, and a margin. */
-const TOUR_MS = 32_000
 const DARK_GROUND = 'rgb(30, 32, 34)'
 const LIGHT_GROUND = 'rgb(217, 217, 212)'
 /** A slow phone connection: 400 ms each way, 50 kB a second. */
 const SLOW = { offline: false, latency: 400, downloadThroughput: 50_000, uploadThroughput: 20_000 }
-
-const tab = (page: Page, n: number) => page.locator(`[data-tour] [data-tab='${n}']`)
-const step = (page: Page, n: number) => page.locator(`[data-step='${n - 1}']`)
-const count = async (page: Page) => Number(await page.locator('[data-count]').innerText())
 
 test.describe('the first page', () => {
   test.beforeEach(async ({ page }) => {
@@ -23,8 +16,18 @@ test.describe('the first page', () => {
     await page.goto('/', { waitUntil: 'networkidle' })
   })
 
+  test('says the value first, and once what the name means', async ({ page, viewport }) => {
+    await expect(page.locator('h1')).toHaveText('SSH drops. Your programs keep running.')
+    await expect(page.locator('.hero .lead')).toContainText('ten persistent terminals')
+    expect((await page.locator('main').innerText()).match(/persistent TTY/g)).toHaveLength(1)
+    const title = await page.locator('h1').boundingBox()
+    const name = await page.locator('.hero p.name').boundingBox()
+    expect(name!.y + name!.height).toBeLessThan(viewport!.height)
+    expect(title!.y).toBeLessThan(viewport!.height / 3)
+  })
+
   test('is short: few words and few screens', async ({ page, viewport }) => {
-    expect(await words(page, 'main', '[data-tour]')).toBeLessThanOrEqual(MOST_WORDS)
+    expect(await words(page, 'main', '[data-demo], .show')).toBeLessThanOrEqual(MOST_WORDS)
     test.skip(viewport!.width < 1000, 'the height is promised for a desktop window')
     const height = await page.evaluate(() => document.documentElement.scrollHeight)
     expect(height).toBeLessThanOrEqual(MOST_SCREENS * viewport!.height)
@@ -39,122 +42,29 @@ test.describe('the first page', () => {
     expect(Math.round(star!.height)).toBe(Math.round(command!.height))
   })
 
-  test('links every other page, and ends with the words, the name and the star', async ({ page }) => {
-    for (const path of PAGES.slice(1)) await expect(page.locator(`main .tiles a[href='${path}']`)).toBeVisible()
-    const last = page.locator('main > :last-child')
-    await expect(last.locator('blockquote')).toBeVisible()
-    const quote = await last.locator('blockquote').boundingBox()
-    const name = await last.locator('figcaption').boundingBox()
-    const star = await last.locator('[data-star]').boundingBox()
+  test('the four ideas are cards of one width with one gap between them', async ({ page }) => {
+    const boxes = await page.locator('.ideas li').evaluateAll((items) => items.map((item) => item.getBoundingClientRect().toJSON()))
+    expect(boxes).toHaveLength(4)
+    expect(new Set(boxes.map((box) => Math.round(box.width))).size).toBe(1)
+    const row = boxes.filter((box) => Math.abs(box.top - boxes[0].top) < 2)
+    const gaps = row.slice(1).map((box, i) => Math.round(box.left - row[i].right))
+    expect(new Set(gaps).size).toBeLessThanOrEqual(1)
+    const cards = await page.locator('.ideas .card').evaluateAll((all) => all.map((card) => card.scrollWidth - card.clientWidth))
+    expect(cards).toEqual([0, 0, 0, 0])
+  })
+
+  test('has the words, the name with its link and the star, then a card for every other page', async ({ page }) => {
+    const words = page.locator('main .words')
+    await expect(words.locator('blockquote')).toContainText('If pTTY saves your work too, please give it a star.')
+    await expect(words.locator('figcaption a')).toHaveAttribute('href', 'https://www.linkedin.com/in/zentala')
+    await expect(words.locator('figcaption svg.icon')).toBeVisible()
+    const quote = await words.locator('blockquote').boundingBox()
+    const name = await words.locator('figcaption').boundingBox()
+    const star = await words.locator('[data-star]').boundingBox()
     expect(name!.y - (quote!.y + quote!.height)).toBeLessThan(32)
     expect(star!.y).toBeGreaterThan(name!.y + name!.height)
-  })
-
-  test('the demo has five numbered steps, each with its keys or its command', async ({ page }) => {
-    await expect(page.locator('[data-step] .name')).toHaveText(STEP_NAMES)
-    await expect(step(page, 2).locator('.cap')).toHaveText(['Ctrl', 'F2'])
-    await expect(step(page, 3).locator('.cap')).toHaveText(['Ctrl', 'F5'])
-    await expect(step(page, 1).locator('code')).toHaveText('ssh -t server ptty')
-    await expect(step(page, 5).locator('code')).toHaveText('ssh -t server ptty 1')
-    await expect(page.locator('[data-step] .say:visible')).toHaveCount(1)
-  })
-
-  test('says that the screens are recorded and which programs are scripts', async ({ page }) => {
-    await expect(page.locator('[data-tour]')).toContainText('Recorded from the real program.')
-    await expect(page.locator('[data-tour]')).toContainText('scripts that print fixed text')
-    await expect(page.locator('[data-tour]')).not.toContainText('simplified')
-    await expect(page.locator('[data-tour] a[href="/use/#try"]')).toBeVisible()
-  })
-
-  test('the server shows the number that the recorded screen shows', async ({ page }) => {
-    const onScreen = Number(/(\d+) of 480/.exec(await page.locator('[data-screen]').innerText())?.[1])
-    expect(onScreen).toBeGreaterThan(0)
-    expect(await count(page)).toBe(onScreen)
-    await step(page, 2).click()
-    await expect(page.locator('[data-screen]')).toContainText('Run this command?')
-    expect(await count(page)).toBe(onScreen)
-  })
-
-  test('a step shows its console and lights its tab', async ({ page }) => {
-    await step(page, 2).click()
-    await expect(step(page, 2)).toHaveAttribute('aria-current', 'step')
-    await expect(tab(page, 2)).toHaveAttribute('data-state', 'here')
-    await expect(tab(page, 1)).toHaveAttribute('data-state', 'running')
-    await expect(page.locator('[data-say]')).toContainText('Amber means')
-  })
-
-  test('without a connection the screen says so, and coming back shows console 1', async ({ page }) => {
-    await step(page, 4).click()
-    await expect(page.locator('[data-stage]')).toHaveClass(/offline/)
-    await expect(page.locator('[data-wire] .off')).toBeVisible()
-    await expect(page.locator('[data-screen]')).toContainText('Broken pipe')
-    await step(page, 5).click()
-    await expect(page.locator('[data-wire] .on')).toBeVisible()
-    await expect(page.locator('[data-screen]')).toContainText('Upgrading the system')
-    await expect(tab(page, 5)).toHaveAttribute('data-state', 'idle')
-  })
-
-  test('nothing around the terminal moves from step to step', async ({ page }) => {
-    const layout = () =>
-      page.locator('[data-tour]').evaluate((tour) => {
-        const top = (selector: string) => Math.round(tour.querySelector(selector)!.getBoundingClientRect().top)
-        const start = top('.terminal')
-        // The open caption moves the step rows by design; the list as a whole keeps its height.
-        return ['[data-play]', '.server', '.wire'].map((selector) => top(selector) - start).join()
-      })
-    const seen = new Set<string>()
-    for (const n of [1, 2, 3, 4, 5]) {
-      await step(page, n).click()
-      await expect(step(page, n)).toHaveAttribute('aria-current', 'step')
-      seen.add(await layout())
-    }
-    expect([...seen]).toHaveLength(1)
-  })
-
-  test('stands still when the visitor asks for less motion', async ({ page }) => {
-    await page.clock.install()
-    await page.reload({ waitUntil: 'networkidle' })
-    const before = await page.locator('[data-tour]').innerText()
-    await page.clock.runFor(TOUR_MS)
-    expect(await page.locator('[data-tour]').innerText()).toBe(before)
-    await expect(page.locator('[data-play]')).toHaveAttribute('data-state', 'play')
-  })
-})
-
-test.describe('the demo in motion', () => {
-  test.beforeEach(async ({ page }) => {
-    await page.goto('/', { waitUntil: 'networkidle' })
-  })
-
-  test('a sleeping console wakes in front of the visitor', async ({ page }) => {
-    await expect(tab(page, 5)).toHaveAttribute('data-state', 'asleep')
-    await step(page, 3).click()
-    await expect(tab(page, 5)).toHaveAttribute('data-state', 'waking')
-    await expect(page.locator('[data-screen] .row').first()).toHaveText('')
-    await expect(tab(page, 5)).toHaveAttribute('data-state', 'here')
-    await expect(page.locator('[data-screen]')).toContainText('dev@server')
-  })
-
-  test('the server keeps counting while the connection is gone', async ({ page }) => {
-    await step(page, 4).click()
-    await expect(page.locator('[data-stage]')).toHaveClass(/offline/)
-    const before = await count(page)
-    await expect.poll(() => count(page), { timeout: 8000 }).toBeGreaterThan(before + 5)
-    await expect(page.locator('[data-stage]')).toHaveClass(/offline/)
-  })
-
-  test('plays by itself to the last step and offers to play again', async ({ page }) => {
-    test.setTimeout(TOUR_MS + 15_000)
-    await expect(page.locator('[data-play]')).toHaveAttribute('data-state', 'pause')
-    await expect(step(page, 5)).toHaveAttribute('aria-current', 'step', { timeout: TOUR_MS })
-    await expect(page.locator('[data-play]')).toHaveAttribute('data-state', 'replay', { timeout: TOUR_MS })
-    await expect(page.locator('[data-play]')).toContainText('Play again')
-  })
-
-  test('the keys of a step go down together', async ({ page }) => {
-    await step(page, 2).click()
-    await expect(step(page, 2).locator('.cap.down')).toHaveCount(2)
-    await expect(step(page, 2).locator('.cap.down')).toHaveCount(0)
+    const next = page.locator('main > :last-child')
+    for (const path of PAGES.slice(1)) await expect(next.locator(`a.card[href='${path}']`)).toBeVisible()
   })
 })
 

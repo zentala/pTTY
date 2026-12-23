@@ -1,20 +1,23 @@
 ---
-/** Installing, connecting, settings, updating and removing. */
+/** Installing, connecting, the two optional settings, updating and removing. */
+import AgentLine from '../components/AgentLine.astro'
 import Command from '../components/Command.astro'
 import Ghost from '../components/Ghost.astro'
 import Icon from '../components/Icon.astro'
+import Icons from '../components/install/Icons.astro'
+import Login from '../components/install/Login.astro'
 import Intro from '../components/Intro.astro'
-import More from '../components/More.astro'
+import Next from '../components/Next.astro'
 import Page from '../layouts/Page.astro'
-import { CONNECT, doc, INSTALL, UPDATE } from '../lib/links'
+import { AGENT_INSTALL, CONNECT, doc, INSTALL, UPDATE, UPDATE_BY_INSTALLER } from '../lib/links'
 
 const title = 'Install pTTY: one command on the server'
 const description =
-  'Install pTTY on a Linux server with one command, connect with ssh -t server ptty, and change settings with ptty set. How to update, check and remove it.'
+  'Install pTTY on a Linux server with one command, connect with ssh -t server ptty, and change settings with ptty set. Update with ptty update. How to check and remove it.'
 ---
 
 <Page title={title} description={description}>
-  <Intro title="Install pTTY">One command on the server. Your laptop needs only ssh.</Intro>
+  <Intro title="Install pTTY">One command on the server. Your laptop needs only SSH.</Intro>
 
   <section class="wide">
     <ol class="steps">
@@ -22,9 +25,14 @@ const description =
         <h2 class="with-icon"><Icon name="install" />Install on the server</h2>
         <Command text={INSTALL} label="Install command" />
         <p>
-          You need Linux with Bash. The installer adds tmux and fzf when they are missing, which may ask for sudo. To read it
-          first, clone the repository and run <code>bash install.sh --dry-run</code>.
+          You need Linux with Bash. The installer adds tmux and fzf when they are missing, which may ask for sudo. If you have
+          tmux, it must be 3.2 or newer. To read the installer first, clone the repository and run
+          <code>bash install.sh --dry-run</code>.
         </p>
+        <AgentLine nested icon="agents" title="Or let your agent do it" text={AGENT_INSTALL} label="Line that makes your agent install pTTY">
+          {/* SOURCE: docs/install-for-agents.md, steps 2 and 5, and "Tell the person". */}
+          It installs pTTY and sets up the bell, so its tab turns amber when it has a question. Then it tells you how to connect.
+        </AgentLine>
       </li>
       <li>
         <h2 class="with-icon"><Icon name="connect" />Connect from your laptop</h2>
@@ -35,9 +43,12 @@ const description =
         </p>
       </li>
       <li>
-        <h2 class="with-icon"><Icon name="next" />Make it shorter</h2>
-        <Command text="ptty set login on" label="Setting for a shorter connect command, run it on the server" />
-        <p>Run this once on the server. From then on, plain <code>ssh server</code> opens your consoles.</p>
+        <h2 class="with-icon"><Icon name="next" /><span>Make it shorter <span class="optional">(optional)</span></span></h2>
+        <Login />
+      </li>
+      <li>
+        <h2 class="with-icon"><Icon name="here" /><span>Icons <span class="optional">(optional)</span></span></h2>
+        <Icons />
       </li>
     </ol>
   </section>
@@ -56,8 +67,16 @@ const description =
           <dd>How many consoles run from the start. The others sleep until you go to them.</dd>
         </div>
         <div>
-          <dt><code>ptty set icons on</code></dt>
-          <dd>Icons in the status bar, and from 205 columns in every running tab. They need a Nerd Font, so the installer asks whether you see one.</dd>
+          <dt><code>ptty set login off</code></dt>
+          <dd>Back to a normal shell at login.</dd>
+        </div>
+        <div>
+          <dt><code>ptty set icons off</code></dt>
+          <dd>Plain characters in the bar again.</dd>
+        </div>
+        <div>
+          <dt><code>ptty set updates off</code></dt>
+          <dd>pTTY stops looking for new versions by itself.</dd>
         </div>
       </dl>
     </div>
@@ -66,8 +85,16 @@ const description =
   <section class="section wide care" id="care">
     <div class="update">
       <h2 class="with-icon"><Icon name="update" />Update</h2>
+      {/* SOURCE: README.md, "Upgrade", and src/lib/ptty-update.sh. */}
       <Command text={UPDATE} label="Update command" />
-      <p>Running programs are not touched.</p>
+      <p>Running programs are not touched. To only look for a new version: <code>ptty update --check</code>.</p>
+      <p>
+        The help (Ctrl+F12) tells you when a new version is out. For that pTTY downloads one public file from GitHub, once a day
+        at most, and sends nothing about you. <code>ptty-doctor</code> asks each time you run it.
+        <code>ptty set updates off</code> stops both.
+      </p>
+      <p class="older">An older pTTY does not have this command. Then use:</p>
+      <Command text={UPDATE_BY_INSTALLER} label="Update command for an older pTTY" />
     </div>
     <div>
       <h2 class="with-icon"><Icon name="doctor" />Check</h2>
@@ -80,12 +107,11 @@ const description =
       <p>It ends what runs in the consoles and puts your own tmux config back. tmux and fzf stay.</p>
     </div>
     <p class="guides">
-      <a class="with-icon" href="/agents/#agent-install"><Icon name="agents" />Let your agent install pTTY</a>
       <a class="with-icon" href={doc('docs/remote-access.md')}><Icon name="guide" />Guide for phones and Windows</a>
       <a class="with-icon" href={doc('docs/troubleshooting.md')}><Icon name="doctor" />Troubleshooting</a>
     </p>
   </section>
-  <More />
+  <Next />
 </Page>
 
 <style>
@@ -107,19 +133,30 @@ const description =
     font-stretch: 106%;
     letter-spacing: -0.025em;
   }
+  /* The number of a step: the circle of the stepper on the first page. */
   .steps h2::before {
     counter-increment: step;
     content: counter(step);
     display: grid;
     flex: none;
     place-items: center;
-    width: 1.75em;
-    height: 1.75em;
-    border-bottom: 4px solid var(--cap-side);
-    border-radius: 6px;
-    background: var(--cap);
-    font-size: 0.8em;
+    width: 1.875rem;
+    height: 1.875rem;
+    border: var(--border) solid var(--ink);
+    border-radius: 50%;
+    font-size: 1rem;
     font-stretch: 100%;
+    letter-spacing: 0;
+  }
+  .optional {
+    color: var(--ink-soft);
+    font-weight: 400;
+  }
+  .older {
+    margin-top: 0.5rem;
+  }
+  .steps li > :global(.agent-line) {
+    margin-top: 0.5rem;
   }
   .settings {
     padding-block: var(--section);
@@ -162,10 +199,11 @@ const description =
     min-height: var(--control);
   }
   @media (min-width: 60.0625rem) {
+    /* The box cannot take its width from its line (it is a size container), so it says what the line needs. */
     .steps li > :global(.command),
     .update > :global(.command) {
       justify-self: start;
-      min-width: 26rem;
+      width: max(26rem, var(--need));
       max-width: 100%;
     }
     dl > div {

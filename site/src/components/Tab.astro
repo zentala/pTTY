@@ -1,0 +1,27 @@
+---
+/**
+ * One tab of pTTY's status bar: a console, the menu or the help. Its colour says
+ * its state (src/styles/terminal.css). `live` makes it a button.
+ * NOTE(intent): the colours are the program's own, and a sleeping tab is dark on
+ * purpose. So a button gets its name from aria-label and its text is a picture.
+ */
+import { tabName, tabText, type BarLook, type TabState } from '../lib/bar'
+
+interface Props {
+  n: number
+  state: TabState
+  look: BarLook
+  live?: boolean
+  [attribute: string]: unknown
+}
+const { n, state, look, live = false, ...rest } = Astro.props
+const text = tabText(n, look)
+---
+
+{
+  live ? (
+    <button class="tab" type="button" data-tab={n} data-state={state} aria-label={`${text.trim()}, ${tabName(n)}`} {...rest}><span aria-hidden="true">{text}</span></button>
+  ) : (
+    <span class="tab" data-tab={n} data-state={state}>{text}</span>
+  )
+}

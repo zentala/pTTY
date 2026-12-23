@@ -103,15 +103,6 @@ button {
 .section {
   padding-block: var(--section);
 }
-.band {
-  position: relative;
-  overflow: hidden;
-  background: var(--case);
-}
-/* Content stands above the large icon behind it (Ghost.astro). */
-.band > :not(.ghost) {
-  position: relative;
-}
 .lead {
   font-size: var(--size-lead);
   line-height: 1.35;
@@ -140,6 +131,10 @@ button {
 .on-signal a:not(.button) {
   text-decoration-color: var(--on-signal);
 }
+/* On a signal colour, cyan cannot mark the control under the pointer. */
+.on-signal .button {
+  --hover: #fff;
+}
 
 /* One line-icon set. An icon sits next to its word and takes the word's colour. */
 .icon {
@@ -155,45 +150,14 @@ button {
 }
 h2.with-icon .icon {
   width: 0.8em;
-  height: 0.8em;
 }
-
-/* A button is a key: a lighter top on a darker body, and it goes down when pressed. */
-.button {
-  --top: var(--ink);
-  --side: light-dark(#000, #8e8e89);
-  --legend: var(--ground);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  min-height: 3rem;
-  padding: 0 1.125rem;
-  border: 0;
-  border-bottom: 5px solid var(--side);
-  border-radius: 6px;
-  background: var(--top);
-  color: var(--legend);
-  font-weight: 650;
-  white-space: nowrap;
-  text-decoration: none;
-  transition: transform 0.1s var(--ease);
+/* Beside a heading the icon stands on the first line, also when the heading takes two. */
+:is(h1, h2, h3).with-icon {
+  align-items: flex-start;
 }
-.button.plain {
-  --top: var(--cap);
-  --side: var(--cap-side);
-  --legend: var(--ink);
-}
-.button:hover {
-  --top: var(--here);
-  --side: var(--here-side);
-  --legend: var(--on-signal);
-}
-.button:active,
-.button.down {
-  transform: translateY(3px);
-  border-bottom-width: 2px;
-  margin-bottom: 3px;
+:is(h1, h2, h3).with-icon > .icon {
+  flex: none;
+  height: 1lh;
 }
 
 .hidden {

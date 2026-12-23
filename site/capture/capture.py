@@ -1,18 +1,24 @@
 #!/usr/bin/env python3
 """Record the screens the website replays, from the real program.
 
-usage: python3 site/capture/capture.py        (Linux: tmux 3.4+, fzf, git)
+usage: python3 site/capture/capture.py [remote] [stage] [use]   (Linux: tmux 3.4+, fzf, git)
+
+Without a name it records everything. The machine must be called `server`: the
+wide status bar shows user@host (docker run --hostname server).
 
 Starts this checkout on a private stage (stage.py), with stand-in programs that
 print fixed text, attaches a real client inside a second tmux (screen.py) and
 reads that client's screen with `capture-pane -e`. Your own sessions are not touched.
-Writes site/src/data/screens-80.json, screens-48.json, stage.json and remote.json.
+Writes site/src/data/screens-120.json, screens-48.json, stage-120.json, stage-48.json and remote.json.
 """
 import json
+import re
+import socket
 import subprocess
+import sys
 import time
 
-from screen import Screen
+from screen import CONNECT, Screen
 from stage import APP, ENV, HOME, ROOT, clean_up, prepare, run, tmux
 
 DATA = ROOT / "site/src/data"
@@ -22,8 +28,16 @@ ASLEEP = (9, 10)
 UPGRADE = "sudo apt full-upgrade"
 # The meter of programs/upgrade takes about 151 seconds; the film ends on "480 of 480".
 UPGRADE_SECONDS = 154
-# The small screen of the first page: seven rows and the bar.
-STAGE_SIZE = (48, 8)
+METER = re.compile(r"\d+ of 480")
+# Every screen is recorded for a desktop and for a phone. With icons on, the bar
+# shows user@host from 120 columns, and an icon on every tab from 93.
+# The demo of the first page: 18 rows is the lowest screen on which the manager
+# shows all ten consoles. It is a new server, where setup starts four consoles and
+# six sleep.
+WIDE, NARROW = 120, 48
+STAGE_ROWS, USE_ROWS = 18, 24
+STAGE_ASLEEP = (5, 6, 7, 8, 9, 10)
+HOST = "server"
 
 
 def type_in(console, command, folder="~"):
@@ -33,14 +47,14 @@ def type_in(console, command, folder="~"):
         time.sleep(0.5)
 
 
-def start_consoles():
+def start_consoles(asleep):
     run("bash", str(APP / "setup.sh"))
     there = tmux("list-sessions", "-F", "#{session_name}").split()
     for number in ALL_TEN:
         name = f"console-{number}"
-        if number in ASLEEP and name in there:
+        if number in asleep and name in there:
             tmux("kill-session", "-t", f"={name}")
-        elif number not in ASLEEP and name not in there:
+        elif number not in asleep and name not in there:
             tmux("new-session", "-d", "-s", name, "-n", "main")
 
 
@@ -48,6 +62,15 @@ def fill_consoles():
     type_in(3, "git log --oneline --no-merges -9 -- src", "~/pTTY")
     type_in(7, "bash tests/unit/test-session-list.sh", "~/pTTY")
     type_in(8, "less src/popup.sh", "~/pTTY")
+    type_in(2, "codex", "~/billing")
+    type_in(4, "vite")
+    type_in(1, UPGRADE)
+    time.sleep(4)
+    type_in(5, "ptty list")
+
+
+def fill_stage():
+    """A new server: an upgrade, an agent with a question, a dev server. Console 3 waits at its prompt."""
     type_in(2, "codex", "~/billing")
     type_in(4, "vite")
     type_in(1, UPGRADE)
@@ -60,6 +83,8 @@ def film_upgrade(screen):
     time.sleep(1)
     type_in(1, UPGRADE)
     screen.film("1", UPGRADE_SECONDS)
+    # A frame without the meter shows the program halfway through drawing.
+    screen.screens["1"] = [f for f in screen.screens["1"] if any(METER.search(screen.lines[row]) for row in f[1])]
 
 
 def record_list(screen):
@@ -92,17 +117,17 @@ def record_leave(screen):
     screen.still("leave")
 
 
-def record(cols, rows):
-    """The page "Use": every console, the manager, the help, a lost connection, exit."""
+def record(cols, rows, name, asleep, fill):
+    """The laptop, every console, the manager, the help, a lost connection, exit."""
     prepare()
-    start_consoles()
+    start_consoles(asleep)
     screen = Screen(cols, rows)
-    screen.press("ssh -t server ptty", "Enter")
+    screen.still("laptop")
+    screen.press(CONNECT, "Enter")
     # A console takes the size of the client that looks at it.
-    for number in (2, 3, 4, 5, 6, 7, 8, 1):
+    for number in [n for n in ALL_TEN if n not in asleep][1:] + [1]:
         screen.press(f"C-F{number}", wait=0.3)
-    fill_consoles()
-    type_in(5, "ptty list")
+    fill()
     record_list(screen)
     screen.press("C-F12", wait=1.5)
     screen.still("12")
@@ -116,31 +141,7 @@ def record(cols, rows):
         screen.still(number)
     screen.drop()
     record_leave(screen)
-    screen.save(DATA / f"screens-{cols}.json")
-
-
-def record_stage():
-    """The first page: a new server. Four consoles run, six sleep, one of them has just woken."""
-    prepare()
-    run("bash", str(APP / "setup.sh"))
-    screen = Screen(*STAGE_SIZE)
-    screen.still("laptop")
-    screen.press("ssh -t server ptty", "Enter")
-    for number in (2, 4, 1):
-        screen.press(f"C-F{number}", wait=0.3)
-    type_in(2, "codex", "~/billing")
-    type_in(4, "vite")
-    type_in(1, UPGRADE)
-    screen.film("1", UPGRADE_SECONDS)
-    screen.press("C-F2", wait=1.5)
-    screen.still("2")
-    # NOTE(intent): a console that starts shows its prompt within a twentieth of
-    # a second. No film catches the empty screen before it every time, so the
-    # page draws that moment itself and this is the screen that follows.
-    screen.press("C-F5", wait=1.5)
-    screen.still("5")
-    screen.drop()
-    screen.save(DATA / "stage.json")
+    screen.save(DATA / f"{name}-{cols}.json")
 
 
 def record_remote():
@@ -152,7 +153,7 @@ def record_remote():
         ["read", "5", "--new"],
     ]
     prepare()
-    start_consoles()
+    start_consoles(ASLEEP)
     fill_consoles()
     run("ptty", "read", "5", "--new")
     result = []
@@ -162,12 +163,19 @@ def record_remote():
     (DATA / "remote.json").write_text(json.dumps(result, ensure_ascii=False, indent=1) + "\n")
 
 
+JOBS = {
+    "remote": [record_remote],
+    "stage": [lambda cols=cols: record(cols, STAGE_ROWS, "stage", STAGE_ASLEEP, fill_stage) for cols in (WIDE, NARROW)],
+    "use": [lambda cols=cols: record(cols, USE_ROWS, "screens", ASLEEP, fill_consoles) for cols in (WIDE, NARROW)],
+}
+if socket.gethostname() != HOST:
+    raise SystemExit(f"This machine is not called {HOST}, and its name would show in the status bar. "
+                     f"Record in a container: docker run --hostname {HOST} ..., see check-safety.sh.")
 DATA.mkdir(parents=True, exist_ok=True)
 try:
-    record_remote()
-    record_stage()
-    record(80, 24)
-    record(48, 24)
+    for name in sys.argv[1:] or JOBS:
+        for job in JOBS[name]:
+            job()
 finally:
     clean_up()
 print(f"Recorded to {DATA}")

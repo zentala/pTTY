@@ -11,14 +11,14 @@ const PORT = 4351
 const root = fileURLToPath(new URL('..', import.meta.url))
 const target = `${root}public/social.png`
 
-/** The first screen of the first page without its menu and buttons: name, headline, the five steps, the terminal. */
+/** The first screen of the first page without its menu and buttons: name, headline, the five steps, the whole terminal with its bar. */
 const LAYOUT = `
-  nav, .tools, .get, .controls, main > :not(.hero), footer { display: none !important; }
-  :root:root:root header.wide { padding-block: 1rem 0; }
+  nav, .tools, .get, .controls, .pitch .name, .demo .note, main > :not(.hero), footer { display: none !important; }
+  :root:root:root header.wide { padding-block: 0.75rem 0; }
   :root:root:root header .name { font-size: 1.75rem; }
-  :root:root:root .hero { gap: 0.75rem; padding-block: 0.5rem 0; }
-  :root:root:root .hero h1 { font-size: 4.5rem; }
-  :root:root:root .hero .tour { margin-top: 1rem; }
+  :root:root:root .hero { gap: 0.5rem; padding-block: 0.25rem 0; }
+  :root:root:root .hero .demo { margin-top: 0.5rem; }
+  body { zoom: 0.95; }
 `
 
 const server = await preview({ root, logLevel: 'error', server: { host: '127.0.0.1', port: PORT } })

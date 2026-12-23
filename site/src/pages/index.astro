@@ -1,72 +1,85 @@
 ---
-/** The first page is only for choosing: what it is, one calm demo, install or star. */
+/** The first page is for choosing: what you gain, one demo that shows it, install or star. */
+import Button from '../components/Button.astro'
 import Command from '../components/Command.astro'
-import Icon from '../components/Icon.astro'
+import Demo from '../components/demo/Demo.astro'
 import Ideas from '../components/Ideas.astro'
-import Tiles from '../components/Tiles.astro'
-import Tour from '../components/Tour.astro'
+import Next from '../components/Next.astro'
 import Words from '../components/Words.astro'
 import Page from '../layouts/Page.astro'
 import { INSTALL, REPO } from '../lib/links'
 
-const title = 'pTTY: ten consoles on your server, one key each'
+const title = 'pTTY: SSH drops, your programs keep running'
 const description =
-  'Ten consoles on your server, one key each: Ctrl+F1 to Ctrl+F10. Programs keep running when the connection drops. A tmux setup in plain Bash, MIT.'
+  'pTTY gives your server ten persistent terminals. Lose the SSH connection and every program keeps running. Connect again and carry on. A tmux setup in plain Bash, MIT.'
 ---
 
 <Page title={title} description={description}>
   <section class="hero wide">
-    <h1>Ten consoles. One&nbsp;key&nbsp;each.</h1>
-    <p class="lead pitch">Terminals on your server. Lose the connection, and every program keeps running.</p>
+    <h1><span>SSH drops.</span> <span>Your programs keep running.</span></h1>
+    <div class="pitch">
+      <p class="lead">pTTY gives your server ten persistent terminals. Connect again and carry on where you left off.</p>
+      <p class="name soft">The name is short for persistent TTY: a terminal that stays.</p>
+    </div>
     <div class="get">
       <Command text={INSTALL} label="Install command, run it on the server" />
-      <a class="button" href={REPO} data-star><Icon name="star" />Star on GitHub</a>
-      <p class="small soft">Run it on your Linux server. <a href="/install/">All steps</a></p>
+      <Button href={REPO} icon="star" data-star>Star on GitHub</Button>
+      <p class="small soft">On your Linux server. <a href="/install/">All steps</a></p>
     </div>
     <h2 class="hidden">pTTY in five steps</h2>
-    <Tour />
+    <Demo />
   </section>
   <Ideas />
-  <section class="section wide">
-    <h2 class="hidden">More about pTTY</h2>
-    <Tiles />
-  </section>
   <Words />
+  <Next />
 </Page>
 
 <style>
   .hero {
     display: grid;
     gap: 1.25rem;
-    padding-block: clamp(1rem, 2.5vw, 2rem) var(--section);
+    padding-block: clamp(0.75rem, 1.6vw, 1.25rem) var(--section);
   }
   .hero > :global(*) {
     min-width: 0;
+  }
+  /* Each sentence keeps to its own line where both do not fit on one. */
+  h1 {
+    font-size: clamp(2.125rem, 6.1vw, 3.375rem);
+    text-wrap: wrap;
+  }
+  h1 span {
+    display: inline-block;
+  }
+  .pitch {
+    display: grid;
+    gap: 0.25rem;
+  }
+  .pitch p {
+    max-width: none;
   }
   .get {
     display: grid;
     gap: 0.625rem 0.75rem;
     order: 1;
   }
-  .get .button {
-    min-height: 3.25rem;
-  }
   @media (min-width: 60.0625rem) {
     .hero {
-      gap: 1rem;
-    }
-    .pitch {
-      max-width: none;
+      gap: 0.875rem;
     }
     .get {
-      grid-template-columns: minmax(0, max-content) auto 1fr;
-      align-items: stretch;
+      grid-template-columns: minmax(0, max-content) auto;
+      justify-content: start;
       order: 0;
-      margin-bottom: 0.75rem;
+      margin-bottom: 0.25rem;
+    }
+    /* The box cannot take its width from its line (it is a size container), so it says what the line needs. */
+    .get :global(.command) {
+      width: var(--need);
+      max-width: 100%;
     }
     .get p {
-      align-self: center;
-      padding-left: 0.5rem;
+      grid-column: 1 / -1;
     }
   }
 </style>

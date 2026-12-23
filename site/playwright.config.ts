@@ -10,6 +10,8 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   reporter: 'list',
   workers: 4,
+  // Twice the usual limits: on a busy computer four pages at once took more than 30 seconds.
+  timeout: 60_000,
   use: { baseURL: `http://127.0.0.1:${PORT}`, channel: 'chrome' },
   projects: Object.entries(SIZES).flatMap(([size, viewport]) =>
     THEMES.map((colorScheme) => ({ name: `${size}-${colorScheme}`, use: { viewport, colorScheme } })),
@@ -18,5 +20,6 @@ export default defineConfig({
     command: `npx astro preview --ignore-lock --host 127.0.0.1 --port ${PORT}`,
     port: PORT,
     reuseExistingServer: false,
+    timeout: 120_000,
   },
 })

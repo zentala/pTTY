@@ -87,8 +87,9 @@ def prepare():
     (HOME / "bin/ptty").chmod(0o755)
     run("git", "clone", "-q", str(ROOT), str(HOME / "pTTY"))
     # The site shows the bar with icons, which a new installation has only after a yes.
+    # Updates are off, so the help of the stage asks nobody for the newest version.
     (HOME / ".config/ptty").mkdir(parents=True)
-    (HOME / ".config/ptty/config").write_text("PTTY_ICONS=on\n")
+    (HOME / ".config/ptty/config").write_text("PTTY_ICONS=on\nPTTY_UPDATES=off\n")
     for agent in ("codex", "vite"):
         text = (ROOT / "tools/demo/agents" / agent).read_text().replace(*AGENT_PAUSE)
         stand_in(agent, agent, text)

@@ -1,0 +1,20 @@
+---
+/**
+ * The kit: every reusable component of the site with its states, in light and dark.
+ * An internal page: not in the menu, not in the sitemap, and search engines leave it out.
+ */
+import Intro from '../components/Intro.astro'
+import Bands from '../components/kit/Bands.astro'
+import Controls from '../components/kit/Controls.astro'
+import Keys from '../components/kit/Keys.astro'
+import Terminal from '../components/kit/Terminal.astro'
+import Page from '../layouts/Page.astro'
+---
+
+<Page title="pTTY kit: the parts this site is built from" description="Every component of the pTTY website with its states, in light and dark. An internal page for the people who build the site." noindex>
+  <Intro title="Kit">Every part of this site, with its states, on the light and on the dark ground. Keys are keys, buttons are buttons.</Intro>
+  <Controls />
+  <Keys />
+  <Terminal />
+  <Bands />
+</Page>

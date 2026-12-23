@@ -1,0 +1,111 @@
+---
+/**
+ * The one control of the site: a link or a button, flat, one height, one radius,
+ * one border, one hover. A key of the keyboard is a picture and looks different: Key.astro.
+ */
+import type { IconName } from '../lib/icons'
+import Icon from './Icon.astro'
+
+interface Props {
+  /** With an address it is a link. */
+  href?: string
+  icon?: IconName
+  /** The main action of its place: filled with ink. */
+  primary?: boolean
+  /** Shows only the icon; this text is what a screen reader says. */
+  label?: string
+  class?: string
+  [attribute: string]: unknown
+}
+const { href, icon, primary = false, label, class: extra, ...rest } = Astro.props
+const Tag = href ? 'a' : 'button'
+---
+
+<Tag class:list={['button', { primary, square: label }, extra]} href={href} type={href ? undefined : 'button'} title={label} {...rest}>
+  {icon && <Icon name={icon} />}
+  {label ? <span class="hidden">{label}</span> : <slot />}
+</Tag>
+
+<style is:global>
+  .button {
+    --hover: var(--here);
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    box-sizing: border-box;
+    height: var(--control);
+    padding: 0 1rem;
+    border: var(--border) solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--ink);
+    font-weight: 650;
+    line-height: 1;
+    white-space: nowrap;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .button.primary {
+    border-color: var(--ink);
+    background: var(--ink);
+    color: var(--ground);
+  }
+  /* The chosen one of a group: a darker surface and a line of ink, lighter than the main action. */
+  .button[aria-pressed='true'] {
+    border-color: var(--ink);
+    background: color-mix(in srgb, var(--surface) 84%, var(--ink));
+    box-shadow: inset 0 0 0 1px var(--ink);
+  }
+  .button.square {
+    width: var(--control);
+    padding: 0;
+  }
+  .button:hover,
+  .button[data-look='hover'] {
+    border-color: var(--hover);
+    box-shadow: inset 0 0 0 1px var(--hover);
+  }
+  .button:active,
+  .button[data-look='pressed'] {
+    translate: 0 1px;
+    border-color: var(--hover);
+    background: color-mix(in srgb, var(--surface) 82%, var(--ink));
+  }
+  .button.primary:active,
+  .button.primary[data-look='pressed'] {
+    background: color-mix(in srgb, var(--ink) 82%, var(--ground));
+  }
+  .button[data-look='focus'] {
+    outline: 3px solid var(--ink);
+    outline-offset: 3px;
+  }
+  .button:disabled,
+  .button[aria-disabled='true'] {
+    border-color: var(--line);
+    box-shadow: none;
+    opacity: 0.45;
+    cursor: not-allowed;
+    translate: none;
+  }
+  /* Joined: the group has the corners of one button, and neighbours share a line. */
+  .joined {
+    display: inline-flex;
+  }
+  .joined > .button {
+    border-radius: 0;
+  }
+  .joined > .button + .button {
+    margin-left: calc(-1 * var(--border));
+  }
+  .joined > .button:first-child {
+    border-radius: var(--radius) 0 0 var(--radius);
+  }
+  .joined > .button:last-child {
+    border-radius: 0 var(--radius) var(--radius) 0;
+  }
+  .joined > .button:is(:hover, [aria-pressed='true']):not(:disabled) {
+    position: relative;
+  }
+</style>

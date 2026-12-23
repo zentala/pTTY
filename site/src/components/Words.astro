@@ -1,31 +1,24 @@
 ---
-/** The author's own sentence from the README, signed, and the star. The last thing on the first page. */
-import { REPO } from '../lib/links'
-import Ghost from './Ghost.astro'
+/** The author's own sentence from the README, signed, and the star. */
+import { AUTHOR, REPO } from '../lib/links'
+import Band from './Band.astro'
+import Button from './Button.astro'
 import Icon from './Icon.astro'
 ---
 
-<section class="band on-signal words">
-  <Ghost name="star" />
-  <div class="wide">
-    <figure>
-      <blockquote>
-        I built pTTY because I kept losing ssh sessions to unstable WiFi, a sleeping laptop and moving between places. If it
-        saves one of yours, a star helps other people find it.
-      </blockquote>
-      <figcaption>Paweł Żentała</figcaption>
-    </figure>
-    <a class="button" href={REPO} data-star><Icon name="star" />Star pTTY on GitHub</a>
-  </div>
-</section>
+<Band tone="here" ghost="star" class="words">
+  <figure>
+    <blockquote>
+      I built pTTY because I kept losing SSH sessions to unstable Wi-Fi, a sleeping laptop and moving between places. If pTTY
+      saves your work too, please give it a star.
+    </blockquote>
+    <figcaption><a href={AUTHOR.href}><Icon name="linkedin" />{AUTHOR.name}</a></figcaption>
+  </figure>
+  <Button href={REPO} icon="star" primary data-star>Star pTTY on GitHub</Button>
+</Band>
 
 <style>
-  .words {
-    --ghost-ink: rgb(0 0 0 / 0.07);
-    padding-block: var(--section);
-    background: var(--here);
-  }
-  .wide {
+  :global(.band.words > .wide) {
     display: grid;
     gap: 2rem;
     justify-items: start;
@@ -42,20 +35,10 @@ import Icon from './Icon.astro'
     margin-top: 1rem;
     font-weight: 650;
   }
-  figcaption::before {
-    content: '— ';
-  }
-  .button {
-    --top: var(--on-signal);
-    --side: #004a6e;
-    --legend: #fff;
-    min-height: 3.5rem;
-    padding-inline: 1.5rem;
-    font-size: 1.125rem;
-  }
-  .button:hover {
-    --top: #fff;
-    --side: #004a6e;
-    --legend: var(--on-signal);
+  figcaption a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: var(--control);
   }
 </style>

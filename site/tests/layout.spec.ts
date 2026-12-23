@@ -3,8 +3,10 @@ import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 import { heights, overflow, PAGES } from './site'
 
-const WIDTHS = [390, 768, 1280, 1920]
+const WIDTHS = [360, 390, 768, 1280, 1920]
 const SMALLEST_PX = 11
+/** 48 columns on the narrowest phone. */
+const SMALLEST_NARROW_PX = 10
 const HASHED = /\.[\w-]{8}\.woff2$/
 /** The container: 76rem of content and an edge of at most 2rem on each side. */
 const WIDEST_REM = 76 + 2 * 2
@@ -61,7 +63,57 @@ for (const width of WIDTHS) {
         expect(await brokenWords(page, '.command code')).toEqual([])
         expect(await heights(page, 'body > header .tools > *')).toHaveLength(1)
         const sizes = await page.locator('.terminal:visible pre').evaluateAll((all) => all.map((pre) => parseFloat(getComputedStyle(pre).fontSize)))
-        expect(Math.min(SMALLEST_PX, ...sizes)).toBeGreaterThanOrEqual(SMALLEST_PX)
+        const smallest = width < 390 ? SMALLEST_NARROW_PX : SMALLEST_PX
+        expect(Math.min(smallest, ...sizes)).toBeGreaterThanOrEqual(smallest)
+      })
+    }
+
+    test('all five steps of the demo stay in the container, whichever is open', async ({ page }) => {
+      await calm(page, '/')
+      const circles = page.locator('.steps .step')
+      for (let step = 0; step < 5; step++) {
+        await circles.nth(step).click()
+        const past = await page.locator('.steps').evaluate((list) => {
+          const edge = list.getBoundingClientRect().right
+          return Math.max(...[...list.querySelectorAll('.n, .name')].map((e) => e.getBoundingClientRect().right - edge))
+        })
+        expect(past).toBeLessThanOrEqual(0.5)
+      }
+    })
+
+    for (const path of ['/', '/install/', '/agents/']) {
+      test(`${path}: every copy button has one look and sits inside its black box`, async ({ page }) => {
+        await calm(page, path)
+        const boxes = await page.locator('.command .box').evaluateAll((all) =>
+          all.map((box) => {
+            const button = box.querySelector('.button')!
+            const [outer, inner] = [box.getBoundingClientRect(), button.getBoundingClientRect()]
+            const clear = 'rgba(0, 0, 0, 0)'
+            let behind = box.parentElement!
+            while (behind.parentElement && getComputedStyle(behind).backgroundColor === clear) behind = behind.parentElement
+            const px = (element: Element) => parseFloat(getComputedStyle(element).borderTopRightRadius)
+            return {
+              colour: getComputedStyle(button).backgroundColor,
+              behind: getComputedStyle(behind).backgroundColor,
+              right: Math.round(outer.right - inner.right),
+              bottom: Math.round(outer.bottom - inner.bottom),
+              top: Math.round(inner.top - outer.top),
+              corner: Math.round(px(box) - px(button)),
+            }
+          }),
+        )
+        expect(boxes.length).toBeGreaterThan(0)
+        expect(new Set(boxes.map((box) => box.colour)).size).toBe(1)
+        for (const box of boxes) {
+          // The button is the end of the box, or stands inside it, the same distance from both edges.
+          expect(box.right, 'the button never passes the edge').toBe(box.bottom)
+          expect(box.corner, 'outer corner = corner of the button + the gap').toBe(box.right)
+          if (box.right > 0) expect(box.top).toBeGreaterThanOrEqual(box.right)
+          else {
+            expect(box.top).toBe(0)
+            expect(box.colour, 'a button at the end of the box differs from what is behind the box').not.toBe(box.behind)
+          }
+        }
       })
     }
 
@@ -76,12 +128,31 @@ for (const width of WIDTHS) {
       })
     }
 
+    test('no command in a sentence leaves its card', async ({ page }) => {
+      await calm(page, '/install/')
+      const past = await page.locator('.card li code').evaluateAll((all) =>
+        all.map((code) => code.getBoundingClientRect().right - code.closest('li')!.getBoundingClientRect().right),
+      )
+      expect(past.length).toBeGreaterThan(3)
+      expect(Math.max(...past)).toBeLessThanOrEqual(0.5)
+    })
+
     test('the install steps read from top to bottom', async ({ page }) => {
       await calm(page, '/install/')
       const boxes = await page.locator('.steps > li').evaluateAll((all) => all.map((li) => li.getBoundingClientRect()))
-      expect(boxes).toHaveLength(3)
-      expect(boxes[1]!.top).toBeGreaterThanOrEqual(boxes[0]!.bottom)
-      expect(boxes[2]!.top).toBeGreaterThanOrEqual(boxes[1]!.bottom)
+      expect(boxes).toHaveLength(4)
+      for (const [i, box] of boxes.entries()) if (i > 0) expect(box.top).toBeGreaterThanOrEqual(boxes[i - 1]!.bottom)
+    })
+
+    test('a heading that takes two lines keeps its icon on the first', async ({ page }) => {
+      await calm(page, '/')
+      const offsets = await page.locator('.ideas h3.with-icon').evaluateAll((all) =>
+        all.map((heading) => {
+          const icon = heading.querySelector('.icon')!.getBoundingClientRect()
+          return Math.round(icon.top - heading.getBoundingClientRect().top)
+        }),
+      )
+      expect(new Set(offsets).size).toBe(1)
     })
 
     test('the control bar is one tidy row: equal heights, an icon in every button', async ({ page }) => {
@@ -101,7 +172,7 @@ for (const width of WIDTHS) {
         await expect(button.locator('.icon:visible')).toHaveCount(1)
         await expect(button).toHaveText(/\w/)
       }
-      await expect(page.locator('.controls .hint .cap')).toHaveText(['Ctrl', 'F2'])
+      await expect(page.locator('.controls .hint .key')).toHaveText(['Ctrl', 'F2'])
       expect(await heights(page, '.keys button:nth-of-type(-n + 4)')).toHaveLength(1)
     })
 
@@ -125,15 +196,19 @@ for (const width of WIDTHS) {
       expect(spare).toBeLessThan(32)
     })
 
-    test('the comparison gives both columns the same marks', async ({ page }) => {
+    test('the comparison is a table of three products, each with a logo and a value in every cell', async ({ page }) => {
       await calm(page, '/compare/')
-      const cells = page.locator('tbody [role=cell]')
-      expect(await cells.count()).toBeGreaterThan(20)
-      const marks = await cells.evaluateAll((all) => all.map((cell) => cell.querySelectorAll('svg.icon, strong').length))
-      expect(marks.filter((count) => count !== 1)).toEqual([])
-      const sameRows = page.locator('tbody >> nth=0').locator('tr:not(.group)')
-      await expect(sameRows.locator('td.has')).toHaveCount(2 * (await sameRows.count()))
+      const heads = page.locator('thead th[scope=col]')
+      await expect(heads.locator('.name')).toHaveText(['plain SSH', 'pTTY', 'Herdr TUI'], { useInnerText: false })
+      expect(await heads.evaluateAll((all) => all.map((head) => head.querySelectorAll('svg.icon, img').length))).toEqual([1, 1, 1])
+      const rows = page.locator('tbody tr:not(.group)')
+      expect(await rows.count()).toBeGreaterThan(8)
+      const cells = await rows.evaluateAll((all) => all.map((row) => [...row.querySelectorAll('td')].map((cell) => cell.querySelectorAll('strong').length)))
+      expect(cells.filter((row) => row.join() !== '1,1,1')).toEqual([])
+      const widest = await page.locator('tbody td').evaluateAll((all) => Math.max(...all.map((cell) => cell.getBoundingClientRect().right)))
+      expect(widest).toBeLessThanOrEqual(width)
       await expect(page.locator('main')).toContainText('Size on the server')
+      await expect(page.locator('main')).toContainText('belong to Herdr, Inc.')
     })
   })
 }

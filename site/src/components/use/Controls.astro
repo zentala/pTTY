@@ -1,0 +1,83 @@
+---
+/** The controls of the recorded consoles: how to press, pause, cut the connection, and the digits. */
+import Button from '../Button.astro'
+import Chord from '../Chord.astro'
+import Icon from '../Icon.astro'
+---
+
+<div class="controls small">
+  <p class="hint needs-js"><Chord keys={['Ctrl', 'F2']} />Hold Ctrl, press F2. Or click a key or a tab.</p>
+  <p class="no-js">The keys need JavaScript.</p>
+  <Button class="needs-js" data-pause data-state="pause">
+    <span data-show="pause"><Icon name="pause" />Pause</span>
+    <span data-show="play"><Icon name="play" />Play</span>
+  </Button>
+  <Button class="needs-js" data-cut data-state="cut">
+    <span data-show="cut"><Icon name="cut" />Cut the connection</span>
+    <span data-show="connect"><Icon name="connect" />Connect again</span>
+  </Button>
+  <label class="needs-js">
+    <input type="checkbox" checked data-digits />
+    Digits 1 to 0 work too
+  </label>
+</div>
+
+<style>
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
+  }
+  label,
+  .hint {
+    min-height: var(--control);
+  }
+  .hint {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    max-width: none;
+    font-weight: 600;
+  }
+  [data-show] {
+    display: none;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  :global([data-state='pause']) > [data-show='pause'],
+  :global([data-state='play']) > [data-show='play'],
+  :global([data-state='cut']) > [data-show='cut'],
+  :global([data-state='connect']) > [data-show='connect'] {
+    display: inline-flex;
+  }
+  .controls :global([data-pause]) {
+    min-width: 6.75rem;
+  }
+  .controls :global([data-cut]) {
+    min-width: 12.5rem;
+  }
+  label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  input {
+    width: 1.125rem;
+    height: 1.125rem;
+    accent-color: var(--ink);
+  }
+  @media (min-width: 60rem) and (max-width: 79.99rem) {
+    .hint {
+      margin-right: auto;
+    }
+  }
+  /* Beside the window: one thing per line. */
+  @media (min-width: 44rem) and (max-width: 59.99rem), (min-width: 80rem) {
+    .controls {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0.5rem;
+    }
+  }
+</style>

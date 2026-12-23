@@ -1,0 +1,84 @@
+---
+/**
+ * The guided demo of the first page: five steps, their controls, and the picture
+ * of laptop, connection and server. Story: src/lib/demo.ts. Behaviour: src/scripts/demo.ts.
+ */
+import Button from '../Button.astro'
+import Icon from '../Icon.astro'
+import Stage from './Stage.astro'
+import Steps from './Steps.astro'
+---
+
+<div class="demo" data-demo tabindex="-1">
+  <Steps />
+  <div class="controls joined needs-js" role="group" aria-label="The demo">
+    <Button icon="back" label="Back" data-prev />
+    <Button class="play" data-play>
+      <span data-show="play"><Icon name="play" />Play</span>
+      <span data-show="pause"><Icon name="pause" />Pause</span>
+      <span data-show="replay"><Icon name="replay" />Again</span>
+    </Button>
+    <Button icon="forward" label="Next" data-next />
+  </div>
+  <Stage />
+  <p class="note small soft">
+    Recorded from the real program. The upgrade and the agent are scripts that print fixed text. Click a tab, or
+    <a href="/use/#try">try all the keys</a>.
+  </p>
+  <p class="hidden" role="status" data-say></p>
+</div>
+
+<script>
+  import '../../scripts/demo'
+</script>
+
+<style>
+  .demo {
+    /* Two square buttons and Play: Steps.astro keeps this much room at the end of its sentence. */
+    --controls: calc(2 * var(--control) + 6.75rem);
+    display: grid;
+    grid-template-areas: 'steps' 'controls' 'stage' 'note';
+    gap: 0.75rem;
+  }
+  .demo:focus {
+    outline: none;
+  }
+  .demo > :global(.steps) {
+    grid-area: steps;
+  }
+  .demo > :global(.stage) {
+    grid-area: stage;
+  }
+  .controls {
+    grid-area: controls;
+    justify-self: start;
+  }
+  .note {
+    grid-area: note;
+    max-width: none;
+  }
+  .controls :global(.play) {
+    width: 6.75rem;
+    padding: 0;
+  }
+  [data-show] {
+    display: none;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  :global([data-play][data-state='play']) [data-show='play'],
+  :global([data-play][data-state='pause']) [data-show='pause'],
+  :global([data-play][data-state='replay']) [data-show='replay'] {
+    display: inline-flex;
+  }
+  /* From a tablet up the controls stand at the end of the sentence, under the line of steps. */
+  @media (min-width: 44rem) {
+    .demo {
+      grid-template-areas: 'steps' 'stage' 'note';
+    }
+    .controls {
+      grid-area: steps;
+      place-self: end;
+    }
+  }
+</style>

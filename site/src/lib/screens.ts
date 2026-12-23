@@ -15,8 +15,16 @@ export interface Recording {
 
 export type State = 'here' | 'needs-you' | 'running' | 'idle' | 'asleep'
 
-/** What the bar and the keys show before the visitor touches anything. */
-export const CONSOLES: { n: number; program: string; state: State; about: string }[] = [
+/** One console as a page opens it: its program, its tab, and what to say about it. */
+export interface Console {
+  n: number
+  program: string
+  state: State
+  about: string
+}
+
+/** "Use": what the bar and the keys show before the visitor touches anything. */
+export const CONSOLES: Console[] = [
   { n: 1, program: 'apt', state: 'here', about: 'a system upgrade' },
   { n: 2, program: 'codex', state: 'needs-you', about: 'an agent asks before it migrates the database' },
   { n: 3, program: 'bash', state: 'idle', about: 'the git log of pTTY itself' },
@@ -28,6 +36,11 @@ export const CONSOLES: { n: number; program: string; state: State; about: string
   { n: 9, program: '', state: 'asleep', about: 'it was asleep, and your key started it' },
   { n: 10, program: '', state: 'asleep', about: 'it was asleep, and your key started it' },
 ]
+
+/** From this window width a page shows the wide recording. */
+export const WIDE_QUERY = '(min-width: 60rem)'
+export const WIDE_COLS = 120
+export const NARROW_COLS = 48
 
 /** The page opens on a job that already runs, so the first screen is not empty. */
 export const OPENING_SECOND = 22
