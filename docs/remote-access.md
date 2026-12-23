@@ -79,7 +79,9 @@ A phone has no F-keys. Tap a tab to open it, which needs tmux 3.4 or newer, or p
 
 You can still log in. With `ptty set login on`, everything but your own leaving ends in a
 normal shell on the server: a pTTY file is missing or damaged, tmux is missing, fails or
-does not answer, or the console closes. A line says that no console is open.
+does not answer, or the console closes. Usually a line
+says that no console is open. When the login file itself is missing or damaged, you see only
+the shell, or an error of bash above it.
 
 These two do not start pTTY and always work:
 
@@ -106,7 +108,9 @@ ssh HOST rm .tmux-persistent-console/login.sh
 The next install or update brings that file back. On a read-only disk nothing can be
 switched off, so use `ssh -t HOST bash`.
 
-An update that stops in the middle leaves whole files, some old and some new. Run it again.
+An update that stops in the middle leaves whole files, some old and some new. Run
+`ptty update` again: it knows that the last one did not finish. If `ptty` does not start,
+use the long command in [Upgrade](../README.md#upgrade).
 Then `ptty-doctor` says whether something is still wrong.
 
 We test this over a real ssh connection, in bash and in zsh, by breaking pTTY in each of

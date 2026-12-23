@@ -71,7 +71,7 @@ remove_files() {
     while read -r file; do
         [[ " ${OWN_FILES[*]} " == *" $file "* ]] || rm -f "$INSTALL_DIR/$file"
     done < <(installed_files)
-    rm -f "$INSTALL_DIR/.no-systemd" "$INSTALL_DIR/.linger"
+    rm -f "$INSTALL_DIR/.no-systemd" "$INSTALL_DIR/.linger" "$INSTALL_DIR/.unfinished"
     # Left by an install that was killed.
     rm -f {"$INSTALL_DIR","$INSTALL_DIR/lib","$HOME","$HOME/bin","${UNIT%/*}"}/.ptty-new.*
 }

@@ -2,6 +2,13 @@
 # release.sh - for the scenarios that download pTTY. Sourced by them. A stub named curl
 # stands in for GitHub, so no test needs a network.
 
+# After any change in $RELEASE: the hashes that the installer checks.
+seal_release() {
+    bash "$RELEASE/tools/gen-sha256sums.sh" > /dev/null || fail "no manifest"
+    local hash; hash=$(sha256sum "$RELEASE/SHA256SUMS" | cut -d' ' -f1)
+    sed -i "s/^MANIFEST_SHA256=.*/MANIFEST_SHA256=\"$hash\"/" "$RELEASE/install.sh"
+}
+
 # What the next release would look like: this tree with fresh hashes, built the way
 # scripts/release.sh does it. The stub serves it as main and as the tag of its version.
 build_release() { # [version]
@@ -13,9 +20,7 @@ build_release() { # [version]
         sed -i "s/^PTTY_VERSION=.*/PTTY_VERSION=\"$1\"/" "$RELEASE/install.sh"
         sed -i "s/^VERSION=\"[^\"]*\"/VERSION=\"$1\"/" "$RELEASE/src/help-reference.sh"
     fi
-    bash "$RELEASE/tools/gen-sha256sums.sh" > /dev/null || fail "no manifest"
-    local hash; hash=$(sha256sum "$RELEASE/SHA256SUMS" | cut -d' ' -f1)
-    sed -i "s/^MANIFEST_SHA256=.*/MANIFEST_SHA256=\"$hash\"/" "$RELEASE/install.sh"
+    seal_release
     version=$(sed -n 's/^PTTY_VERSION="\(.*\)"/\1/p' "$RELEASE/install.sh")
     {
         printf '#!/bin/bash\nroot="%s" tag="v%s"\necho "$*" >> "%s/curl.log"\n' "$RELEASE" "$version" "$WORK"

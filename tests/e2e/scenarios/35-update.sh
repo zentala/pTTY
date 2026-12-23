@@ -71,6 +71,26 @@ test_an_update_that_fails_keeps_the_old_version() {
     version_is "$OLD_VERSION"
 }
 
+# The version is in the ninth file of the list, so it is new long before the rest.
+test_an_update_that_stops_halfway_is_finished_by_the_next() {
+    install "$SRC"
+    build_release 99.0.0
+    printf '\n# from the new version\n' >> "$RELEASE/src/lib/commands.sh"
+    seal_release
+    printf '#!/bin/bash\ncase "${!#}" in */.tmux-persistent-console/lib/*) echo "cp: No space left on device" >&2; exit 1 ;; esac\nexec /bin/cp "$@"\n' > "$WORK/bin/cp"
+    chmod +x "$WORK/bin/cp"
+    update 1 "has stopped, see above. Run it again: ptty update"
+    version_is 99.0.0
+    not grep -q "from the new version" "$HOME/.tmux-persistent-console/lib/commands.sh" || fail "the update did not stop halfway"
+    not "$HOME/bin/ptty-doctor" > "$WORK/said" || fail "the doctor finds nothing"
+    grep -q "has stopped halfway" "$WORK/said" || fail "the doctor says: $(cat "$WORK/said")"
+    rm "$WORK/bin/cp"
+    update 0 "has stopped halfway. Finish it with: ptty update" --check
+    update 0 "is now v99.0.0."
+    grep -q "from the new version" "$HOME/.tmux-persistent-console/lib/commands.sh" || fail "old files stay"
+    update 0 "pTTY v99.0.0 is current."
+}
+
 open_help() { key C-F12; expect "help opens" sees "github.com/zentala/pTTY"; }
 close_help() { type_text q; expect "help closes" not sees "github.com/zentala/pTTY"; }
 

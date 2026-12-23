@@ -53,7 +53,8 @@ The [README](../README.md#usage) lists the keys. Rules behind them:
 - A tab never moves: each console has its place, asleep or not.
 - A click opens a tab. A right-click opens its menu: open, reset, all consoles.
 - The right side shows user and host from 110 columns up, or 120 with icons, then Menu and
-  Help. A user and host that do not fit are cut; Menu and Help never are.
+  Help. A user and host that do not fit are cut. Menu and Help are whole, only at 70
+  to 72 columns Menu loses its first characters.
 - With `icons on` the logo, Menu and Help are icons, and from 93 columns up every tab has
   one, asleep or not. That is the width where all of them fit. Icons go before program
   names: at 205 columns both fit, with ten busy tabs and a user and host of 20 characters.
@@ -92,9 +93,9 @@ console with `exit` or `Ctrl+B D` ends the connection. These get no console:
 - a terminal that ssh did not open: VS Code, screen, tmux, mosh, a login at the machine
 - a terminal of the type `dumb`, which is a program such as Emacs
 
-In every other case the user gets a normal shell and a line that says so: a file of pTTY is
-missing or damaged, tmux is missing, fails or does not answer for 5 seconds, or the console
-closes. `ssh -t HOST bash`, `ssh HOST COMMAND` and `ssh HOST ptty set login off` work in all
+In every other case the user gets a normal shell: a file of pTTY is missing or damaged, tmux is missing, fails or does not answer for 5 seconds, or the console
+closes. A line says that no console is open, unless the damaged file is the one that would
+say it. `ssh -t HOST bash`, `ssh HOST COMMAND` and `ssh HOST ptty set login off` work in all
 of them. The exceptions are in [if pTTY breaks](remote-access.md#if-ptty-breaks).
 
 ## Settings

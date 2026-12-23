@@ -91,6 +91,7 @@ complete and checked before the first installed file changes.
 | `.own-conf` | the name of the user's tmux config that it set aside; empty when there was none |
 | `.linger` | it switched lingering on |
 | `.no-systemd` | installed without the service |
+| `.unfinished` | the installer has not reached its end; `ptty update` then runs it again |
 
 `FILES` in `install.sh` lists what is installed and `RETIRED` what older versions left
 behind; an upgrade deletes those. A new file goes into `FILES` and into

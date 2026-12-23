@@ -61,6 +61,7 @@ check_files() {
     local wrong
     if [ ! -d "$INSTALL_DIR" ]; then bad "pTTY is not installed" "$INSTALL"; return; fi
     if [ ! -f "$INSTALL_DIR/.files" ]; then bad "This is an old version, or its installation stopped" "$INSTALL"; return; fi
+    [ ! -e "$INSTALL_DIR/.unfinished" ] || bad "An installation or update has stopped halfway" "$INSTALL"
     wrong=$(cd "$INSTALL_DIR" && LC_ALL=C sha256sum -c <(grep -v "  /" .files) 2> /dev/null | sed -n 's/: FAILED.*//p' | paste -sd' ' -)
     if [ -n "$wrong" ]; then bad "Installed files are missing or changed: $wrong" "$INSTALL"
     else ok "All $(grep -vc "  /" "$INSTALL_DIR/.files") installed files are in place"; fi

@@ -53,7 +53,7 @@ check_in_background() {
 }
 
 cmd_update() {
-    local folder installed
+    local folder installed unfinished=""
     [ $# -eq 0 ] || [ "$*" = --check ] || usage_error "update takes only --check."
     command -v curl > /dev/null || die 1 "update needs curl."
     installed=$(installed_version)
@@ -62,7 +62,12 @@ cmd_update() {
     trap "rm -rf '$folder'" EXIT
     fetch_installer "$folder/install.sh" "$([ $# -gt 0 ] && echo 5 || echo 60)" ||
         die 1 "no answer with a version from GitHub. Is this server online?"
-    if [ "$PUBLISHED" = "$installed" ]; then
+    # The version is in one file, so after an installation that stopped it says nothing
+    # about the others.
+    [ "$PUBLISHED" != "$installed" ] || [ ! -e "$DIR/.unfinished" ] || unfinished=1
+    if [ -n "$unfinished" ] && [ $# -gt 0 ]; then
+        echo "The installation of pTTY v$installed has stopped halfway. Finish it with: ptty update"
+    elif [ -z "$unfinished" ] && [ "$PUBLISHED" = "$installed" ]; then
         echo "pTTY v$installed is current."
     elif is_newer "$installed" "$PUBLISHED"; then
         echo "pTTY v$installed is newer than the published v$PUBLISHED."
@@ -72,6 +77,7 @@ cmd_update() {
         # In a folder without src/, or it would install the files that lie there.
         (cd "$folder" && bash install.sh --update) ||
             die 1 "the update from v$installed to v$PUBLISHED has stopped, see above. Run it again: ptty update"
+        [ -z "$unfinished" ] || installed="$installed, half installed,"
         echo "pTTY v$installed is now v$PUBLISHED. The programs in the consoles keep running."
     fi
 }

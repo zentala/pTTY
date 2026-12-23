@@ -378,6 +378,8 @@ choose_icons() {
 choose_icons
 echo -e "${YELLOW}📁 Installing to $INSTALL_DIR${NC}"
 mkdir -p "$INSTALL_DIR/lib"
+# Until the end. While it is there, `ptty update` runs this installer again.
+touch "$INSTALL_DIR/.unfinished"
 make_folder "$BIN_DIR"
 if [ -f "$INSTALL_DIR/setup.sh" ] && [ ! -f "$INSTALL_DIR/.files" ]; then
     # 0.2.1 and older made these folders and kept no notes.
@@ -531,6 +533,8 @@ if tmux ls >/dev/null 2>&1; then
         echo -e "${YELLOW}     tmux source-file ~/.tmux.conf${NC}"
     fi
 fi
+
+rm -f "$INSTALL_DIR/.unfinished"
 
 echo ""
 if [ "$UPDATE_MODE" -eq 1 ]; then
