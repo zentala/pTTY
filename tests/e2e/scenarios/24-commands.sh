@@ -1,5 +1,5 @@
 #!/bin/bash
-# 24. The commands in ~/bin: connect-console and ptty-doctor
+# 24. The commands in ~/bin: connect-console and console-help
 
 INNER=default   # the socket install.sh uses, in the private TMUX_TMPDIR of this case
 
@@ -30,20 +30,11 @@ test_connect_console_refuses_other_numbers() {
     not attached || fail "it opened $(client_session)"
 }
 
-doctor() { "$HOME/bin/ptty-doctor" > "$WORK/doctor.log" 2>&1; }
-doctor_finds() {
-    not doctor || fail "ptty-doctor calls this healthy: $1"
-    grep -qF "$1" "$WORK/doctor.log" || { cat "$WORK/doctor.log"; fail "ptty-doctor does not say: $1"; }
-}
-
-test_ptty_doctor_tells_healthy_from_broken() {
-    cp "$WORK/bin/sudo" "$WORK/bin/ssh"   # the doctor looks for ssh, the test images have none
-    local bar="$HOME/.tmux-persistent-console/status-format-v4.tmux"
+# Nothing of pTTY runs around it: a plain shell without tmux.
+test_console_help_opens_the_help() {
     install "$SRC"
-    doctor || { cat "$WORK/doctor.log"; fail "a fresh install is called broken"; }
-    mv "$bar" "$WORK/bar"
-    doctor_finds "status-format-v4.tmux missing"
-    mv "$WORK/bar" "$bar"
-    inner kill-server
-    doctor_finds "no console-* sessions found"
+    open_terminal a 120x30 "env -u TMUX -u TMUX_PANE bash -c '~/bin/console-help; echo back-in-the-shell; sleep 100'"
+    expect "the help is on the screen" sees "Ctrl+F1-F10"
+    key Enter
+    expect "a key closes it" sees "back-in-the-shell"
 }
