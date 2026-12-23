@@ -88,10 +88,14 @@ for (const width of WIDTHS) {
       await page.goto('/use/', { waitUntil: 'networkidle' })
       expect(await heights(page, '.controls > .button')).toHaveLength(1)
       const row = await page.locator('.controls > :visible').evaluateAll((all) =>
-        all.map((item) => ({ top: Math.round(item.getBoundingClientRect().top), height: Math.round(item.getBoundingClientRect().height) })),
+        all.map((item) => {
+          const box = item.getBoundingClientRect()
+          return { middle: Math.round((box.top + box.bottom) / 2), height: Math.round(box.height) }
+        }),
       )
-      for (const top of new Set(row.map((item) => item.top))) {
-        expect(new Set(row.filter((item) => item.top === top).map((item) => item.height)).size, `row at ${top}`).toBe(1)
+      // Items in one row share a middle line, whatever their height: that is how unequal ones are found.
+      for (const middle of new Set(row.map((item) => item.middle))) {
+        expect(new Set(row.filter((item) => item.middle === middle).map((item) => item.height)).size, `row at ${middle}`).toBe(1)
       }
       for (const button of await page.locator('.controls > .button').all()) {
         await expect(button.locator('.icon:visible')).toHaveCount(1)

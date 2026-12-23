@@ -82,6 +82,23 @@ test.describe('the first page', () => {
     await expect(tab(page, 5)).toHaveAttribute('data-state', 'idle')
   })
 
+  test('nothing around the terminal moves from step to step', async ({ page }) => {
+    const layout = () =>
+      page.locator('[data-tour]').evaluate((tour) => {
+        const top = (selector: string) => Math.round(tour.querySelector(selector)!.getBoundingClientRect().top)
+        const start = top('.terminal')
+        // The open caption moves the step rows by design; the list as a whole keeps its height.
+        return ['[data-play]', '.server', '.wire'].map((selector) => top(selector) - start).join()
+      })
+    const seen = new Set<string>()
+    for (const n of [1, 2, 3, 4, 5]) {
+      await step(page, n).click()
+      await expect(step(page, n)).toHaveAttribute('aria-current', 'step')
+      seen.add(await layout())
+    }
+    expect([...seen]).toHaveLength(1)
+  })
+
   test('stands still when the visitor asks for less motion', async ({ page }) => {
     await page.clock.install()
     await page.reload({ waitUntil: 'networkidle' })

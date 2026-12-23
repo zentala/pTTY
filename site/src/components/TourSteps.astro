@@ -78,6 +78,8 @@ import Icon from './Icon.astro'
   }
   .say {
     grid-column: 2 / -1;
+    /* Two lines for every caption, so nothing below moves from step to step. */
+    min-height: calc(2 * 1.35em + 0.5rem);
     padding-block: 0.125rem 0.375rem;
     color: var(--ink);
     font-size: var(--size-body);
