@@ -1,0 +1,108 @@
+---
+/** The ptty command, with the output it really printed (src/data/remote.json). */
+import remote from '../data/remote.json'
+import { doc } from '../lib/links'
+
+const NOTES = [
+  'See what every console is doing. Console 2 rang the bell.',
+  'Type into console 5 and press Enter.',
+  'Wait until the command ends or the program rings the bell.',
+  'Read only what console 5 printed since you last looked.',
+]
+const steps = remote.map((step, i) => ({
+  command: `ssh server ptty ${step.args.join(' ')}`,
+  out: step.out.replace(/ +$/gm, '').trimEnd(),
+  note: NOTES[i],
+}))
+---
+
+<section class="section" id="agents">
+  <div class="wide">
+    <h2>Your agent gets in with plain ssh</h2>
+    <p class="lead intro">
+      A coding agent on your laptop can look into a console, type into it and wait for it. Each call connects, does one thing
+      and leaves. Nothing stays attached.
+    </p>
+    <p class="name">
+      Here <code>server</code> is the server's own name or address. The <code>ssh dev</code> from the setup below always opens
+      a console, so it takes no command.
+    </p>
+    <ol>
+      {
+        steps.map(({ command, out, note }) => (
+          <li>
+            <p>{note}</p>
+            <pre class:list={['on-black', { scrolls: out.includes('SESSION') }]} tabindex="0" aria-label={command}><code><b>{command}</b>{out && `\n${out}`}</code></pre>
+          </li>
+        ))
+      }
+    </ol>
+    <p class="more">
+      Give your agent the <a href={doc('skills/ptty/SKILL.md')}>ptty skill</a> and it knows these commands. Recipes, states and
+      exit codes: <a href={doc('docs/agents.md')}>pTTY for agents and scripts</a>.
+    </p>
+  </div>
+</section>
+
+<style>
+  section {
+    background: var(--case);
+  }
+  .intro {
+    max-width: 48ch;
+    margin-top: 1.5rem;
+  }
+  .name {
+    max-width: 62ch;
+    margin-top: 1rem;
+  }
+  ol {
+    display: grid;
+    gap: 1.75rem;
+    margin-block: clamp(2.5rem, 4vw, 4rem);
+  }
+  li {
+    display: grid;
+    gap: 0.625rem;
+    min-width: 0;
+  }
+  li p {
+    font-weight: 600;
+  }
+  pre {
+    min-width: 0;
+    padding: 1rem 1.125rem;
+    font-size: 0.875rem;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  /* A light edge shows on the side where more text is hidden, and leaves at the end. */
+  .scrolls {
+    --glow: rgb(255 255 255 / 0.34);
+    overflow-x: auto;
+    white-space: pre;
+    background:
+      linear-gradient(90deg, var(--screen) 50%, transparent) 0 0 / 5rem 100% local,
+      linear-gradient(-90deg, var(--screen) 50%, transparent) 100% 0 / 5rem 100% local,
+      linear-gradient(90deg, var(--glow), transparent) 0 0 / 1.75rem 100% scroll,
+      linear-gradient(-90deg, var(--glow), transparent) 100% 0 / 1.75rem 100% scroll,
+      var(--screen);
+    background-repeat: no-repeat;
+  }
+  code {
+    font-size: inherit;
+  }
+  b {
+    color: var(--here);
+  }
+  @media (min-width: 60.0625rem) {
+    li {
+      grid-template-columns: 3fr 10fr;
+      gap: 2rem;
+    }
+    li p {
+      padding-top: 0.75rem;
+    }
+  }
+</style>

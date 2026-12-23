@@ -1,0 +1,37 @@
+---
+import Agents from '../components/Agents.astro'
+import Compare from '../components/Compare.astro'
+import Drop from '../components/Drop.astro'
+import Footer from '../components/Footer.astro'
+import Guards from '../components/Guards.astro'
+import Habit from '../components/Habit.astro'
+import Header from '../components/Header.astro'
+import Hero from '../components/Hero.astro'
+import Install from '../components/Install.astro'
+import States from '../components/States.astro'
+import Page from '../layouts/Page.astro'
+
+const title = 'pTTY: the Linux console keys, over ssh'
+const description =
+  'Ten consoles on your server, one key each: Ctrl+F1 to Ctrl+F10. They keep running when ssh drops. A tmux preset in plain Bash, MIT.'
+---
+
+<Page title={title} description={description}>
+  <Header />
+  <main>
+    <Hero />
+    <Habit />
+    <States />
+    <Guards />
+    <Drop />
+    <Agents />
+    <Compare />
+    <Install />
+  </main>
+  <Footer />
+</Page>
+
+<script>
+  import '../scripts/copy'
+  import '../scripts/player'
+</script>

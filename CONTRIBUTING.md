@@ -21,6 +21,11 @@ Thanks for considering a contribution! pTTY is a small project; contributions ar
   - Add a test for every bug you fix, see [tests/README.md](tests/README.md)
   - Describe what the user notices under `## [Unreleased]` in [CHANGELOG.md](CHANGELOG.md)
 
+## The website
+
+The page lives in `site/` and is not part of a release. How to run, test and
+record it: [site/README.md](site/README.md).
+
 ## Dev and main
 
 | | `dev` | `main` |

@@ -1,0 +1,72 @@
+/*
+ * NOTE(intent): the page is a desk with an old keyboard on it. The ground is the
+ * putty grey of computer cases; in the dark theme it is a charcoal case. The
+ * signal colours are pTTY's own, from src/status-format-v4.tmux.
+ */
+@font-face {
+  font-family: Archivo;
+  src: url('../fonts/archivo.woff2') format('woff2');
+  font-weight: 400 750;
+  font-stretch: 100% 118%;
+  font-display: swap;
+}
+@font-face {
+  font-family: Terminal;
+  src: url('../fonts/terminal.woff2') format('woff2');
+  font-display: swap;
+}
+@font-face {
+  font-family: Terminal;
+  src: url('../fonts/terminal-bold.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light;
+  --here: #00afff; /* colour39 */
+  --needs-you: #ffaf00; /* colour214 */
+  --running: #87d787; /* colour114 */
+  --bar: #1c1c1c; /* colour234 */
+  --screen: #0c0c0c;
+  --on-screen: #e4e4e4;
+  --on-screen-soft: #a8a8a8;
+  --on-signal: #0c0c0c;
+
+  --ground: #d9d9d4;
+  --case: #c6c6bf;
+  --ink: #17181a;
+  --ink-soft: #45474a;
+  --cap: #f4f4f0;
+  --cap-side: #a9a9a1;
+  --mod: #d2d2cb;
+  --mod-side: #92928a;
+
+  --text: Archivo, 'Helvetica Neue', Arial, sans-serif;
+  --mono: Terminal, ui-monospace, 'Cascadia Mono', Consolas, monospace;
+
+  --size-small: 0.9375rem;
+  --size-body: 1.0625rem;
+  --size-lead: clamp(1.25rem, 1.05rem + 0.75vw, 1.625rem);
+  --size-heading: clamp(1.9375rem, 1.25rem + 2.9vw, 4rem);
+  --size-title: clamp(1.875rem, 8.7vw, 4.5rem);
+
+  --edge: clamp(1rem, 2.6vw, 3rem);
+  --section: clamp(5rem, 9vw, 9.5rem);
+  --wide: 105rem;
+  --ease: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --ground: #1e2022;
+    --case: #2a2d30;
+    --ink: #ecece7;
+    --ink-soft: #b4b6b5;
+    --cap: #4a4f54;
+    --cap-side: #0f1011;
+    --mod: #3a3e42;
+    --mod-side: #0f1011;
+  }
+}
