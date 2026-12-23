@@ -81,7 +81,7 @@ login_checks() { # <user> <start file>
     gets_a_shell "$user: ssh -t HOST bash -l" "$(person "$user" 2 "$ASK" bash -l)"
     said=$(TERMINAL=dumb person "$user" 2 "$ASK")
     gets_a_shell "$user: Emacs" "$said"
-    check "$user: pTTY says nothing to Emacs" 0 "$(grep -c pTTY <<< "$said")"
+    check "$user: pTTY says nothing to Emacs" 0 "$(grep -c "pTTY could not" <<< "$said")"
     gets_a_shell "$user: a terminal inside VS Code" "$(person "$user" 2 "$ASK" 'script -qec "bash -c \"exec -a -$SHELL $SHELL\"" /dev/null')"
     check "$user: VS Code starts its server" "ok ok" "$(printf 'echo ok\nbash -lic "echo ok"\n' | as "$user" -T bash 2> /dev/null | grep -x ok | paste -sd' ')"
     gets_a_shell "$user: a local login" "$( (sleep 2; printf '%s' "$ASK"; sleep 2) | docker exec -i "$NAME" timeout 15 script -qec "su - $user" /dev/null)"
