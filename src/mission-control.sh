@@ -73,6 +73,12 @@ open_console() {
     tmux switch-client -c "$CLIENT" -t "=$1"
 }
 
+leave() {
+    local note=()
+    [[ "$CURRENT_SESSION" =~ ^console-([1-9]|10)$ ]] && note=(-E "exec bash ~/.tmux-persistent-console/leave.sh ${BASH_REMATCH[1]}")
+    tmux detach-client -t "$CLIENT" "${note[@]}"
+}
+
 main() {
     if ! command -v fzf &>/dev/null; then
         echo "The manager needs fzf. Install it with: sudo apt-get install fzf"
@@ -90,7 +96,7 @@ main() {
         session=$(parse_session_from_line "$(sed -n 2p <<< "$picked")")
         case "$key" in
             f[0-9]*) open_console "console-${key#f}"; return ;;
-            ctrl-d)  tmux detach-client -t "$CLIENT"; return ;;
+            ctrl-d)  leave; return ;;
             ctrl-r)  bash "$SCRIPT_DIR/restart-confirm.sh" "$session" ;;
             *)       open_console "$session"; return ;;
         esac

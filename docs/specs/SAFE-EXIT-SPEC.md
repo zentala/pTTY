@@ -1,41 +1,63 @@
-# Safe exit
+# Leaving a console
 
 ## TLDR
 
-Typing `exit` in a console would end its shell and close the console. pTTY asks first.
-This guards against a habit, not against intent: `\exit` still leaves at once.
+`exit` in a console asks nothing. Your terminal leaves, everything in the console keeps
+running, and a short note says how to come back.
 
 ## `exit`
 
-`exit` and `logout` in a console show a question:
+`exit` and `logout` do what `Ctrl+B D` does: the terminal that typed it leaves. Other
+people who look at the same console stay. On your own terminal you read:
 
-| Key | What happens |
-|---|---|
-| `Enter` | you leave, everything keeps running |
-| `Shift+Y` | the console is [reset](../SPEC.md#reset) to a clean shell; its program and history are gone, you stay connected |
-| `Esc` or `Ctrl+C` | you stay |
-| any other key | it asks again |
+```text
+Console 3 keeps running on this server.
+Come back:       ptty 3
+Start it fresh:  ptty reset 3
+```
+
+When the ssh connection ends with it (`ssh -t HOST ptty`, `ptty set login on`), these two
+commands would run on the wrong computer, so the last two lines are:
+
+```text
+Come back:       the same ssh command
+Start it fresh:  come back, then Ctrl+B R
+```
+
+The same note follows `Ctrl+B D` and `Ctrl+D` in the manager.
+
+When no terminal looks at the console, an agent has sent `exit`. The shell stays, and the
+console says so in one line, with the command for a reset.
+
+In a script that you load with `source`, `exit` leaves too, and the script stops there.
+
+Why no question: leaving loses nothing, and connecting again undoes it. Only a reset
+cannot be undone, and a reset asks.
 
 ## `Ctrl+D`
 
 The shell does not end. It answers with its own hint to use `exit`. zsh gives up after
 ten in a row and closes the console; that limit is built into zsh.
 
-## Where it does not ask
+## Where `exit` is the normal one
 
-- Outside tmux.
-- In a shell you started inside a console, such as `bash` or `nix-shell`, and in a
-  subshell. It ends as usual and keeps its exit status.
-- In scripts.
+It ends the shell and keeps its exit status:
 
-## What it does not stop
+- outside tmux, and in tmux sessions other than console 1 to 10
+- in a shell you started inside a console, such as `bash` or `nix-shell`, and in a
+  subshell
+- in a second window or a split pane of a console
+- in scripts, and in shells other than bash and zsh
+
+## What closes a console
 
 `\exit`, `builtin exit`, `kill`, `tmux kill-session`, a crash, and a restart of the
-server. When a console was closed, press its key and it starts again, empty.
+server. Press its key and it starts again, empty.
 
 ## How it works
 
 `~/.bashrc` and `~/.zshrc` load `safe-exit.sh`, which makes `exit` an alias for a
-function and sets `IGNOREEOF` (bash) or `IGNORE_EOF` (zsh). It acts only in the shell
-that owns the tmux pane. A shell that was open before the installation does not have
-it: run `exec bash` or `exec zsh` there once.
+function and sets `IGNOREEOF` (bash) or `IGNORE_EOF` (zsh). The function runs
+`tmux detach-client -E`, which puts `leave.sh` in the place of the tmux client, so the
+note appears on your terminal. A shell that was open before the installation does not
+have it: run `exec bash` or `exec zsh` there once.

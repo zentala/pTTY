@@ -9,7 +9,7 @@ CAP=$'\033[38;5;255;48;5;238m'
 
 # keycap <key> <text>: a key drawn as a cap, padded so the texts line up.
 keycap() {
-    local pad=$((13 - ${#1}))
+    local pad=$((14 - ${#1}))
     printf ' %s %s %s%*s%s' "$CAP" "$1" "$OFF" "$pad" "" "$2"
 }
 
@@ -19,7 +19,7 @@ heads() {
     if [ "$COLS" -lt 76 ]; then
         printf ' %s%s%s\n' "$CYAN" "$1" "$OFF"; below=" $CYAN$2$OFF"
     else
-        printf ' %s%-38s%s%s\n' "$CYAN" "$1" "$2" "$OFF"
+        printf ' %s%-39s%s%s\n' "$CYAN" "$1" "$2" "$OFF"
     fi
 }
 
@@ -49,12 +49,12 @@ render() {
     echo
     heads "SWITCH" "MANAGE"
     row "Ctrl+F1-F10" "console 1-10"     "Ctrl+F11"   "all consoles"
-    row "Ctrl+← →"    "previous, next awake" "Ctrl+B R"   "reset this one"
+    row "Ctrl+Shift+← →" "previous, next awake" "Ctrl+B R"   "reset this one"
     row "Ctrl+B 1-0"  "if F-keys fail"   "Ctrl+Alt+R" "repair the screen"
     end_pair
     heads "LEAVE" "MOUSE"
-    row "Ctrl+B D"    "detach, keep all" "Click"      "$click"
-    row "exit"        "asks you first"   "Right-click" "$menu"
+    row "exit"        "leave, keep all"  "Click"      "$click"
+    row "Ctrl+B D"    "same, in any program" "Right-click" "$menu"
     row "Lost SSH?"   "just reconnect"   "Wheel"      "scroll back"
     end_pair
     # Every line fits 37 columns on a narrow screen, so no word breaks there.

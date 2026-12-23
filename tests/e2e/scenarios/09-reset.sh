@@ -59,14 +59,6 @@ test_from_the_manager() {
     check_reset
 }
 
-test_exit_then_shift_y() {
-    prepare
-    run_here exit
-    expect "exit asks first" sees "Your choice"
-    type_text Y
-    check_reset
-}
-
 keeps_console_1() { on_console 1 && running 1 sleep && [ "$(pane_info 1 '#{pane_pid}')" = "$old_pid" ]; }
 
 closes_without_a_reset() {

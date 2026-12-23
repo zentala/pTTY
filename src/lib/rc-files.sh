@@ -1,6 +1,6 @@
 #!/bin/bash
 # rc-files.sh - what pTTY adds to the start files of a shell, and takes out again.
-# Sourced by install.sh and uninstall.sh. A file is always written in place,
+# Sourced by install.sh, uninstall.sh and ptty. A file is always written in place,
 # because it may be a link into a dotfiles repository.
 
 # `ssh host ptty list` runs a shell that is not interactive. Many .bashrc files
@@ -14,6 +14,31 @@ PTTY_RC_BLOCK='# >>> pTTY >>>
 export PATH="$HOME/bin:$PATH"
 [ -f ~/.tmux-persistent-console/safe-exit.sh ] && source ~/.tmux-persistent-console/safe-exit.sh
 # <<< pTTY <<<'
+# For `ptty set login on`. sh reads .profile too, so this is not only for bash.
+PTTY_LOGIN_BLOCK='# >>> pTTY login >>>
+[ ! -f ~/.tmux-persistent-console/login.sh ] || . ~/.tmux-persistent-console/login.sh
+# <<< pTTY login <<<'
+PTTY_LOGIN_FILES=("$HOME/.bash_profile" "$HOME/.bash_login" "$HOME/.profile" "$HOME/.zprofile")
+
+# The file that a login shell of the user reads: bash takes the first that exists.
+login_file() {
+    local file
+    case "${SHELL:-}" in
+        */zsh) echo "$HOME/.zprofile" ;;
+        */bash) for file in "${PTTY_LOGIN_FILES[@]:0:3}"; do [ ! -r "$file" ] || break; done; echo "$file" ;;
+        *) return 1 ;;
+    esac
+}
+
+# Notes for the uninstaller what was not there before.
+note_new() { [ -e "$1" ] || echo "$1" >> "$INSTALL_DIR/.made"; }
+
+add_login_block() {
+    local file
+    file=$(login_file) || return
+    note_new "$file"
+    add_to_rc_file "$file" bottom "$PTTY_LOGIN_BLOCK"
+}
 
 # Sets RC_TEXT. The x keeps the line breaks at the end.
 read_rc_file() {
@@ -69,15 +94,16 @@ without_unmarked_blocks() {
 
 # True when a start mark has lost its end mark: the text below it may be the user's.
 has_open_block() {
-    awk '/^# >>> pTTY( path)? >>>$/ { bad = bad || open; open = 1 }
-         /^# <<< pTTY( path)? <<<$/ { open = 0 }
+    awk '/^# >>> pTTY( path| login)? >>>$/ { bad = bad || open; open = 1 }
+         /^# <<< pTTY( path| login)? <<<$/ { open = 0 }
          END { exit !(bad || open) }'
 }
 
 # Sets CLEAN_TEXT to the text without the lines of pTTY.
 clean_text() { # <text>
     CLEAN_TEXT=$(sed -e '/^# >>> pTTY path >>>$/,/^# <<< pTTY path <<<$/d' \
-        -e '/^# >>> pTTY >>>$/,/^# <<< pTTY <<<$/d' <<< "${1}x" | without_unmarked_blocks)
+        -e '/^# >>> pTTY >>>$/,/^# <<< pTTY <<<$/d' \
+        -e '/^# >>> pTTY login >>>$/,/^# <<< pTTY login <<<$/d' <<< "${1}x" | without_unmarked_blocks)
     CLEAN_TEXT="${CLEAN_TEXT%x}"
 }
 
@@ -92,7 +118,14 @@ remove_finished_copy() { # <file>
     [ "$text" != "$CLEAN_TEXT" ] || rm -f "$1.before-ptty"
 }
 
-# A file that install.sh made goes away when it holds nothing else.
+clean_rc_files() { # <file>...
+    local file
+    for file in "$@"; do
+        if grep -qsxF -- "$file" "$INSTALL_DIR/.made"; then clean_rc_file "$file" made; else clean_rc_file "$file"; fi
+    done
+}
+
+# A file that pTTY made goes away when it holds nothing else.
 clean_rc_file() { # <file> [made]
     [ -f "$1" ] || return 0
     remove_finished_copy "$1"

@@ -25,14 +25,24 @@ scrollback, running processes, and AI conversation state are gone.
 ## F-Key Model
 
 - `Ctrl+F1`-`Ctrl+F10`: switch to `console-1` through `console-10`.
+- `Ctrl+Shift+Left`/`Right`: previous, next console that is awake. `Ctrl+Left`/`Right`
+  belong to the program.
 - `Ctrl+F11`: open the Manager Menu from `src/mission-control.sh`.
 - `Ctrl+F12`: open the Help Reference from `src/help-reference.sh`.
 - Never describe `Ctrl+F1`-`Ctrl+F12` as console switching. F11 and F12 are tools.
-- There are always 10 consoles. Setup starts 1-4, or as many as `PTTY_AWAKE` in
-  `~/.config/ptty/config` says. A console that does not exist is asleep: its tab
+- There are always 10 consoles. Setup starts 1-4, or as many as `ptty set awake`
+  says. A console that does not exist is asleep: its tab
   is dark, and its key, a click, the manager or `ptty send` starts it. "Asleep"
   means only "no session yet"; do not add a separate suspended state.
 - Setup, upgrades and the service never close or restart a running console.
+
+## Settings and login
+
+- `ptty set` changes `~/.config/ptty/config`: `login`, `icons`, `awake`. Only
+  `src/lib/config.sh` reads or writes that file.
+- `ptty set login on` runs `src/login.sh` in login shells over ssh. It must never lock
+  anyone out: on any failure the user gets a normal shell. `just test-ssh` proves it.
+- The status bar must work without a Nerd Font: a new icon gets a plain twin.
 
 ## Source of Truth
 
@@ -97,6 +107,7 @@ Run before marking work complete:
 just check          # everything this machine can run
 just e2e reset      # only the end-to-end cases with "reset" in the name
 just e2e-matrix     # tmux 3.2a, 3.3a, 3.4 and 3.5a; needs docker
+just test-ssh       # ptty and login over a real sshd; needs docker
 ```
 
 The end-to-end tests need Linux; `just check` says when it left them out. They

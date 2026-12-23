@@ -15,7 +15,7 @@
 # === Private planning repo (nested git, never published) ===
 .plan/
 
-# === Terraform (tests/terraform) ===
+# === Terraform secrets and state ===
 *.tfvars
 !*.tfvars.example
 *.tfstate
