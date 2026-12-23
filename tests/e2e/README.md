@@ -74,7 +74,7 @@ just e2e --src /tmp/v0.2.1
 | 19 | Boot service | 1 of 2 fails | console 1 is skipped while console 10 runs |
 | 20 ★ | Findings of the code review | 9 of 11 fail | console 1 is not created while console 10 runs, `exit` in a subshell asks; four stop because the old manager looks different |
 | 21 | The `ptty` command | skipped | new in this version |
-| 22 ★ | Reset of another console | 3 of 4 fail | no tab menu, and the manager cannot reset a chosen row; `ptty reset` is new and skipped |
+| 22 ★ | Reset of another console | 3 of 5 fail | no tab menu, and the manager cannot reset a chosen row; `ptty reset` is new and skipped |
 | 23 | Upgrade | 3 of 4 fail | the cases look for the keys and files of this version |
 | 24 ★ | `connect-console`, `ptty-doctor` | 1 of 4 fails | a closed console 1 opens console 10 |
 
@@ -84,4 +84,4 @@ this version with one line broken.
 ## Known bugs
 
 - `src/uninstall.sh` leaves `~/.tmux-persistent-console`, the backup of
-  `~/.tmux.conf`, `~/bin` and an empty line in `.bashrc`.
+  `~/.tmux.conf` and `~/bin`.
