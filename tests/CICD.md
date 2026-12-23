@@ -1,5 +1,8 @@
 # 🚀 CI/CD GitOps Configuration
 
+> **Obsolete.** The workflow described here is gone and this file can be deleted.
+> See [README.md](README.md) for the tests that run now.
+
 > Automated testing infrastructure with GitHub Actions and Oracle Cloud
 
 ## 🎯 Overview

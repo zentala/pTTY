@@ -189,16 +189,11 @@ ssh c1
 docker exec tmux-test-server ssh tmux-server2
 ```
 
-## 🎯 CI/CD Integration
+## 🎯 Not Part of CI
 
-### GitHub Actions Workflow
-
-The Docker testing integrates with GitHub Actions (`.github/workflows/docker-test.yml`):
-
-- **Triggers**: Push to main, PRs, manual dispatch
-- **Duration**: ~10-15 minutes (much faster than cloud)
-- **Features**: Automated + multi-server testing
-- **Cost**: Free (runs on GitHub runners)
+GitHub Actions does not run these containers. The end-to-end tests in
+[`tests/e2e/`](../e2e/README.md) check pTTY there. Use this setup to try pTTY by
+hand over a real SSH connection.
 
 ### Comparison: Docker vs Oracle Cloud
 
@@ -209,7 +204,7 @@ The Docker testing integrates with GitHub Actions (`.github/workflows/docker-tes
 | **Cost** | Free | Free (but limited) |
 | **Network** | Local only | Real internet |
 | **Persistence** | Container lifecycle | True persistence |
-| **Use Case** | Development, CI | Production validation |
+| **Use Case** | Development | Production validation |
 
 ## 🔧 Configuration Files
 
