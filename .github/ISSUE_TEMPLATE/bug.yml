@@ -7,8 +7,7 @@ body:
     id: doctor
     attributes:
       label: ptty-doctor output
-      description: Run `ptty-doctor` on the affected machine and paste the full output.
-      render: text
+      description: Run `ptty-doctor --markdown` on the affected machine and paste the full output. It holds no user or host name.
     validations:
       required: true
   - type: textarea
