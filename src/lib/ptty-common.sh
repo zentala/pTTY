@@ -98,24 +98,28 @@ edits_a_line() { # <terminal>
 # shell. What a start file left in the background is there too, but does not read
 # the terminal.
 shares_terminal() { # <process group> <terminal>
-    local pid stat group
-    while read -r pid stat group; do
+    local pid stat group name
+    while read -r pid stat group name; do
         [ "$group" = "$1" ] && [ "$pid" != "$1" ] && [[ "$stat" != Z* ]] || continue
-        ! reads_terminal "$pid" "$2" || return 0
-    done < <(ps -A -o pid=,stat=,pgid= 2>/dev/null)
+        # more reads its keys from standard error, which every job has.
+        [ "$name" != more ] && ! reads_terminal "$pid" "$2" "$1" || return 0
+    done < <(ps -A -o pid=,stat=,pgid=,comm= 2>/dev/null)
     return 1
 }
 
 # In `cat task.md | claude` the program opens the terminal again for its keys, so
-# standard input alone does not tell. 1, 2 and 255 are what a background job inherits.
+# standard input alone does not tell. What it only inherited from the shell does not
+# count: 1, 2, 255, and a file the shell has open under the same number.
 # A process that cannot be read counts as reading.
-reads_terminal() { # <pid> <terminal>
-    local fd file
+reads_terminal() { # <pid> <terminal> <shell>
+    local fd file number
     readlink "/proc/$1/fd/0" > /dev/null 2>&1 || return 0
     for fd in "/proc/$1/fd/"*; do
-        case "${fd##*/}" in 0|[3-9]|[1-9][0-9]) ;; *) continue ;; esac
+        number="${fd##*/}"
+        case "$number" in 0|[3-9]|[1-9][0-9]) ;; *) continue ;; esac
         file=$(readlink "$fd" 2>/dev/null)
-        if [ "$file" = "$2" ] || [ "$file" = /dev/tty ]; then return 0; fi
+        [ "$file" = "$2" ] || [ "$file" = /dev/tty ] || continue
+        [ "$number" != 0 ] && [ "$file" = "$(readlink "/proc/$3/fd/$number" 2>/dev/null)" ] || return 0
     done
     return 1
 }
