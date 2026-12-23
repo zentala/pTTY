@@ -18,6 +18,7 @@ refs:
 
 test:
     bash tests/unit/test-session-list.sh
+    bash tests/unit/test-safe-exit.sh
     bash tests/unit/test-sha256-verify.sh
 
 # needs shellcheck

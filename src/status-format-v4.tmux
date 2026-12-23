@@ -5,6 +5,9 @@ set -g status on
 set -g status-position bottom
 set -g status-justify left
 set -g status-style 'fg=colour250,bg=colour234'
+# 0.2.1 set these two; they would override the style after an upgrade.
+set -gu status-bg
+set -gu status-fg
 
 # Tab colours follow the running program, which tmux does not announce as an
 # event, so the bar has to be re-evaluated on a timer. tmux only repaints the

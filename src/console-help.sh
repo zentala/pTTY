@@ -212,7 +212,7 @@ show_detailed_help() {
     uninstall-console        Remove this tool
 
 🌐 REMOTE ACCESS:
-    ssh user@server -t "tmux attach -t console-1"
+    ssh user@server -t "tmux new-session -A -s console-1"
 
 💡 TIPS:
   • Sessions persist even if SSH disconnects

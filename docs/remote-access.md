@@ -13,8 +13,8 @@ mobile, multi-server) that build on the same idea.
 ### Direct Session Access
 ```bash
 # Connect directly to a specific console (idempotent: creates it if missing)
-ssh user@server -t "tmux attach -t console-1 || tmux new -s console-1"
-ssh user@server -t "tmux attach -t console-2 || tmux new -s console-2"
+ssh user@server -t "tmux new-session -A -s console-1"
+ssh user@server -t "tmux new-session -A -s console-2"
 # ... through console-10
 ```
 
@@ -45,25 +45,25 @@ duplicate the pattern for the rest:
       },
       {
         "name": "🤖 Console 1",
-        "commandline": "ssh user@your-server.com -t \"tmux attach -t console-1 || tmux new -s console-1\"",
+        "commandline": "ssh user@your-server.com -t \"tmux new-session -A -s console-1\"",
         "icon": "🤖",
         "colorScheme": "One Half Dark"
       },
       {
         "name": "💻 Console 2",
-        "commandline": "ssh user@your-server.com -t \"tmux attach -t console-2 || tmux new -s console-2\"",
+        "commandline": "ssh user@your-server.com -t \"tmux new-session -A -s console-2\"",
         "icon": "💻",
         "colorScheme": "Solarized Dark"
       },
       {
         "name": "🧪 Console 3",
-        "commandline": "ssh user@your-server.com -t \"tmux attach -t console-3 || tmux new -s console-3\"",
+        "commandline": "ssh user@your-server.com -t \"tmux new-session -A -s console-3\"",
         "icon": "🧪",
         "colorScheme": "Campbell Powershell"
       },
       {
         "name": "📊 Console 4",
-        "commandline": "ssh user@your-server.com -t \"tmux attach -t console-4 || tmux new -s console-4\"",
+        "commandline": "ssh user@your-server.com -t \"tmux new-session -A -s console-4\"",
         "icon": "📊",
         "colorScheme": "Vintage"
       }
@@ -98,7 +98,7 @@ Add to Windows Terminal `settings.json`:
 
 ### iTerm2 Profiles
 1. **Create New Profile**: iTerm2 → Preferences → Profiles → New
-2. **Set Command**: `ssh user@server -t "tmux attach -t console-1 || tmux new -s console-1"`
+2. **Set Command**: `ssh user@server -t "tmux new-session -A -s console-1"`
 3. **Set Hotkey**: Preferences → Keys → Hotkey Window
 4. **Repeat for each console**
 
@@ -108,7 +108,7 @@ Create `.command` files on Desktop:
 ```bash
 # ~/Desktop/Console-1.command
 #!/bin/bash
-ssh user@server -t "tmux attach -t console-1 || tmux new -s console-1"
+ssh user@server -t "tmux new-session -A -s console-1"
 ```
 
 ```bash
@@ -129,19 +129,19 @@ Make executable: `chmod +x ~/Desktop/*.command`
 blink> config
 
 # Create session shortcuts
-ssh server -t "tmux attach -t console-1 || tmux new -s console-1"
+ssh server -t "tmux new-session -A -s console-1"
 ```
 
 #### Termius
 1. **Add Host**: Settings → Hosts → Add
-2. **Set Command**: `tmux attach -t console-1 || tmux new -s console-1`
+2. **Set Command**: `tmux new-session -A -s console-1`
 3. **Create Snippet**: For quick console switching
 
 ### Android
 
 #### JuiceSSH
 1. **Create Connection**: server details
-2. **Set Post-login Command**: `tmux attach -t console-1 || tmux new -s console-1`
+2. **Set Post-login Command**: `tmux new-session -A -s console-1`
 3. **Create Shortcuts**: For each console
 
 #### Termux
@@ -150,7 +150,7 @@ ssh server -t "tmux attach -t console-1 || tmux new -s console-1"
 pkg install openssh
 
 # Connect with session
-ssh user@server -t "tmux attach -t console-1 || tmux new -s console-1"
+ssh user@server -t "tmux new-session -A -s console-1"
 ```
 
 ## 🔐 SSH Configuration
@@ -170,13 +170,13 @@ Host server-console-1
     HostName your-server.com
     User your-username
     RequestTTY yes
-    RemoteCommand tmux attach -t console-1 || tmux new -s console-1
+    RemoteCommand tmux new-session -A -s console-1
 
 Host server-console-2
     HostName your-server.com
     User your-username
     RequestTTY yes
-    RemoteCommand tmux attach -t console-2 || tmux new -s console-2
+    RemoteCommand tmux new-session -A -s console-2
 
 # Continue for console-3 through console-10
 ```
@@ -207,7 +207,7 @@ Host *
 ### Port Forwarding with Consoles
 ```bash
 # Forward web services while in console
-ssh -L 8080:localhost:8080 user@server -t "tmux attach -t console-3 || tmux new -s console-3"
+ssh -L 8080:localhost:8080 user@server -t "tmux new-session -A -s console-3"
 
 # Access local:8080 for server's port 8080
 ```
@@ -221,7 +221,7 @@ ssh-keygen -t ed25519 -C "console-access"
 ssh-copy-id user@server
 
 # Now connect without password
-ssh user@server -t "tmux attach -t console-1 || tmux new -s console-1"
+ssh user@server -t "tmux new-session -A -s console-1"
 ```
 
 ## 🌍 Multi-Server Setup
@@ -245,7 +245,7 @@ Host staging-console-1
     HostName staging.example.com
     User staging-user
     RequestTTY yes
-    RemoteCommand tmux attach -t console-1 || tmux new -s console-1
+    RemoteCommand tmux new-session -A -s console-1
 ```
 
 ### Server Selector Script
@@ -325,7 +325,7 @@ ssh user@server "sudo yum install tmux"  # CentOS/RHEL
 echo $TERM
 
 # Set proper terminal in SSH
-ssh -o SendEnv=TERM user@server -t "tmux attach -t console-1 || tmux new -s console-1"
+ssh -o SendEnv=TERM user@server -t "tmux new-session -A -s console-1"
 ```
 
 ### Network Issues
@@ -333,7 +333,7 @@ ssh -o SendEnv=TERM user@server -t "tmux attach -t console-1 || tmux new -s cons
 #### Unstable Connections
 ```bash
 # Use autossh for persistent connection
-autossh -M 20000 user@server -t "tmux attach -t console-1 || tmux new -s console-1"
+autossh -M 20000 user@server -t "tmux new-session -A -s console-1"
 ```
 
 #### Connection Timeouts
@@ -350,7 +350,7 @@ Host *
 ### Reducing Latency
 ```bash
 # Use compression for slow connections
-ssh -C user@server -t "tmux attach -t console-1 || tmux new -s console-1"
+ssh -C user@server -t "tmux new-session -A -s console-1"
 
 # Disable unnecessary features
 ssh -o Compression=yes -o TCPKeepAlive=yes user@server
@@ -377,7 +377,7 @@ set -g history-limit 5000
   "terminal.integrated.profiles.linux": {
     "tmux": {
       "path": "ssh",
-      "args": ["user@server", "-t", "tmux attach -t console-3 || tmux new -s console-3"]
+      "args": ["user@server", "-t", "tmux new-session -A -s console-3"]
     }
   }
 }

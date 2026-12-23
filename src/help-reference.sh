@@ -38,6 +38,13 @@ end_pair() {
     echo
 }
 
+# Clicks on the status bar need tmux 3.4.
+click="open a tab"; menu="tab menu"
+tmux_version=$(tmux display-message -p '#{version}' 2>/dev/null)
+if [ "$(printf '3.4\n%s\n' "${tmux_version#next-}" | sort -V | head -1)" != "3.4" ]; then
+    click="needs tmux 3.4"; menu="needs tmux 3.4"
+fi
+
 render() {
     echo
     heads "SWITCH" "MANAGE"
@@ -46,8 +53,8 @@ render() {
     row "Ctrl+B 1-0"  "if F-keys fail"   "Ctrl+Alt+R" "repair the screen"
     end_pair
     heads "LEAVE" "MOUSE"
-    row "Ctrl+B D"    "detach, keep all" "Click"      "open a tab"
-    row "exit"        "asks you first"   "Right-click" "tab menu"
+    row "Ctrl+B D"    "detach, keep all" "Click"      "$click"
+    row "exit"        "asks you first"   "Right-click" "$menu"
     row "Lost SSH?"   "just reconnect"   "Wheel"      "scroll back"
     end_pair
     printf ' %sTABS%s\n' "$CYAN" "$OFF"

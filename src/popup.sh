@@ -40,6 +40,6 @@ case "$view" in
 esac
 
 tmux display-popup -E -c "$client" -w "$width" -h "$height" "${style[@]}" \
-    "bash $(printf '%q %q' "$script" "$session")"
+    "bash $(printf '%q %q %q' "$script" "$session" "$client")"
 # Closing a popup with Esc is not an error; run-shell would print one.
 exit 0

@@ -23,18 +23,22 @@ format_age() {
     else echo "$((s / 86400))d"; fi
 }
 
-# One line per console: session|command|alerts|last output (epoch)|home-relative path|pane title
+# One line per console: alerts|last output (epoch)|command|path|pane title|session
 # Consoles first in F-key order, then any other session the user created.
+#
+# Programs choose their own name, title and folder. tmux replaces "|" and line
+# breaks in those three, so they cannot forge a field or a row. The session name
+# comes last and is read whole, because it must stay exact to be a target.
 list_raw() {
-    local fmt='#{session_name}|#{pane_current_command}|#{session_alerts}|#{window_activity}|#{s|^'"$HOME"'|~|:pane_current_path}|#{pane_title}'
-    local all
-    all=$(tmux list-panes -a -f '#{&&:#{window_active},#{pane_active}}' -F "$fmt" 2>/dev/null | sort -V)
+    local sep=$'[|\n]' all
+    local fmt="#{session_alerts}|#{window_activity}|#{s/$sep/ /:pane_current_command}|#{s/$sep/ /:pane_current_path}|#{s/$sep/ /:pane_title}|#{session_name}"
+    all=$(tmux list-panes -a -f '#{&&:#{window_active},#{pane_active}}' -F "$fmt" 2>/dev/null | sort -t'|' -k6 -V)
     local n
     for n in {1..10}; do
         # A console that does not exist is asleep: listed, started on demand.
-        grep -E "^console-$n\|" <<< "$all" || echo "console-$n|asleep||||"
+        grep -E "^([^|]*\|){5}console-$n$" <<< "$all" || echo "||asleep|||console-$n"
     done
-    grep -vE '^(console-[0-9]+|help|manager)\||^$' <<< "$all"
+    grep -vE '^([^|]*\|){5}(console-[0-9]+|help|manager)$|^$' <<< "$all"
     return 0
 }
 
@@ -42,8 +46,10 @@ list_raw() {
 build_session_list() {
     local now host session cmd alerts active path title
     now=$(date +%s); host=$(hostname 2>/dev/null)
-    while IFS='|' read -r session cmd alerts active path title; do
+    while IFS='|' read -r alerts active cmd path title session; do
         [ -n "$session" ] || continue
+        [[ "$active" =~ ^[0-9]+$ ]] || active=$now
+        [[ "$path" = "$HOME" || "$path" = "$HOME"/* ]] && path="~${path#"$HOME"}"
         local key="   " mark="○" color="$C_DIM" what="idle" detail="$path"
         [[ "$session" =~ ^console-([0-9]+)$ ]] && key=$(printf '%-3s' "F${BASH_REMATCH[1]}")
         [ "$key" = "   " ] && detail="$session  $path"
@@ -58,7 +64,7 @@ build_session_list() {
         case "$alerts" in *!*) mark="!"; color="$C_AMBER"; what="needs you" ;; esac
         [ "$session" = "$CURRENT_SESSION" ] && key="${C_CYAN}${key}${C_OFF}"
         printf '%s\t%s %s%s %-9.9s%s %4s  %s\n' "$session" "$key" "$color" "$mark" "$what" "$C_OFF" \
-            "$(format_age $((now - ${active:-$now})))" "$detail"
+            "$(format_age $((now - active)))" "$detail"
     done < <(list_raw)
 }
 

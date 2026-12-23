@@ -1,14 +1,12 @@
 #!/bin/bash
 # Manager (F11): every console with what runs in it and a live preview.
-# Runs inside a popup opened by popup.sh.
+# Runs inside a popup opened by popup.sh:  mission-control.sh <unused> <client>
 
 VERSION="0.2.1"  # keep in sync with install.sh PTTY_VERSION
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=lib/session-list.sh
 source "$SCRIPT_DIR/lib/session-list.sh"
-
-CURRENT_SESSION="$(tmux display-message -p '#{client_session}' 2>/dev/null)"
 
 # Preview mode: fzf runs "$0 --preview <session>" for the highlighted row. The
 # name arrives as an argument, never as text a shell parses again.
@@ -31,6 +29,13 @@ if [ "${1:-}" = "--preview" ]; then
     live_preview "${2:-}"
     exit 0
 fi
+
+# Every tmux command below names this client. Without a name tmux takes the most
+# recently active one, and keys typed in a popup do not count as activity.
+CLIENT="${2:-}"
+CURRENT_SESSION=$(tmux list-clients -F '#{client_name} #{client_session}' 2>/dev/null \
+    | grep -F -- "$CLIENT " | head -1)
+CURRENT_SESSION="${CURRENT_SESSION#* }"
 
 fzf_version_ge() {
     local have
@@ -63,13 +68,13 @@ pick_console() {
 
 open_console() {
     tmux has-session -t "=$1" 2>/dev/null || tmux new-session -d -s "$1" -n main
-    tmux switch-client -t "=$1"
+    tmux switch-client -c "$CLIENT" -t "=$1"
 }
 
 main() {
     if ! command -v fzf &>/dev/null; then
         echo "The manager needs fzf. Install it with: sudo apt-get install fzf"
-        echo "Ctrl+F1..F10 and clicking the tabs work without it."
+        echo "Ctrl+F1..F10 work without it."
         read -rsn1
         return 1
     fi
@@ -83,7 +88,7 @@ main() {
         session=$(parse_session_from_line "$(sed -n 2p <<< "$picked")")
         case "$key" in
             f[0-9]*) open_console "console-${key#f}"; return ;;
-            ctrl-d)  tmux detach-client; return ;;
+            ctrl-d)  tmux detach-client -t "$CLIENT"; return ;;
             ctrl-r)  bash "$SCRIPT_DIR/restart-confirm.sh" "$session" ;;
             *)       open_console "$session"; return ;;
         esac

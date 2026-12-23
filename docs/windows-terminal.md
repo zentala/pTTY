@@ -37,7 +37,7 @@ Add to Windows Terminal `settings.json`:
     "list": [
       {
         "name": "🤖 Claude Code Console",
-        "commandline": "ssh user@server.com -t \"tmux attach -t console-1\"",
+        "commandline": "ssh user@server.com -t \"tmux new-session -A -s console-1\"",
         "icon": "🤖",
         "colorScheme": "One Half Dark",
         "experimental.input.forceVT": true,
@@ -50,7 +50,7 @@ Add to Windows Terminal `settings.json`:
       },
       {
         "name": "🎪 Copilot Console",
-        "commandline": "ssh user@server.com -t \"tmux attach -t console-2\"",
+        "commandline": "ssh user@server.com -t \"tmux new-session -A -s console-2\"",
         "icon": "🎪",
         "colorScheme": "GitHub Dark",
         "experimental.input.forceVT": true,
@@ -61,35 +61,35 @@ Add to Windows Terminal `settings.json`:
       },
       {
         "name": "💻 Development Console",
-        "commandline": "ssh user@server.com -t \"tmux attach -t console-3\"",
+        "commandline": "ssh user@server.com -t \"tmux new-session -A -s console-3\"",
         "icon": "💻",
         "colorScheme": "Campbell Powershell",
         "experimental.input.forceVT": true
       },
       {
         "name": "🧪 Testing Console",
-        "commandline": "ssh user@server.com -t \"tmux attach -t console-4\"",
+        "commandline": "ssh user@server.com -t \"tmux new-session -A -s console-4\"",
         "icon": "🧪",
         "colorScheme": "Solarized Dark",
         "experimental.input.forceVT": true
       },
       {
         "name": "📊 Monitoring Console",
-        "commandline": "ssh user@server.com -t \"tmux attach -t console-5\"",
+        "commandline": "ssh user@server.com -t \"tmux new-session -A -s console-5\"",
         "icon": "📊",
         "colorScheme": "Vintage",
         "experimental.input.forceVT": true
       },
       {
         "name": "🌐 Git Console",
-        "commandline": "ssh user@server.com -t \"tmux attach -t console-6\"",
+        "commandline": "ssh user@server.com -t \"tmux new-session -A -s console-6\"",
         "icon": "🌐",
         "colorScheme": "Tango Dark",
         "experimental.input.forceVT": true
       },
       {
         "name": "🔧 System Console",
-        "commandline": "ssh user@server.com -t \"tmux attach -t console-7\"",
+        "commandline": "ssh user@server.com -t \"tmux new-session -A -s console-7\"",
         "icon": "🔧",
         "colorScheme": "Campbell",
         "experimental.input.forceVT": true
@@ -247,7 +247,7 @@ Here's a complete optimized configuration:
       },
       {
         "name": "🤖 Claude Code",
-        "commandline": "ssh user@your-server.com -t \"tmux attach -t console-1\"",
+        "commandline": "ssh user@your-server.com -t \"tmux new-session -A -s console-1\"",
         "icon": "🤖",
         "colorScheme": "AI Console Theme",
         "experimental.input.forceVT": true,
@@ -255,42 +255,42 @@ Here's a complete optimized configuration:
       },
       {
         "name": "🎪 Copilot CLI",
-        "commandline": "ssh user@your-server.com -t \"tmux attach -t console-2\"",
+        "commandline": "ssh user@your-server.com -t \"tmux new-session -A -s console-2\"",
         "icon": "🎪",
         "colorScheme": "GitHub Dark",
         "experimental.input.forceVT": true
       },
       {
         "name": "💻 Development",
-        "commandline": "ssh user@your-server.com -t \"tmux attach -t console-3\"",
+        "commandline": "ssh user@your-server.com -t \"tmux new-session -A -s console-3\"",
         "icon": "💻",
         "colorScheme": "One Half Dark",
         "experimental.input.forceVT": true
       },
       {
         "name": "🧪 Testing",
-        "commandline": "ssh user@your-server.com -t \"tmux attach -t console-4\"",
+        "commandline": "ssh user@your-server.com -t \"tmux new-session -A -s console-4\"",
         "icon": "🧪",
         "colorScheme": "Solarized Dark",
         "experimental.input.forceVT": true
       },
       {
         "name": "📊 Monitoring",
-        "commandline": "ssh user@your-server.com -t \"tmux attach -t console-5\"",
+        "commandline": "ssh user@your-server.com -t \"tmux new-session -A -s console-5\"",
         "icon": "📊",
         "colorScheme": "Vintage",
         "experimental.input.forceVT": true
       },
       {
         "name": "🌐 Git Operations",
-        "commandline": "ssh user@your-server.com -t \"tmux attach -t console-6\"",
+        "commandline": "ssh user@your-server.com -t \"tmux new-session -A -s console-6\"",
         "icon": "🌐",
         "colorScheme": "Campbell Powershell",
         "experimental.input.forceVT": true
       },
       {
         "name": "🔧 System Admin",
-        "commandline": "ssh user@your-server.com -t \"tmux attach -t console-7\"",
+        "commandline": "ssh user@your-server.com -t \"tmux new-session -A -s console-7\"",
         "icon": "🔧",
         "colorScheme": "Campbell",
         "experimental.input.forceVT": true
@@ -428,7 +428,7 @@ Host my-ptty
     User your-username
     IdentityFile ~/.ssh/id_ed25519
     RequestTTY yes
-    RemoteCommand LANG=C.UTF-8 LC_ALL=C.UTF-8 /usr/bin/tmux -u attach -t console-1
+    RemoteCommand LANG=C.UTF-8 LC_ALL=C.UTF-8 /usr/bin/tmux -u new-session -A -s console-1
     ServerAliveInterval 30
     ServerAliveCountMax 6
 ```
@@ -480,12 +480,12 @@ Best fonts for console work:
 // Create project-specific profiles
 {
   "name": "📱 Mobile Project",
-  "commandline": "ssh mobile-server -t \"tmux attach -t console-1\"",
+  "commandline": "ssh mobile-server -t \"tmux new-session -A -s console-1\"",
   "icon": "📱"
 },
 {
   "name": "🌐 Web Project",
-  "commandline": "ssh web-server -t \"tmux attach -t console-1\"",
+  "commandline": "ssh web-server -t \"tmux new-session -A -s console-1\"",
   "icon": "🌐"
 }
 ```
@@ -579,9 +579,9 @@ Create `ConsoleHelper.ps1`:
 
 ```powershell
 # Quick console connection functions
-function Connect-Console1 { ssh user@server -t "tmux attach -t console-1" }
-function Connect-Console2 { ssh user@server -t "tmux attach -t console-2" }
-function Connect-Console3 { ssh user@server -t "tmux attach -t console-3" }
+function Connect-Console1 { ssh user@server -t "tmux new-session -A -s console-1" }
+function Connect-Console2 { ssh user@server -t "tmux new-session -A -s console-2" }
+function Connect-Console3 { ssh user@server -t "tmux new-session -A -s console-3" }
 function Connect-ConsoleMenu { ssh user@server -t "connect-console" }
 
 # Add to PowerShell profile

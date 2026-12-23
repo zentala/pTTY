@@ -88,7 +88,7 @@ done
 ```bash
 # Method 1: Detach and reattach
 Ctrl+b, d  # Detach from current session
-tmux attach -t console-1
+tmux new-session -A -s console-1
 
 # Method 2: Switch directly (if using persistent console config)
 Ctrl+F1  # Switch to console-1
@@ -320,7 +320,7 @@ Host my-ptty
   Hostname your.server
   User you
   RequestTTY yes
-  RemoteCommand LANG=C.UTF-8 LC_ALL=C.UTF-8 /usr/bin/tmux -u attach -t console-1
+  RemoteCommand LANG=C.UTF-8 LC_ALL=C.UTF-8 /usr/bin/tmux -u new-session -A -s console-1
 ```
 
 The `-u` flag forces tmux into UTF-8 mode regardless of what locale lookup
@@ -407,7 +407,7 @@ gsettings set org.gnome.desktop.wm.keybindings switch-to-workspace-2 "['']"
 ```bash
 # Use Working Copy's SSH terminal
 # Configure server connection with:
-tmux attach -t console-1
+tmux new-session -A -s console-1
 ```
 
 ### Android

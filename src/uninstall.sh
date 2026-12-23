@@ -32,8 +32,8 @@ fi
 # Kill all console sessions
 echo "🔄 Stopping console sessions..."
 for i in {1..10}; do
-    if tmux has-session -t "console-$i" 2>/dev/null; then
-        tmux kill-session -t "console-$i"
+    if tmux has-session -t "=console-$i" 2>/dev/null; then
+        tmux kill-session -t "=console-$i"
         echo "   ✓ Stopped console-$i"
     fi
 done

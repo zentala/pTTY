@@ -1,9 +1,9 @@
 #!/bin/bash
-# restart-confirm.sh [session] - ask, then reset a console to a clean shell.
+# restart-confirm.sh <session> - ask, then reset a console to a clean shell.
 # Used by Prefix+R, the manager and the tab menu. "No" is the default answer.
 
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-session="${1:-$(tmux display-message -p '#{client_session}')}"
+session="$1"
 label="$session"
 [[ "$session" =~ ^console-([0-9]+)$ ]] && label="F${BASH_REMATCH[1]}"
 

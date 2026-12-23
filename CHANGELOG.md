@@ -12,12 +12,13 @@ versioning is [SemVer](https://semver.org/).
 - Tabs show state: here, running, needs you (the program rang the bell), idle,
   asleep. Wide screens add the program name.
 - The manager (F11) shows what runs in each console, for how long, and the task
-  an AI CLI puts in its title. The preview is live. F1-F10 jump from inside it.
+  an AI CLI puts in its title. The preview is live. F1-F10 (without Ctrl) jump from inside it.
 - A closed console starts again when you press its key, click its tab or pick it
   in the manager. Before, the key did nothing.
 
 ### Changed
-- Help (F12) is one page in a popup. Any key closes it.
+- Help (F12) is one page in a popup. Any key closes it; on a small screen the
+  arrows scroll it and q closes it.
 - "Restart" is now "Reset": it stops the program in one console, opens a clean
   shell there and keeps you connected. "Keep it" is the default answer.
 - Small screens: the bar keeps all ten tabs from 40 columns up, and the manager
@@ -25,7 +26,13 @@ versioning is [SemVer](https://semver.org/).
 - `exit` in a shell started inside a console (`bash`, `nix-shell`) ends that
   shell. The question appears only for the shell that owns the console.
 
+### Upgrading
+- Shells that are already open keep the old `exit`. Run `exec bash` or `exec zsh`
+  in them once. The old one can disconnect you, and when console 1 is closed it
+  can stop console 10.
+
 ### Fixed
+- A closed console 1 made setup, update and `connect-console` use console 10.
 - At 80 columns F1-F5 fell off the status bar.
 - Resetting a console closed the SSH connection.
 - Three Ctrl+D presses closed a console without asking.

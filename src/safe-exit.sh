@@ -5,10 +5,11 @@
 # True in the shell that owns the tmux pane. A shell started inside it (bash,
 # nix-shell, a container) can end without closing the console, so it is not guarded.
 _ptty_owns_pane() {
-    [ -n "$TMUX" ] && [ "$$" = "$(tmux display-message -p -t "$TMUX_PANE" '#{pane_pid}' 2>/dev/null)" ]
+    [ -n "$TMUX" ] && [ "${BASH_SUBSHELL:-${ZSH_SUBSHELL:-0}}" -eq 0 ] && [ "$$" = "$(tmux display-message -p -t "$TMUX_PANE" '#{pane_pid}' 2>/dev/null)" ]
 }
 
 safe_exit() {
+    local last_status=$?
     # ANSI color codes
     local GRAY_BG='\033[48;5;240m'   # Gray background
     local WHITE_TEXT='\033[97m'       # White text
@@ -124,7 +125,7 @@ safe_exit() {
         done
     else
         # Nothing to protect: exit normally, keeping the status code.
-        builtin exit "$@"
+        builtin exit "${1:-$last_status}"
     fi
 }
 
