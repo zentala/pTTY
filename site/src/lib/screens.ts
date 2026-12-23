@@ -22,12 +22,19 @@ export const CONSOLES: { n: number; program: string; state: State; about: string
   { n: 3, program: 'bash', state: 'idle', about: 'the git log of pTTY itself' },
   { n: 4, program: 'vite', state: 'running', about: 'a dev server' },
   { n: 5, program: 'bash', state: 'idle', about: 'ptty list, for scripts and agents' },
-  { n: 6, program: 'bash', state: 'idle', about: 'exit asks before it ends anything' },
+  { n: 6, program: 'bash', state: 'idle', about: 'a clean shell' },
   { n: 7, program: 'bash', state: 'idle', about: 'a test run that has finished' },
   { n: 8, program: 'less', state: 'running', about: 'less, reading one of the scripts pTTY is made of' },
-  { n: 9, program: '', state: 'asleep', about: 'it was asleep, its key started a clean shell' },
-  { n: 10, program: '', state: 'asleep', about: 'it was asleep, its key started a clean shell' },
+  { n: 9, program: '', state: 'asleep', about: 'it was asleep, and your key started it' },
+  { n: 10, program: '', state: 'asleep', about: 'it was asleep, and your key started it' },
 ]
+
+/**
+ * TODO(coordinator): the recording of console 6 still shows the old exit question,
+ * which pTTY no longer asks. Until it is recorded again, console 6 shows the clean
+ * prompt recorded in console 9.
+ */
+export const screenOf = (console: number | string) => (String(console) === '6' ? '9' : String(console))
 
 /** The page opens on a job that already runs, so the first screen is not empty. */
 export const OPENING_SECOND = 22

@@ -1,0 +1,29 @@
+---
+/** One very large, barely visible icon behind a band. Decoration only. */
+import type { IconName } from '../lib/icons'
+import Icon from './Icon.astro'
+
+interface Props {
+  name: IconName
+}
+---
+
+<span class="ghost" aria-hidden="true"><Icon name={Astro.props.name} /></span>
+
+<style>
+  .ghost {
+    position: absolute;
+    top: 50%;
+    right: max(-6rem, -8vw);
+    width: clamp(18rem, 42vw, 34rem);
+    aspect-ratio: 1;
+    translate: 0 -50%;
+    color: var(--ghost-ink, var(--ghost));
+    pointer-events: none;
+  }
+  .ghost :global(.icon) {
+    width: 100%;
+    height: 100%;
+    stroke-width: 1.25;
+  }
+</style>

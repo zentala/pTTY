@@ -1,0 +1,97 @@
+---
+/** Leaving, and what ends a program: said once, with a mark on every line. */
+import { CONNECT } from '../lib/links'
+import Command from './Command.astro'
+import Icon from './Icon.astro'
+
+const KEEPS = ['The connection drops', 'Wi-Fi or VPN changes', 'The laptop sleeps or restarts', 'You close the window', 'You type exit']
+const ENDS = [
+  { what: 'The server restarts', then: 'Consoles 1 to 4 start again, empty.' },
+  { what: 'tmux is stopped', then: 'For example when the server runs out of memory.' },
+]
+---
+
+<section class="section on-black" id="survives">
+  <div class="wide">
+    <h2 class="with-icon"><Icon name="cut" />What your programs survive</h2>
+    <div class="fate">
+      <div>
+        <h3>They keep running</h3>
+        <ul class="keeps">
+          {KEEPS.map((item) => <li><Icon name="yes" />{item}</li>)}
+        </ul>
+      </div>
+      <div>
+        <h3>They end</h3>
+        <ul class="ends">
+          {
+            ENDS.map(({ what, then }) => (
+              <li>
+                <Icon name="ends" />
+                <span>
+                  <strong>{what}</strong>
+                  {then}
+                </span>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+      <div class="leave" id="leave">
+        <h3 class="with-icon"><Icon name="leave" />Leave with exit</h3>
+        <p><code>exit</code> leaves. It asks nothing, and everything keeps running. Come back with the same command:</p>
+        <Command text={CONNECT} label="Connect command" />
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .fate {
+    display: grid;
+    gap: 2.5rem clamp(2rem, 4vw, 4rem);
+    margin-top: 2rem;
+  }
+  h3 {
+    margin-bottom: 0.75rem;
+  }
+  h3:not(.with-icon) {
+    color: var(--on-screen-soft);
+    font-size: var(--size-body);
+    font-weight: 500;
+    letter-spacing: 0;
+  }
+  li {
+    display: flex;
+    gap: 0.625rem;
+    padding-block: 0.25rem;
+  }
+  li :global(.icon) {
+    margin-top: 0.2em;
+  }
+  .keeps {
+    font-size: var(--size-lead);
+    font-weight: 600;
+    letter-spacing: -0.015em;
+  }
+  .keeps :global(.icon) {
+    color: var(--running);
+  }
+  .ends :global(.icon) {
+    color: var(--needs-you);
+  }
+  strong {
+    display: block;
+    font-size: var(--size-lead);
+    font-weight: 600;
+    letter-spacing: -0.015em;
+  }
+  .leave p {
+    margin-bottom: 0.875rem;
+  }
+  @media (min-width: 60.0625rem) {
+    .fate {
+      grid-template-columns: 4fr 4fr 5fr;
+    }
+  }
+</style>

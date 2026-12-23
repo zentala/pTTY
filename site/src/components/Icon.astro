@@ -1,0 +1,12 @@
+---
+/** One icon of the page's set, as inline SVG. Hidden from screen readers: put a word next to it. */
+import { icon, type IconName } from '../lib/icons'
+
+interface Props {
+  name: IconName
+  class?: string
+}
+const { name, class: className } = Astro.props
+---
+
+<Fragment set:html={icon(name, className)} />

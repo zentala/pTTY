@@ -1,0 +1,55 @@
+---
+/** The mouse, and the real bar on a phone-sized terminal. */
+import narrow from '../data/screens-48.json'
+import type { Recording } from '../lib/screens'
+import Icon from './Icon.astro'
+import Screen from './Screen.astro'
+
+const phone = narrow as unknown as Recording
+---
+
+<section class="section wide" id="mouse">
+  <div>
+    <h2 class="with-icon"><Icon name="mouse" />The mouse works too</h2>
+    <ul class="lead">
+      <li>Click a tab to open it.</li>
+      <li>Right-click it for a menu.</li>
+      <li>The wheel scrolls back.</li>
+    </ul>
+  </div>
+  <div class="phone">
+    <div class="glass">
+      <Screen recording={phone} screen="11" bar label="The list of ten consoles on a phone-sized terminal, with ten numbered tabs below it." />
+    </div>
+    <h3 class="with-icon"><Icon name="phone" />All ten tabs fit a phone</h3>
+  </div>
+</section>
+
+<style>
+  section {
+    display: grid;
+    gap: 3rem;
+  }
+  ul {
+    display: grid;
+    gap: 0.375rem;
+    margin-top: 1.5rem;
+  }
+  .phone {
+    display: grid;
+    gap: 1rem;
+  }
+  .glass {
+    max-width: 22rem;
+    padding: 0.75rem 0.5rem 1rem;
+    border-radius: 1.75rem;
+    background: var(--screen);
+    overflow: hidden;
+  }
+  @media (min-width: 60.0625rem) {
+    section {
+      grid-template-columns: 7fr 5fr;
+      align-items: center;
+    }
+  }
+</style>

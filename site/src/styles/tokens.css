@@ -2,30 +2,36 @@
  * NOTE(intent): the page is a desk with an old keyboard on it. The ground is the
  * putty grey of computer cases; in the dark theme it is a charcoal case. The
  * signal colours are pTTY's own, from src/status-format-v4.tmux.
+ * Every themed colour is light-dark(light, dark). The system decides, unless the
+ * switch in the header sets data-theme on <html>.
+ * The fonts are preloaded and block for a moment: text appears once, in its
+ * own face, and never changes face in front of the visitor.
  */
 @font-face {
   font-family: Archivo;
   src: url('../fonts/archivo.woff2') format('woff2');
   font-weight: 400 750;
   font-stretch: 100% 118%;
-  font-display: swap;
+  font-display: block;
 }
 @font-face {
   font-family: Terminal;
   src: url('../fonts/terminal.woff2') format('woff2');
-  font-display: swap;
+  font-display: block;
 }
 @font-face {
   font-family: Terminal;
   src: url('../fonts/terminal-bold.woff2') format('woff2');
   font-weight: 700;
-  font-display: swap;
+  font-display: block;
 }
 
 :root {
-  color-scheme: light;
+  color-scheme: light dark;
   --here: #00afff; /* colour39 */
+  --here-side: #0077b0;
   --needs-you: #ffaf00; /* colour214 */
+  --needs-you-side: #b06f00;
   --running: #87d787; /* colour114 */
   --bar: #1c1c1c; /* colour234 */
   --screen: #0c0c0c;
@@ -33,40 +39,35 @@
   --on-screen-soft: #a8a8a8;
   --on-signal: #0c0c0c;
 
-  --ground: #d9d9d4;
-  --case: #c6c6bf;
-  --ink: #17181a;
-  --ink-soft: #45474a;
-  --cap: #f4f4f0;
-  --cap-side: #a9a9a1;
-  --mod: #d2d2cb;
-  --mod-side: #92928a;
+  --ground: light-dark(#d9d9d4, #1e2022);
+  --case: light-dark(#c6c6bf, #2a2d30);
+  --ink: light-dark(#17181a, #ecece7);
+  --ink-soft: light-dark(#45474a, #b4b6b5);
+  --cap: light-dark(#f4f4f0, #4a4f54);
+  --cap-side: light-dark(#a9a9a1, #0f1011);
+  --mod: light-dark(#d2d2cb, #3a3e42);
+  --mod-side: light-dark(#92928a, #0f1011);
+  --yes: light-dark(#136c2e, #87d787);
+  --ghost: light-dark(rgb(23 24 26 / 0.04), rgb(236 236 231 / 0.035));
 
   --text: Archivo, 'Helvetica Neue', Arial, sans-serif;
   --mono: Terminal, ui-monospace, 'Cascadia Mono', Consolas, monospace;
 
   --size-small: 0.9375rem;
   --size-body: 1.0625rem;
-  --size-lead: clamp(1.25rem, 1.05rem + 0.75vw, 1.625rem);
-  --size-heading: clamp(1.9375rem, 1.25rem + 2.9vw, 4rem);
-  --size-title: clamp(1.875rem, 8.7vw, 4.5rem);
+  --size-lead: clamp(1.1875rem, 1.05rem + 0.6vw, 1.5rem);
+  --size-heading: clamp(1.75rem, 1.2rem + 2.2vw, 3rem);
+  --size-title: clamp(2.25rem, 5.6vw, 4.75rem);
 
-  --edge: clamp(1rem, 2.6vw, 3rem);
-  --section: clamp(5rem, 9vw, 9.5rem);
-  --wide: 105rem;
+  --edge: clamp(1rem, 2.6vw, 2rem);
+  --section: clamp(3.5rem, 6vw, 6rem);
+  --wide: 76rem;
+  --control: 2.75rem;
   --ease: cubic-bezier(0.23, 1, 0.32, 1);
 }
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark;
-    --ground: #1e2022;
-    --case: #2a2d30;
-    --ink: #ecece7;
-    --ink-soft: #b4b6b5;
-    --cap: #4a4f54;
-    --cap-side: #0f1011;
-    --mod: #3a3e42;
-    --mod-side: #0f1011;
-  }
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
 }

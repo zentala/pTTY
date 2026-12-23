@@ -1,0 +1,22 @@
+---
+/** The top of a page: its title and one sentence. */
+interface Props {
+  title: string
+}
+---
+
+<div class="intro wide">
+  <h1>{Astro.props.title}</h1>
+  <p class="lead"><slot /></p>
+</div>
+
+<style>
+  .intro {
+    display: grid;
+    gap: 1rem;
+    padding-block: clamp(1.25rem, 3vw, 2.5rem) clamp(1.5rem, 3vw, 2.5rem);
+  }
+  h1 {
+    font-size: clamp(2.125rem, 1.4rem + 3.2vw, 4rem);
+  }
+</style>

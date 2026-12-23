@@ -1,5 +1,5 @@
 /** Which console is open, what state each tab is in, and what the screen shows. */
-import { CONSOLES, frameAt, STATE_NAMES, type Recording, type State } from '../lib/screens'
+import { CONSOLES, frameAt, screenOf, STATE_NAMES, type Recording, type State } from '../lib/screens'
 import type { Clock } from './clock'
 
 const SHELL = 'bash'
@@ -7,11 +7,15 @@ const MANAGER = 11
 const HELP = 12
 const POPUPS = new Set([MANAGER, HELP])
 const POPUP_ENDS = '╰'
+/** How long a sleeping console takes to show its prompt. */
+const WAKE_MS = 800
+const CALM = window.matchMedia('(prefers-reduced-motion: reduce)')
 
 export class Consoles {
   offline = false
   private current = 1
   private popup: number | null = null
+  private waking: number | null = null
   private readonly bell = new Set(CONSOLES.filter((c) => c.state === 'needs-you').map((c) => c.n))
   private readonly asleep = new Set(CONSOLES.filter((c) => c.state === 'asleep').map((c) => c.n))
 
@@ -27,9 +31,18 @@ export class Consoles {
     if (!this.popup) {
       this.current = n
       this.bell.delete(n)
-      this.asleep.delete(n)
+      if (this.asleep.delete(n) && !CALM.matches) this.wake(n)
     }
     this.paint()
+  }
+
+  /** A sleeping console starts in front of the visitor: an empty screen, then its prompt. */
+  private wake(n: number) {
+    this.waking = n
+    window.setTimeout(() => {
+      if (this.waking === n) this.waking = null
+      this.paint()
+    }, WAKE_MS)
   }
 
   cut() {
@@ -61,7 +74,7 @@ export class Consoles {
     this.root.classList.toggle('offline', this.offline)
     for (const tab of this.root.querySelectorAll<HTMLElement>('[data-tab]')) {
       const n = Number(tab.dataset.tab)
-      if (!POPUPS.has(n)) tab.dataset.state = this.state(n)
+      tab.dataset.state = this.tabState(n)
     }
     for (const key of this.root.querySelectorAll<HTMLElement>('[data-key]')) this.paintKey(key)
     this.paintScreen()
@@ -83,9 +96,19 @@ export class Consoles {
     })
   }
 
+  /** The bar: an open tool is lit, the console under it keeps only its colour, a starting console is grey. */
+  private tabState(n: number) {
+    if (POPUPS.has(n)) return n === this.popup ? 'here' : 'tool'
+    const state = this.state(n)
+    if (state !== 'here') return state
+    if (n === this.waking) return 'waking'
+    return this.popup ? 'under' : 'here'
+  }
+
   private rows(recording: Recording) {
-    const frame = (name: string | number) => frameAt(recording.screens[name]!, this.clock.now())
+    const frame = (name: string | number) => frameAt(recording.screens[screenOf(name)]!, this.clock.now())
     if (this.offline) return frame('drop')
+    if (this.waking && !this.popup) return frame(this.current).map(() => recording.lines.indexOf(''))
     if (!this.popup) return frame(this.current)
     const rows = [...frame(this.popup)]
     if (this.popup === MANAGER) {

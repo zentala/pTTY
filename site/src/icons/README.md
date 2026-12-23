@@ -1,0 +1,12 @@
+# Icons that are not from Lucide
+
+The page's icons are [Lucide](https://lucide.dev) (ISC licence), read from the
+`lucide-static` package when the page is built. `src/lib/icons.ts` gives each one
+a meaning. Two pictures come from elsewhere and live here as files:
+
+| File | What | From | Licence |
+|---|---|---|---|
+| `console-network.svg` | the pTTY logo and favicon: the icon pTTY shows in its status bar | [Material Design Icons](https://pictogrammers.com/library/mdi/icon/console-network/), `console-network` | [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0); the path is unchanged, `fill="currentColor"` added |
+| `github.svg` | the GitHub mark, next to links to the repository | [Simple Icons](https://simpleicons.org/?q=github) | CC0; GitHub's [logo rules](https://github.com/logos) allow the mark for a link to GitHub |
+
+`public/favicon.svg` is `console-network.svg` on a cyan key.

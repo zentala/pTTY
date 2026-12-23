@@ -67,5 +67,9 @@
 .tab[data-state='running'] { color: var(--running); font-weight: 700; }
 .tab[data-state='asleep'] { color: #4e4e4e; }
 .tab[data-state='tool'] { color: #eee; }
+/* While the manager or the help is open, its tab is lit and the console below it only keeps its colour. */
+.tab[data-state='under'] { color: var(--here); font-weight: 700; }
+.tab[data-state='waking'] { background: #3a3a3a; color: #eee; }
 .js .live .tab { cursor: pointer; }
 .offline .bar { visibility: hidden; }
+.cursor { background: var(--on-screen); color: var(--screen); }

@@ -1,5 +1,7 @@
 ---
 /** A command with a copy button. `text` is what lands on the clipboard. */
+import Icon from './Icon.astro'
+
 interface Props {
   text: string
   label: string
@@ -13,7 +15,7 @@ const parts = (line: string) => line.split(/(?<!\|\s)(?<=\s)(?=\S)|(?<=[^/:]\/)(
 
 <div class:list={['command', 'on-black', { long: text.length > SHORT }]}>
   <pre style={`--hang: ${text.includes('\n') ? 6 : 2}ch`} tabindex="0" aria-label={label}><code>{text.split('\n').map((line) => <span class="line">{parts(line).map((part) => <span class="part">{part}</span>)}</span>)}</code></pre>
-  <button class="needs-js" type="button" data-copy={text}>Copy</button>
+  <button class="needs-js" type="button" data-copy={text}><Icon name="copy" /><span data-label>Copy</span></button>
 </div>
 
 <style>
@@ -21,6 +23,8 @@ const parts = (line: string) => line.split(/(?<!\|\s)(?<=\s)(?=\S)|(?<=[^/:]\/)(
     display: flex;
     align-items: stretch;
     min-width: 0;
+    border-radius: 6px;
+    overflow: hidden;
   }
   pre {
     flex: 1;
@@ -46,8 +50,13 @@ const parts = (line: string) => line.split(/(?<!\|\s)(?<=\s)(?=\S)|(?<=[^/:]\/)(
     font-size: inherit;
   }
   button {
+    display: inline-flex;
     flex: none;
-    min-width: 5.5rem;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-width: 6.75rem;
+    min-height: var(--control);
     border: 0;
     background: #333;
     color: #fff;
@@ -60,9 +69,6 @@ const parts = (line: string) => line.split(/(?<!\|\s)(?<=\s)(?=\S)|(?<=[^/:]\/)(
   @media (max-width: 43.75rem) {
     .long {
       flex-direction: column;
-    }
-    .long button {
-      min-height: 2.75rem;
     }
   }
 </style>

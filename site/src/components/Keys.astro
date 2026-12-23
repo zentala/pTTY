@@ -96,16 +96,11 @@ const what = (c: (typeof CONSOLES)[number]) =>
     font-weight: 700;
     line-height: 14px;
     text-align: center;
-    color: #000;
+    color: light-dark(#000, #fff);
   }
-  @media (prefers-color-scheme: dark) {
-    .front {
-      color: #fff;
-    }
-    .cap[data-state='here'] .front,
-    .cap[data-state='needs-you'] .front {
-      color: #000;
-    }
+  .cap[data-state='here'] .front,
+  .cap[data-state='needs-you'] .front {
+    color: #000;
   }
   :global(.offline) .cap[data-key] {
     --top: var(--case);

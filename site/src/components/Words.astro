@@ -1,0 +1,61 @@
+---
+/** The author's own sentence from the README, signed, and the star. The last thing on the first page. */
+import { REPO } from '../lib/links'
+import Ghost from './Ghost.astro'
+import Icon from './Icon.astro'
+---
+
+<section class="band on-signal words">
+  <Ghost name="star" />
+  <div class="wide">
+    <figure>
+      <blockquote>
+        I built pTTY because I kept losing ssh sessions to unstable WiFi, a sleeping laptop and moving between places. If it
+        saves one of yours, a star helps other people find it.
+      </blockquote>
+      <figcaption>Paweł Żentała</figcaption>
+    </figure>
+    <a class="button" href={REPO} data-star><Icon name="star" />Star pTTY on GitHub</a>
+  </div>
+</section>
+
+<style>
+  .words {
+    --ghost-ink: rgb(0 0 0 / 0.07);
+    padding-block: var(--section);
+    background: var(--here);
+  }
+  .wide {
+    display: grid;
+    gap: 2rem;
+    justify-items: start;
+  }
+  blockquote {
+    max-width: 36ch;
+    font-size: clamp(1.375rem, 1rem + 1.5vw, 2.125rem);
+    font-weight: 600;
+    line-height: 1.24;
+    letter-spacing: -0.022em;
+    text-wrap: pretty;
+  }
+  figcaption {
+    margin-top: 1rem;
+    font-weight: 650;
+  }
+  figcaption::before {
+    content: '— ';
+  }
+  .button {
+    --top: var(--on-signal);
+    --side: #004a6e;
+    --legend: #fff;
+    min-height: 3.5rem;
+    padding-inline: 1.5rem;
+    font-size: 1.125rem;
+  }
+  .button:hover {
+    --top: #fff;
+    --side: #004a6e;
+    --legend: var(--on-signal);
+  }
+</style>
