@@ -27,7 +27,8 @@ stop_demo() {
     fi
     local socket="$DEMO/tmux/tmux-$(id -u)/default"
     if [ -S "$socket" ]; then tmux -S "$socket" kill-server 2>/dev/null || true; fi
-    rm -rf "$DEMO"
+    # The shells that just ended may still write their history.
+    rm -rf "$DEMO" 2>/dev/null || { sleep 1; rm -rf "$DEMO"; }
 }
 
 prepare() {
