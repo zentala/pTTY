@@ -1,0 +1,20 @@
+#!/bin/bash
+# Stand-in for a system upgrade, for recordings only. It prints fixed text and
+# installs nothing: a meter that counts 480 packages in about 150 seconds.
+# NOTE(intent): it then works on for a while, as an upgrade does after its last
+# package. Films end in that rest, so the page never shows a finished job in a
+# console whose tab says "running".
+readonly PACKAGES=480 STEP=3 CELLS=30
+printf '\033]2;System upgrade\007'
+green=$'\033[38;5;114m' dim=$'\033[38;5;242m' off=$'\033[0m'
+bar() { printf '%*s' "$1" '' | tr ' ' "$2"; }
+
+printf '%d packages can be upgraded.\n\nUpgrading the system\n' "$PACKAGES"
+for ((n = 0; n <= PACKAGES; n += STEP)); do
+    cells=$((n * CELLS / PACKAGES))
+    printf '\r\033[K  %s%s%s%s%s  %d of %d' \
+        "$green" "$(bar "$cells" '#')" "$dim" "$(bar $((CELLS - cells)) '-')" "$off" "$n" "$PACKAGES"
+    sleep "${UPGRADE_PACE:-0.94}"
+done
+sleep "${UPGRADE_REST:-600}"
+printf '\n\nDone. %d packages are up to date.\n' "$PACKAGES"

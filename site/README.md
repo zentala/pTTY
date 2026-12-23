@@ -31,20 +31,28 @@ MSYS_NO_PATHCONV=1 node capture/shots.mjs http://127.0.0.1:4354 /tmp/shots 390,1
 
 `src/data/*.json` holds real terminal text, read with `tmux capture-pane -e` from
 the staged demo in [tools/demo](../tools/demo/README.md). Never edit it by hand.
-After a change that a user can see on the screen, record again on Linux:
+After a change that a user can see on the screen, record again on Linux with tmux,
+fzf, git and Python. It takes about a quarter of an hour:
 
 ```bash
 python3 site/capture/capture.py
 ```
 
-It works in `/tmp/dev` and `/tmp/ptty-site-demo` on two tmux sockets of its own,
-and removes all of it at the end. It stops if one of the folders exists and it did
-not make it. After a change to `capture/stage.py`, prove in a container that your
-sessions stay safe: the command is at the top of `capture/check-safety.sh`.
+| File | Page | What it holds |
+|---|---|---|
+| `stage.json` | `/` | 48 columns, 8 rows: a new server with four consoles awake, the upgrade in console 1, the agent's question in console 2, console 5 waking, a lost connection |
+| `screens-80.json`, `screens-48.json` | `/use/` | every console, the manager, the help, a lost connection, the note after `exit` |
+| `remote.json` | `/agents/` | what four `ptty` commands print |
 
-One screen is not a recording yet: console 1 of the demo on the first page. Its
-lines are written in `src/lib/tour.ts`, the page says "A simplified picture", and
-`STAND_IN` in that file turns the note off once a recording replaces them.
+The upgrade, the agent and the dev server are scripts that print fixed text:
+`capture/programs/upgrade` and `tools/demo/agents`. The pages say so next to the
+screens; keep that sentence when you change them.
+
+The recorder works in `/tmp/dev` and `/tmp/ptty-site-demo` on two tmux sockets of
+its own, and removes all of it at the end. It stops if one of the folders exists
+and it did not make it. On a machine with sessions you care about, record in a
+container: `capture/check-safety.sh` first proves there that foreign sessions and
+files survive, and with `RECORD=1` it then records. Its first lines give the command.
 
 Then make the picture for shared links again. It lands in `site/public` and in
 `docs/images`:

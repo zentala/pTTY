@@ -1,26 +1,32 @@
 #!/usr/bin/env python3
 """Record the screens the website replays, from the real program.
 
-usage: python3 site/capture/capture.py        (Linux: tmux 3.4+, fzf)
+usage: python3 site/capture/capture.py        (Linux: tmux 3.4+, fzf, git)
 
-Starts this checkout on a private stage (stage.py), with the stand-in agents of
-tools/demo, attaches a real client inside a second tmux and reads that client's
-screen with `capture-pane -e`. Your own sessions are not touched.
-Writes site/src/data/screens-80.json, screens-48.json and remote.json.
+Starts this checkout on a private stage (stage.py), with stand-in programs that
+print fixed text, attaches a real client inside a second tmux (screen.py) and
+reads that client's screen with `capture-pane -e`. Your own sessions are not touched.
+Writes site/src/data/screens-80.json, screens-48.json, stage.json and remote.json.
 """
 import json
-import os
 import subprocess
 import time
 
-from ansi import to_html_lines
-from stage import APP, ENV, HOME, INNER, ROOT, clean_up, outer, prepare, run, tmux
+from screen import Screen
+from stage import APP, ENV, HOME, ROOT, clean_up, prepare, run, tmux
 
 DATA = ROOT / "site/src/data"
-FRAME_SECONDS = 0.4
 ALL_TEN = range(1, 11)
-# The page opens with two consoles asleep, whatever setup.sh starts.
+# The page "Use" opens with two consoles asleep, whatever setup.sh starts.
 ASLEEP = (9, 10)
+UPGRADE = "sudo apt full-upgrade"
+# The meter of programs/upgrade takes about 151 seconds; the film ends on "480 of 480".
+UPGRADE_SECONDS = 154
+# The small screen of the first page: seven rows and the bar.
+STAGE_SIZE = (48, 8)
+# NOTE(intent): a console that starts shows its prompt within a moment, so its
+# film is short and has many frames a second.
+WAKE_SECONDS, WAKE_FRAME = 3, 0.05
 
 
 def type_in(console, command, folder="~"):
@@ -41,58 +47,22 @@ def start_consoles():
             tmux("new-session", "-d", "-s", name, "-n", "main")
 
 
-class Screen:
-    """A client of the staged server, seen through a second tmux."""
-
-    def __init__(self, cols, rows):
-        self.cols, self.rows = cols, rows
-        self.lines, self.index, self.screens = [], {}, {}
-        self.list = {}
-        outer("new-session", "-d", "-s", "view", "-x", str(cols), "-y", str(rows), "bash --norc")
-        for option in ("status off", "default-terminal tmux-256color", "escape-time 0"):
-            outer("set", "-g", *option.split(" "))
-        outer("send-keys", "-t", "view", "PS1=$'\\e[38;5;246myou@laptop\\e[0m:~$ '; clear", "Enter")
-
-    def press(self, *keys, wait=1.0):
-        outer("send-keys", "-t", "view", *keys)
-        time.sleep(wait)
-
-    def grab(self):
-        """The visible rows as numbers of unique lines; the last row is the bar."""
-        raw = outer("capture-pane", "-e", "-N", "-p", "-t", "view")
-        rows = to_html_lines(raw, self.rows)
-        for row in rows:
-            if row not in self.index:
-                self.index[row] = len(self.lines)
-                self.lines.append(row)
-        return [self.index[row] for row in rows]
-
-    def still(self, name):
-        self.screens[name] = [[0, self.grab()]]
-
-    def film(self, name, seconds):
-        frames, start = [], time.time()
-        while (now := time.time() - start) < seconds:
-            rows = self.grab()
-            if not frames or frames[-1][1] != rows:
-                frames.append([round(now, 1), rows])
-            time.sleep(FRAME_SECONDS)
-        self.screens[name] = frames
-
-    def save(self):
-        data = {"cols": self.cols, "rows": self.rows, "lines": self.lines, "list": self.list, "screens": self.screens}
-        text = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
-        (DATA / f"screens-{self.cols}.json").write_text(text + "\n")
-
-
 def fill_consoles():
     type_in(3, "git log --oneline --no-merges -9 -- src", "~/pTTY")
     type_in(7, "bash tests/unit/test-session-list.sh", "~/pTTY")
     type_in(8, "less src/popup.sh", "~/pTTY")
     type_in(2, "codex", "~/billing")
     type_in(4, "vite")
-    type_in(1, "claude", "~/api")
+    type_in(1, UPGRADE)
     time.sleep(4)
+
+
+def film_upgrade(screen):
+    """Films start with a restarted program, so every console shares the clock of the page."""
+    tmux("respawn-pane", "-k", "-t", "console-1")
+    time.sleep(1)
+    type_in(1, UPGRADE)
+    screen.film("1", UPGRADE_SECONDS)
 
 
 def record_list(screen):
@@ -117,11 +87,20 @@ def record_list(screen):
     }
 
 
+def record_leave(screen):
+    """What the laptop shows after `exit` in a console: the note of leave.sh."""
+    screen.laptop()
+    screen.press("ssh -t server ptty 3", "Enter", wait=1.5)
+    screen.press("exit", "Enter", wait=1.5)
+    screen.still("leave")
+
+
 def record(cols, rows):
+    """The page "Use": every console, the manager, the help, a lost connection, exit."""
     prepare()
     start_consoles()
     screen = Screen(cols, rows)
-    screen.press(f"env -u TMUX tmux -S {INNER} -u attach -t console-1", "Enter")
+    screen.press("ssh -t server ptty", "Enter")
     # A console takes the size of the client that looks at it.
     for number in (2, 3, 4, 5, 6, 7, 8, 1):
         screen.press(f"C-F{number}", wait=0.3)
@@ -131,30 +110,37 @@ def record(cols, rows):
     screen.press("C-F12", wait=1.5)
     screen.still("12")
     screen.press("q")
-    # Films start with a restarted program, so both share the clock of the page.
-    tmux("respawn-pane", "-k", "-t", "console-1", "-c", str(HOME / "api"), "claude")
-    screen.film("1", 100)
+    film_upgrade(screen)
     tmux("respawn-pane", "-k", "-t", "console-4", "vite")
     screen.press("C-F4", wait=0.2)
     screen.film("4", 100)
-    for number in ("2", "3", "5", "7", "8", "9", "10"):
+    for number in ("2", "3", "5", "6", "7", "8", "9", "10"):
         screen.press(f"C-F{number}", wait=1.5)
         screen.still(number)
-    screen.press("C-F6")
-    screen.press("exit", "Enter", wait=1.5)
-    screen.still("6")
-    # A client that dies without saying goodbye is what a lost connection leaves.
-    pid = tmux("list-clients", "-F", "#{client_pid}").split()[0]
-    outer("send-keys", "-R", "-t", "view")
-    os.kill(int(pid), 9)
-    time.sleep(1)
-    outer("respawn-pane", "-k", "-t", "view", "bash", "--norc")
-    message = "client_loop: send disconnect: Broken pipe"
-    prompt = "PS1=$'\\e[38;5;246myou@laptop\\e[0m:~$ '"
-    screen.press(f"{prompt}; clear; echo '{message}'", "Enter")
-    screen.still("drop")
-    screen.save()
-    outer("kill-server", check=False)
+    screen.drop()
+    record_leave(screen)
+    screen.save(DATA / f"screens-{cols}.json")
+
+
+def record_stage():
+    """The first page: a new server. Four consoles run, six sleep, one of them wakes."""
+    prepare()
+    run("bash", str(APP / "setup.sh"))
+    screen = Screen(*STAGE_SIZE)
+    screen.still("laptop")
+    screen.press("ssh -t server ptty", "Enter")
+    for number in (2, 4, 1):
+        screen.press(f"C-F{number}", wait=0.3)
+    type_in(2, "codex", "~/billing")
+    type_in(4, "vite")
+    type_in(1, UPGRADE)
+    screen.film("1", UPGRADE_SECONDS)
+    screen.press("C-F2", wait=1.5)
+    screen.still("2")
+    screen.press("C-F5", wait=0)
+    screen.film("5", WAKE_SECONDS, WAKE_FRAME)
+    screen.drop()
+    screen.save(DATA / "stage.json")
 
 
 def record_remote():
@@ -179,6 +165,7 @@ def record_remote():
 DATA.mkdir(parents=True, exist_ok=True)
 try:
     record_remote()
+    record_stage()
     record(80, 24)
     record(48, 24)
 finally:

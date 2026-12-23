@@ -74,7 +74,7 @@ def prepare():
     for folder in (DEMO, HOME):
         folder.mkdir()
         (folder / MARKER).touch()
-    for folder in (HOME / "bin", HOME / "api", HOME / "billing", INNER.parent):
+    for folder in (HOME / "bin", HOME / "billing", INNER.parent):
         folder.mkdir(parents=True)
     INNER.parent.chmod(0o700)
     shutil.copytree(ROOT / "src", APP)
@@ -86,9 +86,19 @@ def prepare():
     (HOME / "bin/ptty").write_text(f'#!/bin/bash\nexec bash {APP}/ptty "$@"\n')
     (HOME / "bin/ptty").chmod(0o755)
     run("git", "clone", "-q", str(ROOT), str(HOME / "pTTY"))
-    for agent in ("claude", "codex", "vite"):
+    # The site shows the bar with icons, which a new installation has only after a yes.
+    (HOME / ".config/ptty").mkdir(parents=True)
+    (HOME / ".config/ptty/config").write_text("PTTY_ICONS=on\n")
+    for agent in ("codex", "vite"):
         text = (ROOT / "tools/demo/agents" / agent).read_text().replace(*AGENT_PAUSE)
-        (DEMO / agent).write_text(text)
-        # exec -a: tmux shows argv[0] as the running program.
-        (HOME / "bin" / agent).write_text(f"#!/bin/bash\nexec -a {agent} bash {DEMO}/{agent}\n")
-        (HOME / "bin" / agent).chmod(0o755)
+        stand_in(agent, agent, text)
+    # `sudo apt full-upgrade` on the stage runs the meter in programs/upgrade.
+    stand_in("sudo", "apt", (ROOT / "site/capture/programs/upgrade").read_text())
+
+
+def stand_in(command, shown_as, script):
+    """A command of the stage that runs a script which prints fixed text."""
+    (DEMO / shown_as).write_text(script)
+    # exec -a: tmux shows argv[0] as the running program.
+    (HOME / "bin" / command).write_text(f"#!/bin/bash\nexec -a {shown_as} bash {DEMO}/{shown_as}\n")
+    (HOME / "bin" / command).chmod(0o755)
