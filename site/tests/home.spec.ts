@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { PAGES, words } from './site'
 
 /** Words outside the demo, the header and the footer. The first page is for choosing, not for learning. */
-const MOST_WORDS = 170
+const MOST_WORDS = 155
 const MOST_SCREENS = 4
 const STEP_NAMES = ['Connect', 'Switch', 'Wake', 'Lose the connection', 'Come back']
 /** Five steps of 4.8 seconds each, and a margin. */
