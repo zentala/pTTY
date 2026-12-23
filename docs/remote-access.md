@@ -33,7 +33,7 @@ the connection, and the console keeps running.
 - For a normal shell: `ssh -t HOST bash`.
 - `ssh -tt HOST < script.sh` would type the script into your console. Write
   `ssh HOST bash < script.sh`.
-- If tmux is missing or fails, you get a normal shell and a line that says so.
+- If pTTY or tmux fails, you get a normal shell: [if pTTY breaks](#if-ptty-breaks).
 - It works in bash and zsh. With another shell use way 1 or 3, and write `bin/ptty` for
   `ptty`.
 - To switch it off: `ptty set login off`.
@@ -74,6 +74,48 @@ Termius, Blink and JuiceSSH can also run a command after the login: `ptty`.
 
 A phone has no F-keys. Tap a tab to open it, which needs tmux 3.4 or newer, or press
 `Ctrl+B` then `1` to `0`.
+
+## If pTTY breaks
+
+You can still log in. With `ptty set login on`, everything but your own leaving ends in a
+normal shell on the server: a pTTY file is missing or damaged, tmux is missing, fails or
+does not answer, or the console closes. Usually a line
+says that no console is open. When the login file itself is missing or damaged, you see only
+the shell, or an error of bash above it.
+
+These two do not start pTTY and always work:
+
+```bash
+ssh -t HOST bash          # a normal shell
+ssh HOST COMMAND          # one command
+```
+
+One case needs the first of them: tmux answers and then hangs while it opens the console.
+The screen stays empty below the line `Opening your console`, which names the command.
+
+To switch the login off:
+
+```bash
+ssh HOST ptty set login off
+```
+
+It works on a full disk too. If `ptty` itself is broken, this needs no file of pTTY:
+
+```bash
+ssh HOST rm .tmux-persistent-console/login.sh
+```
+
+The next install or update brings that file back. On a read-only disk nothing can be
+switched off, so use `ssh -t HOST bash`.
+
+An update that stops in the middle leaves whole files, some old and some new. Run
+`ptty update` again: it knows that the last one did not finish. If `ptty` does not start,
+use the long command in [Upgrade](../README.md#upgrade).
+Then `ptty-doctor` says whether something is still wrong.
+
+We test this over a real ssh connection, in bash and in zsh, by breaking pTTY in each of
+these ways: `just test-ssh`. pTTY cannot help when ssh itself, your shell or its start
+files are broken. It changes nothing in the ssh server.
 
 ## A connection that drops
 

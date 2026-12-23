@@ -80,6 +80,7 @@ FILES=(
     lib/session-list.sh lib/ptty-common.sh lib/ptty-list.sh lib/ptty-read.sh
     lib/ptty-send.sh lib/ptty-wait.sh lib/ptty-set.sh lib/config.sh
     lib/rc-files.sh lib/changed-files.sh lib/tmux-conf.sh lib/commands.sh
+    lib/ptty-update.sh
 )
 # What earlier versions put there. An upgrade deletes these.
 RETIRED=(
@@ -377,6 +378,17 @@ choose_icons() {
 choose_icons
 echo -e "${YELLOW}📁 Installing to $INSTALL_DIR${NC}"
 mkdir -p "$INSTALL_DIR/lib"
+# Until the end. While it is there, `ptty update` runs this installer again.
+touch "$INSTALL_DIR/.unfinished"
+# The choices come before the files. After a stop the next run cannot see any more that
+# an old version was here, and `ptty update` passes no options.
+if [ "${ICONS:-$(setting icons)}" != "$(setting icons)" ]; then
+    make_folder "${CONFIG%/*}"
+    note_new "$CONFIG"
+    write_setting icons "$ICONS" || echo "   ⚠ Could not write $CONFIG"
+fi
+[ "$CONTAINER_CI" -eq 0 ] || NO_SYSTEMD=1
+if [ "$NO_SYSTEMD" -eq 1 ]; then touch "$INSTALL_DIR/.no-systemd"; else rm -f "$INSTALL_DIR/.no-systemd"; fi
 make_folder "$BIN_DIR"
 if [ -f "$INSTALL_DIR/setup.sh" ] && [ ! -f "$INSTALL_DIR/.files" ]; then
     # 0.2.1 and older made these folders and kept no notes.
@@ -422,22 +434,14 @@ for f in "$HOME/.bashrc" "$HOME/.zshrc"; do
     [ ! -f "$f" ] || add_to_rc_file "$f" bottom "$PTTY_RC_BLOCK"
 done
 
-if [ "${ICONS:-$(setting icons)}" != "$(setting icons)" ]; then
-    make_folder "${CONFIG%/*}"
-    note_new "$CONFIG"
-    write_setting icons "$ICONS" || echo "   ⚠ Could not write $CONFIG"
-fi
 # Uninstalled and installed again: the setting is still there, the lines are not.
 ! is_on login || add_login_block || true
 
 # Add to current session
 export PATH="$BIN_DIR:$PATH"
 
-rm -f "$INSTALL_DIR/.no-systemd"
-
 # Install systemd user service so empty sessions are recreated after boot.
-if [ "$CONTAINER_CI" -eq 1 ] || [ "$NO_SYSTEMD" -eq 1 ]; then
-    touch "$INSTALL_DIR/.no-systemd"
+if [ "$NO_SYSTEMD" -eq 1 ]; then
     echo -e "${YELLOW}📦 Skipping systemd user service setup${NC}"
     echo -e "${YELLOW}   Creating console sessions directly for verification.${NC}"
     bash "$INSTALL_DIR/setup.sh"
@@ -531,6 +535,8 @@ if tmux ls >/dev/null 2>&1; then
     fi
 fi
 
+rm -f "$INSTALL_DIR/.unfinished"
+
 echo ""
 if [ "$UPDATE_MODE" -eq 1 ]; then
     echo -e "${GREEN}✅ Update complete — pTTY v$PTTY_VERSION${NC}"
@@ -547,6 +553,7 @@ echo ""
 echo -e "${BLUE}🔧 Commands:${NC}"
 echo -e "   ${YELLOW}ptty help${NC}            Read, send and wait from a shell or over ssh"
 echo -e "   ${YELLOW}ptty-doctor${NC}          Check the installation"
+echo -e "   ${YELLOW}ptty update${NC}          Install a new version"
 echo -e "   ${YELLOW}uninstall-console${NC}    Remove pTTY"
 echo ""
 if [ -d "$HOME/.vps/sessions" ]; then

@@ -4,6 +4,13 @@
 
 VERSION="0.2.1"  # `ptty version` prints it too; only scripts/release.sh changes it
 
+DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# The help must open without these too.
+# shellcheck source=lib/config.sh
+source "$DIR/lib/config.sh" 2> /dev/null
+# shellcheck source=lib/ptty-update.sh
+source "$DIR/lib/ptty-update.sh" 2> /dev/null
+
 B=$'\033[1m'; CYAN=$'\033[1;38;5;39m'; DIM=$'\033[38;5;246m'; OFF=$'\033[0m'
 CAP=$'\033[38;5;255;48;5;238m'
 
@@ -68,7 +75,9 @@ render() {
     printf ' %sYes%s  lost SSH, closed laptop,%snew network: programs go on.\n' "$B" "$OFF" "$more"
     printf ' %sNo%s   server reboot: the consoles%sstart again, empty.\n' "$B" "$OFF" "$more"
     echo
-    printf ' %spTTY v%s%sptty-doctor checks the setup%sgithub.com/zentala/pTTY%s' "$DIM" "$VERSION" "$sep" "$sep" "$OFF"
+    local note="ptty-doctor checks the setup"
+    [ -z "$(known_update 2> /dev/null)" ] || note=$'\033[38;5;214m'"New version: ptty update$DIM"
+    printf ' %spTTY v%s%s%s%sgithub.com/zentala/pTTY%s' "$DIM" "$VERSION" "$sep" "$note" "$sep" "$OFF"
 }
 
 # Any key or click closes. Mouse tracking makes a click arrive as input.
@@ -82,6 +91,7 @@ wait_for_input() {
 
 COLS=$(tput cols)
 page=$(render)
+check_in_background 2> /dev/null
 clear
 if [ "$(wc -l <<< "$page")" -gt "$(tput lines)" ]; then
     less -R -P 'arrows scroll, q closes' <<< "$page"

@@ -44,7 +44,7 @@ This opens the console you used last. Leave with `exit`, or `Ctrl+B` then `D` in
 ptty set login on
 ```
 
-Now `ssh you@your-server.example.com` opens a console, from any laptop or phone. `ssh HOST COMMAND`, scp, rsync, git and VS Code work as before. If tmux fails, you get a normal shell. For a normal shell at any time: `ssh -t HOST bash`.
+Now `ssh you@your-server.example.com` opens a console, from any laptop or phone. `ssh HOST COMMAND`, scp, rsync, git and VS Code work as before. If pTTY or tmux fails, you get a normal shell. For a normal shell at any time: `ssh -t HOST bash`. More: [if pTTY breaks](docs/remote-access.md#if-ptty-breaks).
 
 **Or give the consoles a name of their own.** In `~/.ssh/config` on your computer:
 
@@ -62,10 +62,16 @@ Now `ssh ptty.server` opens a console, and the full host name still opens a shel
 ### Upgrade
 
 ```bash
+ptty update
+```
+
+Running programs are not touched. The help (`Ctrl+F12`) and `ptty-doctor` say when a new version is out; `ptty update --check` asks at once. An older pTTY does not know this command. Then use:
+
+```bash
 curl -sSL https://raw.githubusercontent.com/zentala/pTTY/main/install.sh | bash -s -- --update
 ```
 
-Running programs are not touched. `git pull` in the install folder does not upgrade pTTY; use this command.
+To learn the newest version, pTTY downloads one public file from GitHub: when you open the help, at most once a day, and when you run `ptty-doctor`. It sends nothing about you or your server; GitHub sees the IP address, as with every download. `ptty set updates off` stops it.
 
 ## Usage
 
@@ -91,10 +97,11 @@ The mouse works too. Click a tab to open it, right-click it for a menu, use the 
 | `ptty set login on` | `ssh HOST` opens your last console |
 | `ptty set icons on` | the status bar has icons; your terminal needs a [Nerd Font](https://www.nerdfonts.com) |
 | `ptty set awake 10` | this many consoles start by themselves, 1 to 10 |
+| `ptty set updates off` | pTTY does not look for new versions by itself |
 
 ## Features
 
-**You see which console needs you.** Each tab shows its state: here, running, needs you, idle or asleep. On a wide screen it also shows the program.
+**You see which console needs you.** Each tab shows its state: here, running, needs you, idle or asleep. On a wide screen it also shows the program, from 160 columns up, or 205 with icons.
 
 **The manager shows all consoles at once.** Program, running time, the task an AI agent puts in its title, and a live preview.
 

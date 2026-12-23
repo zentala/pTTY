@@ -1,5 +1,5 @@
 #!/bin/bash
-# config.sh - the settings in ~/.config/ptty/config: login, icons and awake.
+# config.sh - the settings in ~/.config/ptty/config: login, icons, awake and updates.
 # A line there is PTTY_ICONS=on. The file is read as text and never run.
 
 CONFIG="$HOME/.config/ptty/config"
@@ -16,7 +16,7 @@ config_value() { # <setting>
 
 setting_accepts() { # <setting> <value>
     case "$1=$2" in
-        login=on|login=off|icons=on|icons=off|awake=[1-9]|awake=10) ;;
+        login=on|login=off|icons=on|icons=off|updates=on|updates=off|awake=[1-9]|awake=10) ;;
         *) return 1 ;;
     esac
 }
@@ -26,8 +26,7 @@ setting() { # <setting>
     local value
     value=$(config_value "$1")
     if setting_accepts "$1" "$value"; then echo "$value"
-    elif [ "$1" = awake ]; then echo 4
-    else echo off; fi
+    else case "$1" in awake) echo 4 ;; updates) echo on ;; *) echo off ;; esac; fi
 }
 
 is_on() { [ "$(setting "$1")" = on ]; }

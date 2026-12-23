@@ -38,8 +38,8 @@ scrollback, running processes, and AI conversation state are gone.
 
 ## Settings and login
 
-- `ptty set` changes `~/.config/ptty/config`: `login`, `icons`, `awake`. Only
-  `src/lib/config.sh` reads or writes that file.
+- `ptty set` changes `~/.config/ptty/config`: `login`, `icons`, `awake`,
+  `updates`. Only `src/lib/config.sh` reads or writes that file.
 - `ptty set login on` runs `src/login.sh` in login shells over ssh. It must never lock
   anyone out: on any failure the user gets a normal shell. `just test-ssh` proves it.
 - The status bar must work without a Nerd Font: a new icon gets a plain twin.

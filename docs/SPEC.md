@@ -49,13 +49,16 @@ The [README](../README.md#usage) lists the keys. Rules behind them:
 ## Status bar
 
 - All ten tabs are visible from 40 columns up. Below 70 columns they are digits only.
-  From 160 columns up they also name the running program.
+  From 160 columns up, or 205 with icons, they also name the running program.
 - A tab never moves: each console has its place, asleep or not.
 - A click opens a tab. A right-click opens its menu: open, reset, all consoles.
-- The right side shows user and host from 110 columns up, then Menu and Help.
-- With `icons on` the logo, Menu and Help are icons, and from 205 columns up every running
-  tab has one. At that width ten busy tabs, a user and host of 20 characters, Menu and
-  Help fit. With `icons off` there is no character that needs a special font.
+- The right side shows user and host from 110 columns up, or 120 with icons, then Menu and
+  Help. A user and host that do not fit are cut. Menu and Help are whole, only at 70
+  to 72 columns Menu loses its first characters.
+- With `icons on` the logo, Menu and Help are icons, and from 93 columns up every tab has
+  one, asleep or not. That is the width where all of them fit. Icons go before program
+  names: at 205 columns both fit, with ten busy tabs and a user and host of 20 characters.
+  With `icons off` there is no character that needs a special font.
 
 ## Manager (`Ctrl+F11`)
 
@@ -84,14 +87,16 @@ You stay connected, and no other console changes. It asks first: `y` resets; `En
 console it prints its help. `ptty 3` opens console 3.
 
 With `ptty set login on`, a login over ssh does the same, in bash and zsh. Leaving the
-console ends the connection. These get no console:
+console with `exit` or `Ctrl+B D` ends the connection. These get no console:
 
 - a command (`ssh HOST CMD`, also with `-t`), scp, sftp, rsync, git
 - a terminal that ssh did not open: VS Code, screen, tmux, mosh, a login at the machine
 - a terminal of the type `dumb`, which is a program such as Emacs
 
-When tmux is missing, fails, does not answer for 5 seconds, or the console ends within 2
-seconds, the user gets a normal shell and a line that says so.
+In every other case the user gets a normal shell: a file of pTTY is missing or damaged, tmux is missing, fails or does not answer for 5 seconds, or the console
+closes. A line says that no console is open, unless the damaged file is one that the line
+itself needs. `ssh -t HOST bash`, `ssh HOST COMMAND` and `ssh HOST ptty set login off` work in all
+of them. The exceptions are in [if pTTY breaks](remote-access.md#if-ptty-breaks).
 
 ## Settings
 
@@ -103,9 +108,23 @@ seconds, the user gets a normal shell and a line that says so.
 | `login` | `PTTY_LOGIN=on` | off |
 | `icons` | `PTTY_ICONS=on` | off |
 | `awake` | `PTTY_AWAKE=6` | 4 |
+| `updates` | `PTTY_UPDATES=off` | on |
 
 `ptty set login on` also adds three lines to the start file of the login shell. A line
 written by hand counts for login after the next install or update.
+
+## Updates
+
+- `ptty update` installs the published version when it is newer, and prints the old and the
+  new one. No program ends. When yours is current or newer it changes nothing.
+- `ptty update --check` prints one line. It ends with 0 when it has an answer, whether or
+  not there is a new version, and with 1 when it has none. It takes 5 seconds at most.
+- Opening the help starts the same check in the background when the last one is more than
+  a day old. The help does not wait for it. When the last answer was a newer version, the
+  last line of the help says `New version: ptty update`.
+- `ptty-doctor` checks too. No answer is a hint, not a problem.
+- The check reads `install.sh` from the `main` branch on GitHub and sends nothing about the
+  user. With `updates off` only `ptty update` and `ptty update --check` ask.
 
 ## Leaving
 

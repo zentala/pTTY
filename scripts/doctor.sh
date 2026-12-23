@@ -10,6 +10,7 @@
 set -u
 
 INSTALL_DIR="$HOME/.tmux-persistent-console"
+DIR="$INSTALL_DIR" # for ptty-update.sh
 UNIT="$HOME/.config/systemd/user/tmux-console.service"
 INSTALL="curl -fsSL https://raw.githubusercontent.com/zentala/pTTY/main/install.sh | bash -s -- --update"
 BELL_HELP="https://github.com/zentala/pTTY/blob/main/docs/agents.md#make-the-ai-cli-ring-the-bell"
@@ -60,9 +61,26 @@ check_files() {
     local wrong
     if [ ! -d "$INSTALL_DIR" ]; then bad "pTTY is not installed" "$INSTALL"; return; fi
     if [ ! -f "$INSTALL_DIR/.files" ]; then bad "This is an old version, or its installation stopped" "$INSTALL"; return; fi
+    [ ! -e "$INSTALL_DIR/.unfinished" ] || bad "An installation or update has stopped halfway" "$INSTALL"
     wrong=$(cd "$INSTALL_DIR" && LC_ALL=C sha256sum -c <(grep -v "  /" .files) 2> /dev/null | sed -n 's/: FAILED.*//p' | paste -sd' ' -)
     if [ -n "$wrong" ]; then bad "Installed files are missing or changed: $wrong" "$INSTALL"
     else ok "All $(grep -vc "  /" "$INSTALL_DIR/.files") installed files are in place"; fi
+}
+
+# In a shell of its own, because a damaged library must not stop the doctor.
+check_version() {
+    local version said
+    said=$(. "$INSTALL_DIR/lib/config.sh" && . "$INSTALL_DIR/lib/ptty-update.sh" && is_on updates || exit 0
+        version=$(installed_version)
+        if ! ask_for_version; then echo "unknown"
+        elif is_newer "$PUBLISHED" "$version"; then echo "$PUBLISHED"
+        else echo "current $version"; fi) 2> /dev/null
+    case "$said" in
+        "")        ;;
+        unknown)   hint "GitHub does not say whether a new version is out" "Is this server online?" ;;
+        current*)  ok "pTTY v${said#* } is current" ;;
+        *)         hint "pTTY v$said is out" "Update with: ptty update" ;;
+    esac
 }
 
 check_commands() {
@@ -128,6 +146,7 @@ check_bell() {
 
 check_programs
 check_files
+check_version
 check_commands
 check_tmux_conf
 check_service

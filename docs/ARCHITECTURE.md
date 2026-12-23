@@ -33,6 +33,7 @@ two-line scripts that start a file there.
 | `src/setup.sh` | starts the consoles that should be awake |
 | `src/connect.sh` | `connect-console`, a menu for a plain shell |
 | `src/ptty`, `src/lib/ptty-*.sh` | the `ptty` command |
+| `src/lib/ptty-update.sh` | `ptty update`, and the check for a new version in the help and `ptty-doctor` |
 | `src/lib/session-list.sh` | what each console is doing, for the manager and `ptty` |
 | `src/tmux-console.service` | the systemd user service |
 | `src/uninstall.sh`, `src/lib/{changed-files,tmux-conf,commands,rc-files}.sh` | what install and uninstall share: copies of what the user changed, the user's config, `~/bin`, shell start files |
@@ -46,8 +47,10 @@ run every two seconds for every client, and the bar would flicker.
 **The settings reach the bar as an option.** `tmux.conf` reads the config once and sets
 `@ptty_icons`; `ptty set icons` sets it on the running server.
 
-**`login.sh` never uses `exec`.** It runs `ptty` and ends the shell only when that went
-well. Otherwise a broken tmux would lock people out of their server.
+**`login.sh` never uses `exec`.** It runs `ptty` and ends the shell only when `leave.sh` says
+with exit code 10 that the person has left. Everything else ends in this shell, or a broken
+tmux would lock people out of their server. A new way to fail gets a case in
+`tests/integration/broken-login.sh`.
 
 **A key creates or attaches.** Every console key is `new-session -A`. So a key works
 for an asleep console too, and nothing has to know which consoles exist.
@@ -75,7 +78,11 @@ is missing.
 It checks the hash of `SHA256SUMS` first and then each file against it. All files are
 complete and checked before the first installed file changes.
 
-It keeps notes in the install folder for the uninstaller and `ptty-doctor`:
+`ptty update` downloads `install.sh` as a whole, reads the version in it and runs it with
+`--update` when it is newer. The help keeps the last answer in
+`~/.local/state/ptty/.newest`; the date of that file is the date of the check.
+
+`install.sh` keeps notes in the install folder for the uninstaller and `ptty-doctor`:
 
 | Note | Holds |
 |---|---|
@@ -84,6 +91,7 @@ It keeps notes in the install folder for the uninstaller and `ptty-doctor`:
 | `.own-conf` | the name of the user's tmux config that it set aside; empty when there was none |
 | `.linger` | it switched lingering on |
 | `.no-systemd` | installed without the service |
+| `.unfinished` | the installer has not reached its end; `ptty update` then runs it again |
 
 `FILES` in `install.sh` lists what is installed and `RETIRED` what older versions left
 behind; an upgrade deletes those. A new file goes into `FILES` and into
