@@ -17,7 +17,7 @@ own_lines_intact() { grep -qxF 'alias ll="ls -l"' "$HOME/.bashrc" && grep -qxF '
 test_into_an_empty_home() {
     user_home
     install "$SRC"
-    [ "$(consoles)" = 10 ] || fail "$(consoles) consoles instead of 10"
+    [ "$(consoles)" = 4 ] || fail "$(consoles) consoles instead of 4"
     own_lines_intact || fail "the user's lines in .bashrc changed"
     [ "$(rc_blocks)" = 1 ] || fail "no pTTY block in .bashrc"
     grep -q 'C-F11' <<< "$(tmux list-keys)" || fail "Ctrl+F11 is not bound"
@@ -28,7 +28,7 @@ test_again_over_itself() {
     install "$SRC"
     local pid; pid=$(tmux display-message -p -t =console-3: '#{pane_pid}')
     install "$SRC"
-    [ "$(consoles)" = 10 ] || fail "$(consoles) consoles instead of 10"
+    [ "$(consoles)" = 4 ] || fail "$(consoles) consoles instead of 4"
     [ "$(tmux display-message -p -t =console-3: '#{pane_pid}')" = "$pid" ] || fail "console-3 was restarted"
     [ "$(rc_blocks)" = 1 ] || fail "the pTTY block is in .bashrc twice"
 }

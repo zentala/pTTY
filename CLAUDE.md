@@ -30,9 +30,11 @@ scrollback, running processes, and AI conversation state are gone.
 - `Ctrl+F11`: open the Manager Menu from `src/mission-control.sh`.
 - `Ctrl+F12`: open the Help Reference from `src/help-reference.sh`.
 - Never describe `Ctrl+F1`-`Ctrl+F12` as console switching. F11 and F12 are tools.
-- Setup creates 10 console sessions. A console that does not exist is asleep:
-  its tab is dark, and its key, a click or the manager starts it. "Asleep" means
-  only "no session yet"; do not add a separate suspended state.
+- There are always 10 consoles. Setup starts 1-4, or as many as `PTTY_AWAKE` in
+  `~/.config/ptty/config` says. A console that does not exist is asleep: its tab
+  is dark, and its key, a click, the manager or `ptty send` starts it. "Asleep"
+  means only "no session yet"; do not add a separate suspended state.
+- Setup, upgrades and the service never close or restart a running console.
 
 ## Source of Truth
 

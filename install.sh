@@ -77,7 +77,7 @@ if [ "$DRY_RUN" -eq 1 ]; then
     echo "  6. Install systemd user service:   ~/.config/systemd/user/tmux-console.service"
     echo "  7. Enable user lingering:          loginctl enable-linger \$USER"
     echo "  8. Enable + start service:         systemctl --user enable --now tmux-console.service"
-    echo "  9. Verify service is active and console-1..console-10 exist"
+    echo "  9. Verify that the service is active and its consoles run"
     echo ""
     echo "With --no-systemd: skip steps 6-8 and create sessions directly."
     echo ""
@@ -611,18 +611,15 @@ else
         exit 1
     fi
 
-    # And verify the sessions it claims to manage actually exist.
-    # Run setup.sh idempotently first: on upgrades from the old 5-session
-    # layout the service is already active but console-6..10 are missing.
-    bash "$INSTALL_DIR/setup.sh" >/dev/null 2>&1 || true
-    SESSION_COUNT=$(tmux ls 2>/dev/null | grep -cE '^console-([1-9]|10):')
-    if [ "$SESSION_COUNT" -ne 10 ]; then
-        echo -e "${RED}❌ Service active but found $SESSION_COUNT/10 console sessions${NC}"
+    # On an upgrade the service is active already and starts nothing. setup.sh
+    # starts what is missing and fails when it cannot.
+    if ! bash "$INSTALL_DIR/setup.sh"; then
+        echo -e "${RED}❌ Service active, but the consoles did not start${NC}"
         echo -e "${RED}   Check setup.sh:  bash -x $INSTALL_DIR/setup.sh${NC}"
         exit 1
     fi
 
-    echo -e "${GREEN}✅ Service active, 10 sessions verified${NC}"
+    echo -e "${GREEN}✅ Service active, consoles verified${NC}"
 fi
 
 # A live tmux server keeps serving the old key bindings and status bar until
@@ -661,6 +658,7 @@ echo -e "   ${YELLOW}ptty-doctor${NC}              # Health check for bug report
 echo ""
 echo -e "${BLUE}🔥 Function Keys (from within tmux):${NC}"
 echo -e "   ${YELLOW}Ctrl+F1-F10${NC} Jump to console 1-10"
+echo -e "               A dark tab is an asleep console: press its key and it starts"
 echo -e "   ${YELLOW}Ctrl+F11${NC}    Open manager menu"
 echo -e "   ${YELLOW}Ctrl+F12${NC}    Show keyboard help"
 echo ""

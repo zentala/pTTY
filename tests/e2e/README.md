@@ -16,9 +16,9 @@ just e2e-matrix debian:12 -- 09  # one tmux version, one scenario
 
 | Image | tmux | Skipped there, and why |
 |---|---|---|
-| `ubuntu:22.04` | 3.2a | clicks on tabs (tmux 3.4 is the first to report them), the manager starting on the current row (fzf 0.36 is the first that can) |
-| `debian:12` | 3.3a | clicks on tabs |
-| `ubuntu:24.04` | 3.4 | nothing |
+| `ubuntu:22.04` | 3.2a | clicks on tabs (tmux 3.4 is the first to report them), the manager starting on the current row (fzf 0.36 is the first that can), what tmux 3.3 and 3.5 added for programs |
+| `debian:12` | 3.3a | clicks on tabs, keys in the long form (tmux 3.5) |
+| `ubuntu:24.04` | 3.4 | keys in the long form |
 | `debian:13` | 3.5a | nothing |
 
 ## How it works
@@ -55,8 +55,8 @@ just e2e --src /tmp/v0.2.1
 |---|---|---|---|
 | 1 ★ | Status bar at every width | 3 of 5 fail | F1 is not on the bar at 80 columns |
 | 2 | Console keys | passes | |
-| 3 ★ | Ctrl+arrows | 2 of 2 fail | right of console 1 comes console 10 |
-| 4 ★ | Asleep consoles | 5 of 5 fail | key, arrow, click and manager start nothing |
+| 3 ★ | Ctrl+arrows | 3 of 4 fail | right of console 1 comes console 10 |
+| 4 ★ | Asleep consoles | 6 of 6 fail | no console is asleep, and key, click and manager start none |
 | 5 ★ | Manager | 5 of 6 fail | Enter and F5 do not open the console |
 | 6 | Live preview | 2 of 2 fail | new in this version |
 | 7 ★ | Help | 5 of 5 fail | the first line is cut off, q and Esc do not close it |
@@ -69,16 +69,19 @@ just e2e --src /tmp/v0.2.1
 | 14 | Missing fzf or gum | 2 of 2 fail | new in this version |
 | 15 | Two terminals | 4 of 4 fail | new in this version |
 | 16 | Lost connection | passes | |
-| 17 ★ | Install and uninstall | 1 of 6 fails | installing over itself disconnects a terminal that shows the help; one known bug, see below |
+| 17 ★ | Install and uninstall | 3 of 6 fail | ten consoles start instead of four; installing over itself disconnects a terminal that shows the help; one known bug, see below |
 | 18 | Remote install | 1 of 3 fails | a failed download does not name its causes |
-| 19 | Boot service | 1 of 2 fails | console 1 is skipped while console 10 runs |
+| 19 | Boot service | 2 of 3 fail | all ten start, and console 1 is skipped while console 10 runs |
 | 20 ★ | Findings of the code review | 9 of 11 fail | console 1 is not created while console 10 runs, `exit` in a subshell asks; four stop because the old manager looks different |
 | 21 | The `ptty` command | skipped | new in this version |
 | 22 ★ | Reset of another console | 3 of 4 fail | no tab menu, and the manager cannot reset a chosen row; `ptty reset` is new and skipped |
 | 23 | Upgrade | 3 of 4 fail | the cases look for the keys and files of this version |
 | 24 ★ | `connect-console`, `ptty-doctor` | 1 of 4 fails | a closed console 1 opens console 10 |
+| 25 | `PTTY_AWAKE` | 5 of 5 fail | new in this version |
+| 26 | Settings for AI programs | 4 of 10 fail | Shift+Enter arrives as Enter, a long output is cut. On tmux 3.2a Esc comes late and programs do not learn that you left |
 
-The wheel case and the cases of 18 and 22 to 24 were also seen failing on copies of
+The wheel case, the cases of 18 and 22 to 24, and the clipboard, terminal and shell
+cases of 26 were also seen failing on copies of
 this version with one line broken.
 
 ## Known bugs

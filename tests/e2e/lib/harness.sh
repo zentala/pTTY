@@ -110,7 +110,10 @@ install() {
     cat "$WORK/install.log"; fail "install.sh failed"
 }
 
-# start_ptty [COLSxROWS]: ten consoles and one terminal attached to console-1.
+# awake <text>: what the user wrote behind PTTY_AWAKE= before the consoles start.
+awake() { mkdir -p "$HOME/.config/ptty"; echo "PTTY_AWAKE=$1" > "$HOME/.config/ptty/config"; }
+
+# start_ptty [COLSxROWS]: consoles 1-4 and one terminal attached to console-1.
 start_ptty() {
     install_files
     TMUX="$TMUX_TMPDIR/tmux-$(id -u)/$INNER,0,0" \
@@ -222,7 +225,11 @@ manager_lists() { screen | sed '$d' | grep -qE "F$1 +[○●!·]|console-$1( |\$
 # tab_colour <tab text> <48;5;N background or 38;5;N text>
 tab_colour() { bar_colours | grep -qE "$2(;[0-9;]*)?m(.\[[0-9;]*m)* $1 "; }
 tab_current() { tab_colour "$1" '48;5;39'; }
-tab_asleep() { tab_colour "$1" '38;5;239'; }
+# Neighbours of one colour share one colour code: look for the last one before the tab.
+tab_asleep() {
+    local bar; bar="$(bar_colours)"
+    bar_has " $1 " && [ "$(grep -oE '38;5;[0-9]+' <<< "${bar%%" $1 "*}" | tail -n 1)" = '38;5;239' ]
+}
 tab_bell() { tab_colour "$1" '48;5;214'; }
 
 # --- what is really there ---------------------------------------------------

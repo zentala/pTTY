@@ -43,6 +43,7 @@ ptty - see and drive consoles 1-10, here or over ssh
   ptty doctor | version | help
 
 N: 1-10, f5, console-5 or the name of another tmux session.
+A console that is asleep starts when you open it or send to it.
 Exit codes: 0 ok, 1 failure, 2 wrong usage, 3 console asleep, 124 timeout.
 
   ssh HOST ptty send 5 npm test

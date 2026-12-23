@@ -29,9 +29,9 @@ ssh user@server -t "/home/user/.tmux-persistent-console/connect.sh"
 ## 🖥️ Windows Terminal Integration
 
 ### Create Server Profiles
-pTTY always creates 10 consoles (`console-1`...`console-10`). Add a
-profile per console you use often — this example covers the first four;
-duplicate the pattern for the rest:
+pTTY has 10 consoles (`console-1`...`console-10`); one that is asleep starts
+when you connect to it. Add a profile per console you use often — this example
+covers the first four; duplicate the pattern for the rest:
 
 ```json
 {

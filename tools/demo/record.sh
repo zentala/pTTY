@@ -46,8 +46,6 @@ PS1="\[\e[38;5;78m\]dev@server\[\e[0m\]:\[\e[38;5;39m\]\w\[\e[0m\]$ "
 start_consoles() {
     cd "$DEMO/home"
     in_demo bash "$DEMO/home/.tmux-persistent-console/setup.sh" > /dev/null
-    in_demo tmux kill-session -t console-9
-    in_demo tmux kill-session -t console-10
     in_demo tmux send-keys -t console-1 'cd ~/api; clear; claude' Enter
     in_demo tmux send-keys -t console-2 'cd ~/billing; clear; codex' Enter
     in_demo tmux send-keys -t console-4 'clear; vite' Enter

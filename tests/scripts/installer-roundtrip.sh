@@ -23,13 +23,20 @@ unset CI CONTAINER
 bash install.sh || fail "install.sh failed"
 systemctl --user is-enabled "$UNIT" || fail "the service is not enabled"
 systemctl --user is-active "$UNIT" || fail "the service does not run"
-[ "$(consoles)" -eq 10 ] || fail "expected 10 consoles, found $(consoles)"
+[ "$(consoles)" -eq 4 ] || fail "expected 4 consoles, found $(consoles)"
+
+# Asking systemd to restart the service must not end what runs in the consoles.
+before="$(tmux list-panes -a -F '#{session_name} #{pane_pid}')"
+! systemctl --user restart "$UNIT" 2>/dev/null || fail "systemd restarted the service"
+! systemctl --user stop "$UNIT" 2>/dev/null || fail "systemd stopped the service"
+[ "$(tmux list-panes -a -F '#{session_name} #{pane_pid}')" = "$before" ] || fail "a console was closed"
 
 # After a reboot there is no tmux server and only the service starts one.
 # install.sh creates missing consoles itself, so the check above proves less.
-tmux kill-server
-systemctl --user restart "$UNIT" || fail "the service does not restart"
-[ "$(consoles)" -eq 10 ] || fail "the service made $(consoles) consoles instead of 10"
+# A new user manager is what a reboot gives this account.
+sudo systemctl restart "user@$(id -u).service" || fail "the user manager does not restart"
+for _ in {1..20}; do [ "$(consoles)" -ge 4 ] && break; sleep 0.5; done
+[ "$(consoles)" -eq 4 ] || fail "the service made $(consoles) consoles instead of 4"
 
 bash "$HOME/bin/uninstall-console" || fail "the uninstaller failed"
 ! systemctl --user is-enabled "$UNIT" 2>/dev/null || fail "the service is still enabled"
