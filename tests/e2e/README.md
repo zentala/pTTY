@@ -61,30 +61,28 @@ just e2e --src /tmp/v0.2.1
 | 6 | Live preview | 2 of 2 fail | new in this version |
 | 7 ★ | Help | 5 of 5 fail | the first line is cut off, q and Esc do not close it |
 | 8 ★ | Mouse | 6 of 7 fail | a click on a tab does nothing |
-| 9 ★ | Reset | 5 of 6 fail | the terminal is disconnected |
+| 9 ★ | Reset | 4 of 5 fail | the terminal is disconnected; with the gum it installed, `y`, `n` and Esc do nothing |
 | 10 ★ | Exit by habit | 2 of 5 fail | five Ctrl+D end the shell, a nested shell loses its exit status |
 | 11 | Bell | 1 of 1 fails | new in this version |
 | 12 ★ | Repair screen | 1 of 2 fails | `clear` is typed into the program |
 | 13 ★ | Reload | 1 of 2 fails | every reload adds the same settings |
-| 14 | Missing fzf or gum | 2 of 2 fail | new in this version |
+| 14 | Missing fzf | 1 of 1 fails | new in this version |
 | 15 | Two terminals | 4 of 4 fail | new in this version |
 | 16 | Lost connection | passes | |
-| 17 ★ | Install and uninstall | 4 of 7 fail | ten consoles start instead of four; installing over itself disconnects a terminal that shows the help; an own `ptty` is overwritten; one known bug, see below |
+| 17 ★ | Install | 5 of 6 fail | ten consoles start instead of four; installing over itself disconnects a terminal that shows the help; every file in `~/bin` becomes executable |
 | 18 | Remote install | 1 of 3 fails | a failed download does not name its causes |
 | 19 | Boot service | 2 of 3 fail | all ten start, and console 1 is skipped while console 10 runs |
 | 20 ★ | Findings of the code review | 9 of 11 fail | console 1 is not created while console 10 runs, `exit` in a subshell asks; four stop because the old manager looks different |
 | 21 | The `ptty` command | skipped | new in this version |
 | 22 ★ | Reset of another console | 3 of 5 fail | no tab menu, and the manager cannot reset a chosen row; `ptty reset` is new and skipped |
-| 23 | Upgrade | 3 of 4 fail | the cases look for the keys and files of this version |
-| 24 ★ | `connect-console`, `ptty-doctor` | 1 of 4 fails | a closed console 1 opens console 10 |
+| 23 ★ | Upgrade | 6 of 6 fail | every upgrade copies the config of pTTY once more and writes through a linked `~/.tmux.conf`; three look for the keys and files of this version |
+| 24 ★ | `connect-console`, `console-help` | 2 of 4 fail | a closed console 1 opens console 10; the help is an old one |
 | 25 | `PTTY_AWAKE` | 5 of 5 fail | new in this version |
 | 26 | Settings for AI programs | 4 of 10 fail | Shift+Enter arrives as Enter, a long output is cut. On tmux 3.2a Esc comes late and programs do not learn that you left |
+| 27 ★ | Uninstall | 12 of 12 fail | the user's tmux config does not come back, files stay behind |
+| 28 | `ptty-doctor` | 9 of 9 fail | new in this version |
+| 29 ★ | Install over the first versions | 2 of 2 fail | the installer writes into the old folder, or stops |
 
-The wheel case, the cases of 18 and 22 to 24, and the clipboard, terminal and shell
-cases of 26 were also seen failing on copies of
-this version with one line broken.
-
-## Known bugs
-
-- `src/uninstall.sh` leaves `~/.tmux-persistent-console`, the backup of
-  `~/.tmux.conf` and `~/bin`.
+The wheel case, the cases of 18 and 22, those of 23 and 24 that are not about the
+config or the help, and the clipboard, terminal and shell cases of 26 were also seen
+failing on copies of this version with one line broken.
