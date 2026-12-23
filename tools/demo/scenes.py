@@ -15,27 +15,42 @@ KEYS = {
 DEMO = "/tmp/ptty-demo"
 
 
-def press(name, wait, **extra):
-    return {"key": name, "send": KEYS[name], "wait": wait, **extra}
+def say(text, wait, keys="", **extra):
+    """A caption, with the keys it talks about. It stands `wait` seconds before the next event."""
+    return {"cap": [text, keys], "wait": wait, **extra}
 
 
+def press(name, wait):
+    return {"key": name, "send": KEYS[name], "wait": wait}
+
+
+# One idea per step. The caption always comes first, then the screen changes.
+#   1 it is plain ssh   2 one key per console   3 one key for all of them
+#   4 the line is cut   5 the program went on without you
+# {cut} and {now} are the agent's file counter, read from the recorded screen.
 def tour():
-    cols, rows = 100, 27
-    tab4 = 8 + 4 * 3 + 2  # inside "F4" on the bar at this width
-    return {"cols": cols, "rows": rows, "cmd": f"bash {DEMO}/laptop.sh", "steps": [
-        {"cap": "Plain ssh. Nothing to install on your laptop.", "wait": 0.7},
-        {"type": "ssh server\r", "wait": 0.2},
-        {"cap": "Console 1: an agent at work", "wait": 2.6},
-        press("Ctrl+F2", 1.9, cap="Console 2 was amber: this agent needs an answer"),
-        press("Enter", 1.6, cap="Answer it"),
-        press("Ctrl+F11", 1.8, cap="All ten consoles, with a live preview"),
-        press("Up", 2.0),
-        press("Enter", 1.6, cap="Back in console 1"),
-        {"cap": "The connection drops", "sh": f"bash {DEMO}/drop.sh", "wait": 2.4},
-        {"cap": "Connect again", "type": "ssh server\r", "wait": 0.2},
-        {"cap": "The agent never stopped", "wait": 3.0},
-        {"cap": "The mouse works too", "click": [tab4, rows, 0], "wait": 1.6},
-        press("Ctrl+F12", 3.2, cap="Forgot a key? One page of help"),
+    return {"cols": 74, "rows": 19, "cmd": f"bash {DEMO}/laptop.sh", "steps": [
+        say("Log in with ssh, as always.", 1.6, step=1),
+        {"type": "ssh server", "wait": 0.4},
+        {"send": "\r", "wait": 0.4},
+        say("Console 1 opens. An AI agent is at work.", 2.5),
+        say("Console 2 is amber: it waits for you.", 2.4, "Ctrl+F2", step=2),
+        press("Ctrl+F2", 1.0),
+        say("Ctrl+F1 to Ctrl+F10: one key per console.", 2.6),
+        say("Lost track? One key lists all ten.", 2.0, "Ctrl+F11", step=3),
+        press("Ctrl+F11", 2.1),
+        say("Pick one and open it.", 0.8, "Up"),
+        press("Up", 0.7),
+        say("Pick one and open it.", 0.5, "Enter"),
+        press("Enter", 1.1),
+        say("Now the Wi-Fi drops.", 1.6, step=4),
+        {"lost": True, "sh": f"bash {DEMO}/drop.sh", "wait": 1.0},
+        say("Your laptop is offline. The server is not.", 2.5),
+        say("Log in again.", 1.1, step=5),
+        {"type": "ssh server", "wait": 0.4},
+        {"send": "\r", "wait": 0.5},
+        say("Cut at file {cut}, back at file {now}. It never stopped.", 3.4),
+        {"card": True, "wait": 0.1},
     ]}
 
 

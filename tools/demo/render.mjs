@@ -1,4 +1,4 @@
-// Turns recordings into pictures: stills as PNG, the tour as animated GIF and WebP.
+// Turns recordings into pictures: stills as PNG, the tour as animated WebP.
 // usage: node render.mjs [recordings] [images]
 import { chromium } from 'playwright-core'
 import { execFileSync } from 'node:child_process'
@@ -10,10 +10,13 @@ const HERE = path.dirname(fileURLToPath(import.meta.url))
 const IN = path.resolve(process.argv[2] ?? path.join(HERE, 'out'))
 const OUT = path.resolve(process.argv[3] ?? path.join(HERE, '../../docs/images'))
 const FRAMES = path.join(IN, 'frames')
+const STILLS = path.join(IN, 'stills')
+const USED = { 'full-manager': 'manager.png', 'phone-console': 'phone.png' } // the stills README.md shows
 const TICK = 0.1 // seconds between possible frames
-const KEY_DOWN = 0.35 // how long a key stays pressed
-const KEY_SHOWN = 1.6
-const LAST_FRAME = 1.5
+const KEY_DOWN = 0.5 // how long a key stays pressed
+const SCALE = 1.5 // sharp on GitHub, which shows the picture up to about 900 px wide
+const POSTER = 1.5 // seconds of the first frame, also the still for people without animations
+const END_CARD = 3
 
 const events = name => fs.readFileSync(path.join(IN, `${name}.jsonl`), 'utf8').trim().split('\n').map(line => JSON.parse(line))
 
@@ -34,75 +37,69 @@ async function stills(browser, name) {
     if (kind === 'out') await page.evaluate(text => window.feed(text), data)
     if (kind === 'shot') {
       await page.waitForTimeout(80)
-      await shoot(page, path.join(OUT, `${data}.png`))
+      await shoot(page, path.join(STILLS, `${data}.png`))
+      if (USED[data]) fs.copyFileSync(path.join(STILLS, `${data}.png`), path.join(OUT, USED[data]))
     }
   }
   await page.close()
 }
 
-// Overlay changes caused by one key press or click: [time offset, function, arguments]
-function overlay(kind, data) {
-  if (kind === 'cap') return [[0, 'caption', [data]]]
-  if (kind === 'key') return [[0, 'keys', [data, true]], [KEY_DOWN, 'keys', [data, false]], [KEY_SHOWN, 'keys', ['', false]]]
-  if (kind === 'click') {
-    return [[0, 'pointer', [...data, false]], [0.4, 'pointer', [...data, true]], [0.4, 'keys', ['Click', true]],
-      [0.4 + KEY_DOWN, 'pointer', [...data, false]], [0.4 + KEY_DOWN, 'keys', ['Click', false]],
-      [KEY_SHOWN, 'pointer', [0, 0, false]], [KEY_SHOWN, 'keys', ['', false]]]
-  }
-  return []
+// Calls to stage.html for one recorded event: [time, function, arguments]
+function calls([kind, at, data]) {
+  if (kind === 'out') return [[at, 'feed', [data]]]
+  if (kind === 'key') return [[at, 'key', [true]], [at + KEY_DOWN, 'key', [false]]]
+  return ['step', 'cap', 'lost', 'card'].includes(kind) ? [[at, kind, [data]]] : []
 }
 
 async function tourFrames(browser) {
-  const page = await open(browser, 'tour', 1)
-  const recorded = events('tour')
+  const page = await open(browser, 'tour', SCALE)
+  const call = (fn, ...args) => page.evaluate(([f, a]) => window[f](...a), [fn, args])
   // Sort is stable, so calls with the same time keep their order.
-  const calls = recorded.flatMap(([kind, at, data]) => kind === 'out'
-    ? [[at, 'feed', [data]]]
-    : overlay(kind, data).map(([offset, fn, args]) => [at + offset, fn, args]))
-    .sort((a, b) => a[0] - b[0])
-  // A later key replaces an earlier one that is still on screen.
-  const presses = recorded.filter(e => e[0] === 'key' || e[0] === 'click').map(e => e[1])
-  const stale = ([at, fn, args]) => fn === 'keys' && args[0] === '' && presses.some(p => p > at - KEY_SHOWN && p <= at)
+  const queue = events('tour').flatMap(calls).sort((a, b) => a[0] - b[0])
 
   fs.rmSync(FRAMES, { recursive: true, force: true })
   fs.mkdirSync(FRAMES, { recursive: true })
   const frames = []
-  const end = recorded.at(-1)[1]
-  for (let now = 0, next = 0; now <= end; now += TICK) {
-    let changed = false
-    for (; next < calls.length && calls[next][0] <= now; next++) {
-      if (stale(calls[next])) continue
-      const [, fn, args] = calls[next]
-      await page.evaluate(([f, a]) => window[f](...a), [fn, args])
-      changed = true
-    }
-    if (!changed) continue
+  const frame = async (file, now) => {
     await page.evaluate(() => new Promise(requestAnimationFrame))
-    const file = `${String(frames.length).padStart(4, '0')}.png`
     await shoot(page, path.join(FRAMES, file))
     frames.push({ file, now })
   }
-  const seconds = frames.map((f, i) => (frames[i + 1]?.now ?? f.now + LAST_FRAME) - f.now)
-  const list = frames.map((f, i) => `file '${f.file}'\nduration ${seconds[i].toFixed(2)}`).join('\n')
-  fs.writeFileSync(path.join(FRAMES, 'list.txt'), `${list}\nfile '${frames.at(-1).file}'\n`)
+  for (let now = 0; queue.length; now += TICK) {
+    let changed = false
+    for (; queue[0]?.[0] <= now; changed = true) {
+      const [, fn, args] = queue.shift()
+      await call(fn, ...args)
+    }
+    if (changed) await frame(`${String(frames.length + 1).padStart(4, '0')}.png`, now)
+  }
+  // The film opens with its own end card, all steps still ahead.
+  await call('card', false)
+  await frame('0000.png', -POSTER)
+  frames.unshift(frames.pop())
   await page.close()
-  return frames.length
+
+  const seconds = frames.map((f, i) => (frames[i + 1]?.now ?? f.now + END_CARD) - f.now)
+  const list = frames.map((f, i) => `file '${f.file}'\nduration ${seconds[i].toFixed(2)}`).join('\n')
+  fs.writeFileSync(path.join(FRAMES, 'list.txt'), `${list}\n`)
+  return { count: frames.length, length: seconds.reduce((a, b) => a + b) }
 }
 
 function encode() {
-  const ffmpeg = (...args) => execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'concat', '-i', 'list.txt', ...args], { cwd: FRAMES, stdio: 'inherit' })
-  const palette = 'split[a][b];[a]palettegen=max_colors=96:stats_mode=full[p];[b][p]paletteuse=dither=none:diff_mode=rectangle'
-  ffmpeg('-fps_mode', 'passthrough', '-vf', palette, '-loop', '0', path.join(OUT, 'demo.gif'))
-  ffmpeg('-fps_mode', 'passthrough', '-c:v', 'libwebp_anim', '-lossless', '1', '-loop', '0', path.join(OUT, 'demo.webp'))
+  const film = path.join(OUT, 'demo.webp')
+  execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'concat', '-i', 'list.txt', '-fps_mode', 'passthrough',
+    '-c:v', 'libwebp_anim', '-lossless', '1', '-loop', '0', film], { cwd: FRAMES, stdio: 'inherit' })
+  // ffmpeg makes up how long the last frame lasts. Its duration (ms) is 20 bytes into the last ANMF chunk.
+  const bytes = fs.readFileSync(film)
+  bytes.writeUIntLE(END_CARD * 1000, bytes.lastIndexOf('ANMF') + 20, 3)
+  fs.writeFileSync(film, bytes)
 }
 
 const browser = await chromium.launch({ channel: 'chrome', args: ['--allow-file-access-from-files'] })
-fs.mkdirSync(OUT, { recursive: true })
+for (const folder of [OUT, STILLS]) fs.mkdirSync(folder, { recursive: true })
 await stills(browser, 'full')
 await stills(browser, 'phone')
-const count = await tourFrames(browser)
+const { count, length } = await tourFrames(browser)
 await browser.close()
 encode()
-for (const file of ['demo.gif', 'demo.webp']) {
-  console.log(file, `${(fs.statSync(path.join(OUT, file)).size / 1e6).toFixed(2)} MB`, `${count} frames`)
-}
+console.log(`demo.webp ${(fs.statSync(path.join(OUT, 'demo.webp')).size / 1e6).toFixed(2)} MB, ${count} frames, ${length.toFixed(1)} s`)
