@@ -1,0 +1,80 @@
+---
+/** What happens when the connection drops, drawn once per orientation. */
+import TimelineTall from './TimelineTall.astro'
+import TimelineWide from './TimelineWide.astro'
+
+const KEEPS = ['ssh drops', 'VPN or WiFi changes', 'the laptop sleeps or restarts', 'you close the terminal window']
+const GONE = [
+  { what: 'the server restarts', then: 'Ten empty consoles start again. What ran in them is lost.' },
+  { what: 'the tmux server is killed or runs out of memory', then: 'Everything runs inside tmux, so it ends with it.' },
+]
+---
+
+<section class="section on-black" id="drop">
+  <div class="wide">
+    <h2>The line drops. The work goes on.</h2>
+    <TimelineWide />
+    <TimelineTall />
+    <div class="fate">
+      <div>
+        <h3>Your programs keep running when</h3>
+        <ul class="lead keeps">
+          {KEEPS.map((item) => <li>{item}</li>)}
+        </ul>
+      </div>
+      <div>
+        <h3>They are gone when</h3>
+        <ul class="gone">
+          {
+            GONE.map(({ what, then }) => (
+              <li>
+                <span class="lead">{what}</span>
+                <br />
+                {then}
+              </li>
+            ))
+          }
+        </ul>
+        <p class="soft">
+          Many AI CLIs can resume a saved conversation themselves, for example <code>claude --resume</code>.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .fate {
+    display: grid;
+    gap: 3rem;
+  }
+  h3 {
+    margin-bottom: 1rem;
+    color: var(--on-screen-soft);
+    font-size: var(--size-body);
+    font-weight: 500;
+    letter-spacing: 0;
+  }
+  .keeps {
+    color: var(--running);
+    font-size: clamp(1.625rem, 1.2rem + 1.5vw, 2.625rem);
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: -0.025em;
+  }
+  .gone li + li {
+    margin-top: 1.25rem;
+  }
+  .gone .lead {
+    font-weight: 600;
+  }
+  .soft {
+    margin-top: 1.5rem;
+    color: var(--on-screen-soft);
+  }
+  @media (min-width: 60.0625rem) {
+    .fate {
+      grid-template-columns: 8fr 5fr;
+    }
+  }
+</style>

@@ -1,0 +1,80 @@
+---
+/** Time runs to the right. Each rung is the ssh connection carrying the screen. */
+const CUT = 520
+const BACK = 850
+const rungs = Array.from({ length: 61 }, (_, i) => 160 + i * 20).filter((x) => x <= CUT || x >= BACK)
+---
+
+<svg viewBox="0 0 1400 400" role="img" aria-labelledby="wide-title">
+  <title id="wide-title">
+    A timeline. The laptop line breaks when the WiFi drops and starts again when you reconnect. The server line runs
+    through without a gap: 12 of 60 files done before the cut, 41 of 60 after you are back.
+  </title>
+  <g class="names">
+    <text x="0" y="92">laptop</text>
+    <text x="0" y="202">ssh</text>
+    <text x="0" y="322">server</text>
+  </g>
+  <g class="laptop">
+    <rect x="160" y="66" width={CUT - 160} height="36"></rect>
+    <rect x={BACK} y="66" width={1400 - BACK} height="36"></rect>
+  </g>
+  <g class="rungs">
+    {rungs.map((x) => <line x1={x + 2} x2={x + 2} y1="112" y2="286" />)}
+  </g>
+  <rect class="server" x="160" y="296" width="1240" height="36"></rect>
+  <g class="events">
+    <text x="160" y="46">ssh server</text>
+    <text class="cut" x={CUT + 16} y="92">WiFi drops</text>
+    <text class="cut" x={CUT + 16} y="202">Broken pipe</text>
+    <text x={BACK} y="46">ssh server</text>
+  </g>
+  <g class="work">
+    <text x="172" y="321">claude moves 60 files</text>
+    <text x="172" y="368">1 of 60</text>
+    <text x={CUT} y="368" text-anchor="end">12 of 60</text>
+    <text x={(CUT + BACK) / 2} y="368" text-anchor="middle">still counting</text>
+    <text x={BACK} y="368">41 of 60</text>
+    <text x="1400" y="368" text-anchor="end">60 of 60</text>
+  </g>
+</svg>
+
+<style>
+  svg {
+    display: none;
+    width: 100%;
+    margin-block: clamp(3rem, 5vw, 5rem);
+    overflow: visible;
+    font: 600 22px var(--text);
+    fill: var(--on-screen);
+  }
+  .names {
+    fill: var(--on-screen-soft);
+    font-weight: 500;
+  }
+  .laptop {
+    fill: var(--on-screen);
+  }
+  .rungs {
+    stroke: var(--here);
+    stroke-width: 4;
+  }
+  .server {
+    fill: var(--running);
+  }
+  .cut {
+    fill: var(--needs-you);
+  }
+  .work {
+    font: 400 20px var(--mono);
+  }
+  .work text:first-child {
+    fill: #0c0c0c;
+    font-weight: 700;
+  }
+  @media (min-width: 43.75rem) {
+    svg {
+      display: block;
+    }
+  }
+</style>

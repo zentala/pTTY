@@ -1,0 +1,175 @@
+---
+/** pTTY's status bar, enlarged until it explains itself. */
+import { REPO } from '../lib/links'
+
+const TABS = [
+  { tab: 'F1 claude', state: 'here', name: 'You are here', text: 'The console on your screen.' },
+  { tab: 'F2 codex', state: 'needs-you', name: 'Needs you', text: 'The program rang the bell and nobody has looked yet.' },
+  { tab: 'F4 vite', state: 'running', name: 'Running', text: 'Something other than a shell is at work.' },
+  { tab: 'F3', state: 'idle', name: 'Idle', text: 'The shell waits for a command.' },
+  { tab: 'F9', state: 'asleep', name: 'Asleep', text: 'Not started. Its key starts it.' },
+]
+---
+
+<section class="on-signal">
+  <div class="wide head">
+    <h2>Amber means it waits for you</h2>
+    <p class="lead">
+      An agent with a question rings the terminal bell. Its tab turns amber, and you see it from every other console.
+    </p>
+  </div>
+  <dl>
+    {
+      TABS.map(({ tab, state, name, text }) => (
+        <div class="state">
+          <dt>
+            <span class="tab" data-state={state} aria-hidden="true">{tab}</span>
+            <span class="name">{name}</span>
+          </dt>
+          <dd>{text}</dd>
+        </div>
+      ))
+    }
+  </dl>
+  <div class="wide foot">
+    <p>
+      pTTY has no plugin per agent. <a href={`${REPO}#ai-agents`}>One setting</a> turns the bell on in Claude Code, Codex or
+      Gemini CLI. Any other command can ring it too:
+      <code>npm test; printf '\a'</code>
+    </p>
+    <p>
+      The mouse works as well: click a tab to open it, right-click it for a menu, scroll back with the wheel. Clicking tabs
+      needs tmux 3.4 or newer.
+    </p>
+  </div>
+</section>
+
+<style>
+  section {
+    padding-block: clamp(4rem, 7vw, 7rem);
+    background: var(--needs-you);
+  }
+  .head {
+    display: grid;
+    gap: 1.5rem;
+  }
+  .head p {
+    font-weight: 500;
+  }
+  dl {
+    --pad: max(var(--edge), calc((100% - var(--wide)) / 2));
+    display: grid;
+    margin-block: clamp(2rem, 4vw, 3.5rem);
+  }
+  .state {
+    display: grid;
+    grid-template-columns: 42% 1fr;
+    column-gap: 1rem;
+    padding-right: var(--edge);
+  }
+  dt {
+    display: contents;
+  }
+  .tab {
+    display: flex;
+    grid-row: 1 / 3;
+    align-items: center;
+    padding: 1.125rem 0.75rem 1.125rem var(--edge);
+    background: var(--bar);
+    color: #949494;
+    font: 700 1.125rem / 1 var(--mono);
+    white-space: nowrap;
+  }
+  .tab[data-state='idle'] {
+    color: #a8a8a8;
+    font-weight: 400;
+  }
+  .tab[data-state='asleep'] {
+    color: #888;
+    font-weight: 400;
+  }
+  .name {
+    align-self: end;
+    padding-top: 0.75rem;
+    font-weight: 700;
+  }
+  dd {
+    padding-bottom: 0.75rem;
+    line-height: 1.35;
+  }
+  .foot {
+    display: grid;
+    gap: 1.5rem 3rem;
+  }
+  .foot code {
+    display: table;
+    margin-top: 0.75rem;
+    padding: 0.625rem 1rem;
+    background: var(--screen);
+    color: var(--on-screen);
+  }
+
+  @media (min-width: 60.0625rem) {
+    .head {
+      grid-template-columns: 8fr 5fr;
+      align-items: end;
+    }
+    dl {
+      grid-template-columns: var(--pad) repeat(5, minmax(0, 1fr)) var(--pad);
+    }
+    /* The bar runs from edge to edge, as it does in a terminal. */
+    dl::before {
+      content: '';
+      grid-area: 1 / 1 / 2 / -1;
+      height: clamp(4.5rem, 7vw, 8rem);
+      background: var(--bar);
+    }
+    .state {
+      grid-row: 1;
+      display: block;
+      padding-right: 1.5rem;
+    }
+    .state:nth-child(1) {
+      grid-column: 2;
+    }
+    .state:nth-child(2) {
+      grid-column: 3;
+    }
+    .state:nth-child(3) {
+      grid-column: 4;
+    }
+    .state:nth-child(4) {
+      grid-column: 5;
+    }
+    .state:nth-child(5) {
+      grid-column: 6;
+    }
+    .state:last-child {
+      padding-right: 0;
+    }
+    .state:last-child .tab {
+      margin-right: 0;
+    }
+    dt {
+      display: block;
+    }
+    .tab {
+      height: clamp(4.5rem, 7vw, 8rem);
+      margin-right: -1.5rem;
+      padding: 0 0 0 1rem;
+      font-size: clamp(1.25rem, 1.9vw, 2.125rem);
+    }
+    .name {
+      display: block;
+      padding: 1.25rem 0 0.25rem 1rem;
+      font-size: var(--size-lead);
+      letter-spacing: -0.015em;
+    }
+    dd {
+      padding-left: 1rem;
+    }
+    .foot {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+</style>

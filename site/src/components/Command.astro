@@ -1,0 +1,51 @@
+---
+/** A command with a copy button. `text` is what lands on the clipboard. */
+interface Props {
+  text: string
+  label: string
+}
+const { text, label } = Astro.props
+/** A long address may break after a slash, not in the middle of a name. */
+const parts = text.split(/(?<=[^/:]\/)(?=\w)/)
+---
+
+<div class="command on-black">
+  <pre class:list={{ lines: text.includes('\n') }} tabindex="0" aria-label={label}><code>{parts.map((part) => <>{part}<wbr /></>)}</code></pre>
+  <button class="needs-js" type="button" data-copy={text}>Copy</button>
+</div>
+
+<style>
+  .command {
+    display: flex;
+    align-items: stretch;
+    min-width: 0;
+  }
+  pre {
+    flex: 1;
+    min-width: 0;
+    padding: 0.875rem 1rem;
+    font-size: 0.875rem;
+    line-height: 1.55;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .lines {
+    white-space: pre;
+    overflow-x: auto;
+  }
+  code {
+    font-size: inherit;
+  }
+  button {
+    flex: none;
+    min-width: 5.5rem;
+    border: 0;
+    background: #333;
+    color: #fff;
+    font-weight: 600;
+  }
+  button:hover {
+    background: var(--here);
+    color: var(--on-signal);
+  }
+</style>

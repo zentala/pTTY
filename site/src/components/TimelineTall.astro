@@ -1,0 +1,63 @@
+---
+/** The same story for a phone: time runs down. */
+const CUT = 220
+const BACK = 370
+const rungs = Array.from({ length: 28 }, (_, i) => 52 + i * 20).filter((y) => y <= CUT || y >= BACK)
+---
+
+<svg viewBox="0 0 358 640" role="img" aria-labelledby="tall-title">
+  <title id="tall-title">
+    A timeline. The laptop line breaks when the WiFi drops and starts again when you reconnect. The server line runs
+    through without a gap: 12 of 60 files done before the cut, 41 of 60 after you are back.
+  </title>
+  <text class="soft" x="0" y="20">laptop</text>
+  <text class="soft" x="130" y="20" text-anchor="middle">ssh</text>
+  <text class="soft" x="200" y="20">server</text>
+  <rect class="laptop" x="0" y="44" width="28" height={CUT - 44}></rect>
+  <rect class="laptop" x="0" y={BACK} width="28" height={620 - BACK}></rect>
+  <g class="rungs">{rungs.map((y) => <line x1="38" x2="190" y1={y + 2} y2={y + 2} />)}</g>
+  <rect class="server" x="200" y="44" width="28" height="576"></rect>
+  <text class="cut" x="0" y="288">WiFi drops</text>
+  <text class="cut" x="0" y="316">Broken pipe</text>
+  <g class="work">
+    <text x="242" y="60">1 of 60</text>
+    <text x="242" y={CUT}>12 of 60</text>
+    <text x="242" y="300">still</text>
+    <text x="242" y="322">counting</text>
+    <text x="242" y={BACK + 16}>41 of 60</text>
+    <text x="242" y="620">60 of 60</text>
+  </g>
+</svg>
+
+<style>
+  svg {
+    display: block;
+    width: 100%;
+    max-width: 26rem;
+    margin-block: 2.5rem 3rem;
+    font: 600 18px var(--text);
+    fill: var(--on-screen);
+  }
+  .soft {
+    fill: var(--on-screen-soft);
+    font-weight: 500;
+  }
+  .rungs {
+    stroke: var(--here);
+    stroke-width: 4;
+  }
+  .server {
+    fill: var(--running);
+  }
+  .cut {
+    fill: var(--needs-you);
+  }
+  .work {
+    font: 400 17px var(--mono);
+  }
+  @media (min-width: 43.75rem) {
+    svg {
+      display: none;
+    }
+  }
+</style>

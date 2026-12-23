@@ -1,0 +1,189 @@
+---
+import narrow from '../data/screens-48.json'
+import wide from '../data/screens-80.json'
+import { INSTALL, REPO, doc } from '../lib/links'
+import type { Recording } from '../lib/screens'
+import Command from './Command.astro'
+import Keys from './Keys.astro'
+import Screen from './Screen.astro'
+
+const recordings = [wide, narrow] as unknown as Recording[]
+const LABEL = 'Terminal, console 1: an AI agent is moving 60 files. The status bar shows ten tabs.'
+---
+
+<section class="hero" data-player>
+  <h1>The Linux console keys, over&nbsp;ssh</h1>
+
+  <p class="pitch lead">
+    Ten consoles on your server, one key each. Close the laptop or lose the WiFi: the programs keep running, and you come
+    back to the same screen.
+  </p>
+
+  <div class="monitor live">
+    {recordings.map((recording) => <Screen recording={recording} screen="1" label={LABEL} bar />)}
+    <p class="hidden" role="status" data-say></p>
+  </div>
+
+  <Keys />
+
+  <div class="story">
+    <!-- NOTE(intent): this sentence also has to work without JavaScript, where the screen stands still. -->
+    <p class="caption lead" data-caption>An agent works in console 1. Console 2 is amber: it waits for an answer.</p>
+  </div>
+  <div class="controls small">
+    <p class="no-js">The keys above need JavaScript.</p>
+    <button class="needs-js" type="button" data-pause>Pause</button>
+    <button class="needs-js" type="button" data-cut>Cut the connection</button>
+    <label class="needs-js">
+      <input type="checkbox" checked data-digits />
+      Digits 1 to 0 switch consoles
+    </label>
+    <p class="note">Recorded from the real program. The agents are scripts that print fixed text.</p>
+  </div>
+
+  <div class="get">
+    <Command text={INSTALL} label="Install command, run it on the server" />
+    <p class="links">
+      <a class="button" href={REPO}>Star pTTY on GitHub</a>
+      <a href={doc('install.sh')}>Read the script first</a>
+    </p>
+  </div>
+</section>
+
+<style>
+  .hero {
+    --gutter: max(var(--edge), calc((100% - var(--wide)) / 2));
+    display: grid;
+    grid-template-columns: var(--gutter) minmax(0, 1fr) var(--gutter);
+  }
+  :where(.hero > *) {
+    grid-column: 2;
+    min-width: 0;
+  }
+  h1 {
+    padding: 0.75rem 0 1.25rem;
+    font-size: var(--size-title);
+    font-stretch: 100%;
+  }
+  .monitor {
+    margin-top: 1.5rem;
+  }
+  .monitor > :global([data-cols='80']) {
+    display: none;
+  }
+  .hero > :global(.deck) {
+    --gutter: max(var(--edge), calc((100% - var(--wide)) / 2));
+    grid-column: 1 / -1;
+  }
+  .story {
+    padding-top: 1.25rem;
+  }
+  .caption {
+    min-height: 2.7em;
+    font-weight: 600;
+  }
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
+    margin-top: 0.75rem;
+  }
+  .controls button {
+    min-height: 2.75rem;
+    padding: 0 1rem;
+    border: 0;
+    background: var(--mod);
+    font-weight: 600;
+  }
+  .controls button:hover {
+    background: var(--here);
+    color: var(--on-signal);
+  }
+  label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+  }
+  input {
+    width: 1.125rem;
+    height: 1.125rem;
+    accent-color: var(--ink);
+  }
+  @media (pointer: coarse) {
+    label {
+      display: none;
+    }
+  }
+  .note {
+    color: var(--ink-soft);
+  }
+  .get {
+    padding-top: 1.75rem;
+  }
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1.5rem;
+    margin-top: 1rem;
+  }
+
+  @media (min-width: 43.75rem) {
+    .monitor > :global([data-cols='80']) {
+      display: block;
+    }
+    .monitor > :global([data-cols='48']) {
+      display: none;
+    }
+  }
+  @media (min-width: 60.0625rem) {
+    .hero {
+      grid-template-columns: var(--gutter) minmax(0, 5fr) clamp(1.5rem, 3vw, 4rem) minmax(0, 8fr) var(--gutter);
+      grid-template-rows: auto auto auto 1fr;
+    }
+    h1 {
+      grid-column: 2 / 5;
+      padding: 0.375rem 0 1.25rem;
+      font-size: min(5.3vw, 6rem);
+      font-stretch: 112%;
+    }
+    .monitor {
+      grid-area: 2 / 4 / 5 / 5;
+      margin: 0 0 1.25rem;
+    }
+    .pitch {
+      grid-row: 2;
+      margin-top: -0.3em;
+      font-size: clamp(1.25rem, 2.05vw, 2.375rem);
+      line-height: 1.32;
+    }
+    .get {
+      grid-row: 3;
+      padding-top: 1.25rem;
+    }
+    .story {
+      grid-row: 4;
+      align-self: end;
+      padding: 1rem 0 1.25rem;
+    }
+    .caption {
+      min-height: 4.05em;
+      align-content: end;
+    }
+    .hero > :global(.deck) {
+      grid-row: 5;
+    }
+    .controls {
+      grid-row: 6;
+      grid-column: 1 / -1;
+      margin: 0;
+      padding: 0 var(--gutter) 0.875rem;
+      background: var(--case);
+    }
+    .note {
+      margin-left: auto;
+    }
+  }
+</style>

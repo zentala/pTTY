@@ -1,0 +1,97 @@
+---
+/** The author's own sentence from the README, and the page's last status bar. */
+import { doc, REPO } from '../lib/links'
+---
+
+<footer>
+  <div class="on-signal field">
+    <div class="wide close">
+      <blockquote>
+        I built pTTY because I kept losing ssh sessions to unstable WiFi, a sleeping laptop and moving between places. If it
+        saves one of yours, a star helps other people find it.
+      </blockquote>
+      <div>
+        <p class="who">Paweł Żentała</p>
+        <a class="button" href={REPO}>Star pTTY on GitHub</a>
+      </div>
+    </div>
+  </div>
+  <nav class="on-black" aria-label="Project">
+    <div class="wide">
+      <span class="name">pTTY</span>
+      <a href={REPO}>Source</a>
+      <a href={`${REPO}/issues`}>Issues</a>
+      <a href={doc('CHANGELOG.md')}>Changelog</a>
+      <a href={doc('LICENSE')}>MIT license</a>
+      <span class="quiet">No cookies, no tracking on this page</span>
+    </div>
+  </nav>
+</footer>
+
+<style>
+  .field {
+    padding-block: clamp(4rem, 7vw, 7rem);
+    background: var(--here);
+  }
+  .close {
+    display: grid;
+    gap: 2.5rem;
+  }
+  blockquote {
+    margin: 0;
+    max-width: 34ch;
+    font-size: clamp(1.5rem, 1rem + 1.7vw, 2.25rem);
+    font-weight: 600;
+    line-height: 1.22;
+    letter-spacing: -0.025em;
+    text-wrap: pretty;
+  }
+  .who {
+    margin-bottom: 1rem;
+    font-weight: 600;
+  }
+  .button {
+    background: var(--on-signal);
+    color: #fff;
+  }
+  .button:hover {
+    background: #fff;
+    color: var(--on-signal);
+  }
+  nav {
+    background: var(--bar);
+  }
+  nav .wide {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 1.75rem;
+    min-height: 3.5rem;
+  }
+  nav a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    text-decoration: none;
+  }
+  nav a:hover {
+    text-decoration: underline;
+    text-decoration-color: var(--here);
+  }
+  .name {
+    color: var(--here);
+    font-weight: 700;
+  }
+  .quiet {
+    color: var(--on-screen-soft);
+  }
+  @media (min-width: 60.0625rem) {
+    .close {
+      grid-template-columns: 8fr 5fr;
+      align-items: end;
+    }
+    .quiet {
+      margin-left: auto;
+    }
+  }
+</style>

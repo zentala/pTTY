@@ -1,0 +1,71 @@
+/* A recorded terminal. The font size follows the box, so a row always fits. */
+.terminal {
+  container-type: inline-size;
+  background: var(--screen);
+  color: var(--on-screen);
+}
+.terminal pre {
+  --cell: calc(100cqi / (var(--cols) + 2) / 0.6);
+  padding: calc(var(--cell) * 0.5) calc(var(--cell) * 0.6) 0;
+  font: 400 var(--cell) / 1.27 var(--mono);
+  overflow: hidden;
+}
+.row {
+  display: block;
+  height: 1.27em;
+  white-space: pre;
+}
+.row i {
+  font-style: normal;
+}
+
+/* xterm's 256 colours, only the ones that occur in the recordings. */
+.f0 { color: #000; }
+.f3 { color: #cdcd00; }
+.f15 { color: #fff; }
+.f16 { color: #000; }
+.f39 { color: #00afff; }
+.f78 { color: #5fd787; }
+.f114 { color: #87d787; }
+.f173 { color: #d7875f; }
+.f214 { color: #ffaf00; }
+.f239 { color: #4e4e4e; }
+.f242 { color: #7f7f7f; } /* really #6c6c6c, too dark to read at this size */
+.f245 { color: #8a8a8a; }
+.f246 { color: #949494; }
+.f250 { color: #bcbcbc; }
+.f255 { color: #eee; }
+.b39 { background: #00afff; }
+.b214 { background: #ffaf00; }
+.b234 { background: #1c1c1c; }
+.b237 { background: #3a3a3a; }
+.b238 { background: #444; }
+.b240 { background: #585858; }
+.bold { font-weight: 700; }
+.reverse { background: var(--on-screen); color: var(--screen); }
+
+/* The status bar. Text and order are pTTY's; the tabs are live. */
+.bar {
+  display: flex;
+  justify-content: space-between;
+  height: 1.27em;
+  background: var(--bar);
+  color: #949494;
+}
+.bar > span {
+  display: flex;
+}
+.bar b,
+.bar .tab {
+  white-space: pre;
+}
+.bar b {
+  color: var(--here);
+}
+.tab[data-state='here'] { background: var(--here); color: #000; font-weight: 700; }
+.tab[data-state='needs-you'] { background: var(--needs-you); color: #000; font-weight: 700; }
+.tab[data-state='running'] { color: var(--running); font-weight: 700; }
+.tab[data-state='asleep'] { color: #4e4e4e; }
+.tab[data-state='tool'] { color: #eee; }
+.js .live .tab { cursor: pointer; }
+.offline .bar { visibility: hidden; }

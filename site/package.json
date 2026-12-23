@@ -1,0 +1,24 @@
+{
+  "name": "ptty-site",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "test": "playwright test",
+    "lighthouse": "node tests/lighthouse.mjs",
+    "social": "node capture/social.mjs"
+  },
+  "dependencies": {
+    "astro": "^7.5.3"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.1",
+    "lighthouse": "^13.9.1"
+  },
+  "engines": {
+    "node": ">=22.23.4"
+  }
+}

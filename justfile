@@ -52,6 +52,19 @@ lint:
 deploy:
     ./install.sh
 
+# serve the website and reload it on a change; needs `npm ci` in site/
+site-dev:
+    cd site && npm run dev
+
+# build the website into site/dist
+site-build:
+    cd site && npm run build
+
+# build and test the website, then run Lighthouse; needs Chrome
+site-check: site-build
+    cd site && npm test
+    cd site && npm run lighthouse
+
 # record the README animation and screenshots (Linux), see tools/demo/README.md
 demo:
     tools/demo/record.sh
