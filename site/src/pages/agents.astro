@@ -26,12 +26,12 @@ const EXAMPLES = [
 <Page title={title} description={description}>
   <Intro title="Your agent can also use persistent consoles">It reads a console, types into it and waits for it, over plain SSH.</Intro>
   <section class="wide lines">
-    <AgentLine id="agent-install" icon="install" title="Let your agent install it" text={AGENT_INSTALL} label="Line that makes your agent install pTTY" primary>
-      {/* TODO(T15): the guide gets the bell as step 5 on the T15 branch. Check this sentence against docs/install-for-agents.md when it is on dev. */}
+    <AgentLine id="agent-install" icon="install" title="Let your agent install it" text={AGENT_INSTALL} label="Line that makes your agent install pTTY">
+      {/* SOURCE: docs/install-for-agents.md, steps 2 and 5, and "Tell the person". */}
       It installs pTTY and sets up the bell, so its tab turns amber when it has a question. Then it tells you how to connect.
     </AgentLine>
     <AgentLine id="skill" icon="skill" title="Already installed? Teach your agent to use it" text={AGENT_SKILL} label="Line that gives your agent the skill">
-      {/* TODO(T15): SKILL.md gets the bell setup on the T15 branch. Check "sets up the bell" against skills/ptty/SKILL.md when it is on dev. */}
+      {/* SOURCE: skills/ptty/SKILL.md, "Make your own console turn amber". The agent asks the person before it changes a settings file. */}
       <a href={doc('skills/ptty/SKILL.md')}>SKILL.md for your agent</a> is one page. With it the agent reads, types and waits in your consoles, and
       sets up the bell too.
     </AgentLine>

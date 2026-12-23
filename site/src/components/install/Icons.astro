@@ -6,7 +6,7 @@ import { WIDE_COLS } from '../../lib/screens'
 import Command from '../Command.astro'
 import Tab from '../Tab.astro'
 
-/* TODO(T15): from which width a tab carries an icon changes with T15. `tabIcons` is read from the wide recording, so the picture follows the next recording. */
+/* NOTE(intent): `tabIcons` is read from the wide recording, so the picture cannot show an icon the program did not. */
 const ON: BarLook = { cols: WIDE_COLS, icons: true, tabIcons: lookOf(SCREENS.wide).tabIcons }
 const OFF: BarLook = { cols: WIDE_COLS, icons: false, tabIcons: false }
 const BARS = [
@@ -35,7 +35,7 @@ const PIECE_COLS = 52
               <span><Tab n={MENU} state="tool" look={look} /><Tab n={HELP} state="tool" look={look} /></span>
             </div>
           </div>
-          <figcaption><strong>{name}</strong> {note}</figcaption>
+          <figcaption><strong>{name}</strong><span>{note}</span></figcaption>
         </figure>
       ))
     }
@@ -67,6 +67,10 @@ const PIECE_COLS = 52
     display: grid;
     gap: 0.5rem;
     min-width: 0;
+  }
+  figcaption {
+    display: grid;
+    gap: 0.125rem;
   }
   .terminal {
     padding-block: 0.625rem;

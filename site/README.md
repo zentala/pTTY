@@ -42,12 +42,13 @@ python3 site/capture/capture.py stage      # one part: remote, stage or use
 
 | File | Page | What it holds |
 |---|---|---|
-| `stage-110.json`, `stage-48.json` | `/` | 18 rows: a new server with four consoles awake, every console, the manager and the help, the upgrade in console 1, the agent's question in console 2, console 5 just woken, the laptop before and after a lost connection |
-| `screens-110.json`, `screens-48.json` | `/use/` | 24 rows: every console, the manager, the help, a lost connection, the note after `exit` |
+| `stage-120.json`, `stage-48.json` | `/` | 18 rows: a new server with four consoles awake, every console, the manager and the help, the upgrade in console 1, the agent's question in console 2, console 5 just woken, the laptop before and after a lost connection |
+| `screens-120.json`, `screens-48.json` | `/use/` | 24 rows: every console, the manager, the help, a lost connection, the note after `exit` |
 | `remote.json` | `/agents/` | what four `ptty` commands print |
 
-The wide recordings have 110 columns: the narrowest width at which the bar shows
-`user@host`, and wide enough to read at 1280 px. Only `src/lib/recordings.ts` names
+The wide recordings have 120 columns: with icons on, the narrowest width at which
+the bar shows `user@host`, and every tab has its icon from 93. A page shows them
+from 60rem, where the text is 12 px or more. Only `src/lib/recordings.ts` names
 the files.
 
 The upgrade, the agent and the dev server are scripts that print fixed text:

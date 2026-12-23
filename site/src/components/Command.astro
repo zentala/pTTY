@@ -1,7 +1,12 @@
 ---
 /**
- * A command with its copy button, in one box. `text` is what lands on the clipboard.
+ * A command with its copy button, in one black box. `text` is what lands on the clipboard.
  * With `say`, the box first tells what the line is for.
+ *
+ * The box has two shapes and nothing between them. In a row, the line stands on
+ * one line and the button is the right end of the box. Stacked, the line may wrap
+ * and the button sits inside the box, in its lower right corner. The box stacks
+ * itself when it is narrower than its line needs.
  */
 import Button from './Button.astro'
 
@@ -9,32 +14,46 @@ interface Props {
   text: string
   label: string
   say?: string
-  /** The main action of the page: the copy button is filled. */
-  primary?: boolean
 }
-const { text, label, say, primary = false } = Astro.props
-/** Longer than this, and a phone needs the whole width: the button goes below. */
-const SHORT = 24
+const { text, label, say } = Astro.props
+/** One character of the line, and the padding with the button, in rem. */
+const CHAR = 0.525
+const BESIDE = 9
+const STEP = 4
+const WIDEST = 60
+const longest = Math.max(...text.split('\n').map((line) => line.length))
+/** The width at which the line and the button fit in a row. */
+const need = Math.min(WIDEST, Math.ceil((longest * CHAR + BESIDE) / STEP) * STEP)
 /** What never breaks: a word, a pipe with its command, a part of an address up to a slash. */
 const parts = (line: string) => line.split(/(?<!\|\s)(?<=\s)(?=\S)|(?<=[^/:]\/)(?=\w)/)
 ---
 
-<div class:list={['command', { long: text.length > SHORT }]}>
-  {say && <p class="say">{say}</p>}
-  <div class="line-box">
-    <pre style={`--hang: ${text.includes('\n') ? 6 : 2}ch`} tabindex="0" aria-label={label}><code>{text.split('\n').map((line) => <span class="line">{parts(line).map((part) => <span class="part">{part}</span>)}</span>)}</code></pre>
-    <Button class="needs-js" icon="copy" primary={primary} data-copy={text}><span data-label>Copy</span></Button>
+<div class:list={['command', `need-${need}`, { stacked: say }]} style={`--need: ${need}rem`}>
+  <div class="box">
+    {say && <p class="say">{say}</p>}
+    <div class="line-box">
+      <pre style={`--hang: ${text.includes('\n') ? 6 : 2}ch`} tabindex="0" aria-label={label}><code>{text.split('\n').map((line) => <span class="line">{parts(line).map((part) => <span class="part">{part}</span>)}</span>)}</code></pre>
+      <Button class="needs-js" icon="copy" primary data-copy={text}><span data-label>Copy</span></Button>
+    </div>
   </div>
 </div>
 
 <style>
-  /* The box is the terminal's black in both themes, so its button is the dark one. */
   .command {
+    container-type: inline-size;
     min-width: 0;
-    border-radius: var(--radius);
+  }
+  /* The box is the terminal's black in both themes, so its button is the light one in both. */
+  .box {
+    --inset: calc(var(--stacked, 0) * 0.25rem);
+    /* Outer corner = the corner of the button + the gap around it. */
+    border-radius: calc(var(--radius) + var(--inset));
     background: var(--screen);
     color: var(--on-screen);
     color-scheme: dark;
+  }
+  .stacked .box {
+    --stacked: 1;
   }
   .command :focus-visible {
     outline-color: var(--on-screen);
@@ -47,14 +66,16 @@ const parts = (line: string) => line.split(/(?<!\|\s)(?<=\s)(?=\S)|(?<=[^/:]\/)(
   }
   .line-box {
     display: flex;
-    align-items: flex-start;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
     min-width: 0;
   }
+  /* Stacked, the line takes the whole row and the button goes below. */
   pre {
-    flex: 1;
-    align-self: center;
+    flex: 1 1 calc(var(--stacked, 0) * 100%);
     min-width: 0;
-    padding: 0.5rem 1rem;
+    padding: calc(0.5rem + var(--inset)) 1rem;
     font-size: 0.875rem;
     line-height: 1.55;
     white-space: pre-wrap;
@@ -76,15 +97,24 @@ const parts = (line: string) => line.split(/(?<!\|\s)(?<=\s)(?=\S)|(?<=[^/:]\/)(
   }
   .line-box :global(.button) {
     min-width: 6.75rem;
+    margin: 0 var(--inset) var(--inset);
   }
-  @media (max-width: 43.75rem) {
-    .long .line-box {
-      flex-direction: column;
-      align-items: stretch;
-    }
-    .long pre {
-      align-self: stretch;
-      padding-block: 0.75rem;
+  @container (width < 16rem) { .need-16 .box { --stacked: 1; } }
+  @container (width < 20rem) { .need-20 .box { --stacked: 1; } }
+  @container (width < 24rem) { .need-24 .box { --stacked: 1; } }
+  @container (width < 28rem) { .need-28 .box { --stacked: 1; } }
+  @container (width < 32rem) { .need-32 .box { --stacked: 1; } }
+  @container (width < 36rem) { .need-36 .box { --stacked: 1; } }
+  @container (width < 40rem) { .need-40 .box { --stacked: 1; } }
+  @container (width < 44rem) { .need-44 .box { --stacked: 1; } }
+  @container (width < 48rem) { .need-48 .box { --stacked: 1; } }
+  @container (width < 52rem) { .need-52 .box { --stacked: 1; } }
+  @container (width < 56rem) { .need-56 .box { --stacked: 1; } }
+  @container (width < 60rem) { .need-60 .box { --stacked: 1; } }
+  /* On a phone the stacked button is as wide as the box. */
+  @container (width < 30rem) {
+    .line-box :global(.button) {
+      flex-grow: var(--stacked, 0);
     }
   }
 </style>

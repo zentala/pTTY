@@ -1,6 +1,6 @@
 ---
 /** Kit: the terminal. A window with the recorded screen, the status bar at every width, and each tab. */
-import { lookOf, type BarLook, type TabState } from '../../lib/bar'
+import { hostFrom, lookOf, TAB_ICONS_FROM, type BarLook, type TabState } from '../../lib/bar'
 import { OPENING_SECOND, STAGE_CONSOLES } from '../../lib/demo'
 import { CONNECT } from '../../lib/links'
 import { STAGE } from '../../lib/recordings'
@@ -15,13 +15,12 @@ const phone = STAGE.narrow
 const tabs = STAGE_CONSOLES.map((c) => c.state)
 const rows = (screen: string) => frameAt(recording.screens[screen]!, OPENING_SECOND).slice(0, recording.rows - 1).map((row) => recording.lines[row])
 const look = lookOf(recording)
-/** NOTE(intent): icons in every tab are what the program writes from 205 columns today; the kit shows the tabs, not a recording. */
 const BARS: { name: string; look: BarLook; host?: string }[] = [
   { name: 'Under 70 columns: numbers only', look: lookOf(phone) },
   { name: 'From 70 columns: the logo and F before a number', look: { cols: 80, icons: true, tabIcons: false } },
-  { name: 'From 110 columns: user@host', look, host: look.host },
-  { name: 'Icons off: plain characters', look: { cols: 110, icons: false, tabIcons: false }, host: look.host },
-  { name: 'Wide, icons on: an icon in every tab', look: { cols: 110, icons: true, tabIcons: true }, host: look.host },
+  { name: `From ${TAB_ICONS_FROM} columns, icons on: an icon in every tab`, look: { cols: TAB_ICONS_FROM, icons: true, tabIcons: true } },
+  { name: `From ${hostFrom(false)} columns, icons off: user@host and plain characters`, look: { cols: hostFrom(false), icons: false, tabIcons: false }, host: look.host },
+  { name: `From ${hostFrom(true)} columns, icons on: user@host`, look, host: look.host },
 ]
 const STATES: TabState[] = ['here', 'needs-you', 'running', 'idle', 'asleep', 'waking', 'under', 'tool']
 ---

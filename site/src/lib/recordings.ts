@@ -3,9 +3,9 @@
  * files, and only for code that runs at build time: a page loads its recording
  * from /<name>-<cols>.json.
  */
-import screensWide from '../data/screens-110.json'
+import screensWide from '../data/screens-120.json'
 import screensNarrow from '../data/screens-48.json'
-import stageWide from '../data/stage-110.json'
+import stageWide from '../data/stage-120.json'
 import stageNarrow from '../data/stage-48.json'
 import type { Recording } from './screens'
 

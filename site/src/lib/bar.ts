@@ -7,8 +7,10 @@ import type { Recording, State } from './screens'
 
 /** From this width the bar has the logo and "F" before a number. */
 export const WIDE_FROM = 70
-/** From this width it shows user@host. */
-export const HOST_FROM = 110
+/** From this width, with icons on, every console tab carries an icon. */
+export const TAB_ICONS_FROM = 93
+/** From this width it shows user@host: the icons in the tabs take ten columns. */
+export const hostFrom = (icons: boolean) => (icons ? 120 : 110)
 export const MENU = 11
 export const HELP = 12
 

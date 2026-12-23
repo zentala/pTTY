@@ -3,7 +3,7 @@
  * pTTY's status bar: logo, ten tabs, user@host, Menu and Help, as the program
  * writes them at this width. Every page that shows the bar uses this one.
  */
-import { HELP, HOST_FROM, logoText, MENU, type BarLook } from '../lib/bar'
+import { HELP, hostFrom, logoText, MENU, type BarLook } from '../lib/bar'
 import type { State } from '../lib/screens'
 import Tab from './Tab.astro'
 
@@ -22,5 +22,5 @@ const LABEL = 'pTTY status bar: ten consoles, the menu and the help'
 
 <div class="bar" role={live ? 'group' : undefined} aria-label={live ? LABEL : undefined} aria-hidden={live ? undefined : 'true'}>
   <span>{logoText(look) && <b aria-hidden="true">{logoText(look)}</b>}{tabs.map((state, i) => <Tab n={i + 1} state={state} look={look} live={live} />)}</span>
-  <span>{host && look.cols >= HOST_FROM && <span class="host" aria-hidden="true">{`${host}  `}</span>}<Tab n={MENU} state="tool" look={look} live={live} /><Tab n={HELP} state="tool" look={look} live={live} /></span>
+  <span>{host && look.cols >= hostFrom(look.icons) && <span class="host" aria-hidden="true">{`${host}  `}</span>}<Tab n={MENU} state="tool" look={look} live={live} /><Tab n={HELP} state="tool" look={look} live={live} /></span>
 </div>

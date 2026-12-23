@@ -58,10 +58,6 @@ const rows = (recording: Recording) =>
   .monitor > :global(.window:first-of-type) {
     display: none;
   }
-  /* The narrow recording on a tablet: no wider than a phone held sideways, or its text shouts. */
-  .monitor > :global(.window:last-of-type) {
-    max-width: 34rem;
-  }
   .caption {
     grid-area: caption;
     max-width: none;
@@ -82,7 +78,7 @@ const rows = (recording: Recording) =>
     grid-area: note;
     max-width: none;
   }
-  @media (min-width: 55rem) {
+  @media (min-width: 60rem) {
     .caption {
       min-height: 2lh;
     }
@@ -93,12 +89,11 @@ const rows = (recording: Recording) =>
       display: none;
     }
   }
-  /* A desktop: the window with its side panel, and the keys under both, all in one window of the browser. */
-  @media (min-width: 80rem) {
+  /* The window with its side panel, and the keys under both: on a tablet with the narrow recording, on a desktop with the wide one. */
+  @media (min-width: 44rem) and (max-width: 59.99rem), (min-width: 80rem) {
     .player {
-      /* As wide as the height of the browser allows: header, title, window bar, keys and gaps take 19.5rem. */
-      --window: calc((100dvh - 19.5rem) * 2.2);
-      grid-template-columns: minmax(0, var(--window)) minmax(17rem, 1fr);
+      /* The narrow recording no wider than 30rem, or its text shouts. */
+      grid-template-columns: minmax(0, 30rem) minmax(12.5rem, 1fr);
       grid-template-rows: auto 1fr auto auto;
       grid-template-areas: 'monitor caption' 'monitor controls' 'keys keys' 'note note';
       column-gap: 1.5rem;
@@ -108,6 +103,14 @@ const rows = (recording: Recording) =>
     }
     .player > :global(.controls) {
       align-self: end;
+    }
+  }
+  /* A desktop: all of it in one window of the browser. */
+  @media (min-width: 80rem) {
+    .player {
+      /* As wide as the height of the browser allows: header, title, window bar, keys and gaps take 19.5rem. */
+      --window: calc((100dvh - 19.5rem) * 2.4);
+      grid-template-columns: minmax(0, var(--window)) minmax(17rem, 1fr);
     }
   }
 </style>

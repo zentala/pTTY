@@ -31,6 +31,32 @@ for (const [width, height] of WINDOWS) {
   })
 }
 
+test('on a tablet the terminal has its panel beside it, and no empty strip', async ({ page, viewport }) => {
+  test.skip(viewport!.width > 1000, 'the same for both colour themes; one width is enough')
+  await page.setViewportSize({ width: 768, height: 1024 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/use/', { waitUntil: 'networkidle' })
+  const box = await page.evaluate(() => {
+    const rect = (selector: string) => [...document.querySelectorAll<HTMLElement>(selector)].find((element) => element.checkVisibility())!.getBoundingClientRect().toJSON()
+    return { keys: rect('.player .deck'), window: rect('.monitor .window'), caption: rect('.player .caption'), controls: rect('.player .controls') }
+  })
+  expect(box.caption.left).toBeGreaterThan(box.window.right)
+  expect(Math.round(box.controls.right)).toBe(Math.round(box.keys.right))
+  expect(box.controls.bottom).toBeLessThanOrEqual(box.window.bottom + 1)
+})
+
+test('in the colour legend a name starts at the left edge of its tab', async ({ page, viewport }) => {
+  test.skip(viewport!.width < 1000, 'on a phone the tab and its name stand side by side')
+  await page.goto('/use/')
+  const shifts = await page.locator('#colours .state').evaluateAll((all) =>
+    all.map((state) => {
+      const left = (selector: string) => state.querySelector(selector)!.getBoundingClientRect().left
+      return [Math.round(left('.name') - left('.tab')), Math.round(left('dd') - left('.tab'))]
+    }),
+  )
+  expect(shifts.flat().filter((shift) => shift !== 0)).toEqual([])
+})
+
 test('the mouse and the phone are two blocks, each with its heading and its picture', async ({ page }) => {
   await page.goto('/use/')
   await expect(page.locator('#mouse h2')).toHaveText('The mouse works too')
@@ -45,6 +71,7 @@ test('Ctrl+B is the quiet second way, right under Ctrl+F1 to F10, and no key is 
   await expect(rows.nth(0).locator('.key')).toHaveText(['Ctrl', 'F1', 'Ctrl', 'F10'])
   await expect(rows.nth(1).locator('.key')).toHaveText(['Ctrl', 'B', '1', '0'])
   await expect(rows.nth(1)).toContainText('The other way')
+  await expect(rows.nth(4).locator('dt')).toHaveText(/←\s*or\s*→/)
   const sizes = await rows.evaluateAll((all) => all.slice(0, 2).map((row) => parseFloat(getComputedStyle(row.querySelector('dd')!).fontSize)))
   expect(sizes[1]).toBeLessThan(sizes[0]!)
   await expect(page.locator('main')).not.toContainText(/\bAlt\b/)

@@ -38,8 +38,8 @@ export const CONSOLES: Console[] = [
 ]
 
 /** From this window width a page shows the wide recording. */
-export const WIDE_QUERY = '(min-width: 55rem)'
-export const WIDE_COLS = 110
+export const WIDE_QUERY = '(min-width: 60rem)'
+export const WIDE_COLS = 120
 export const NARROW_COLS = 48
 
 /** The page opens on a job that already runs, so the first screen is not empty. */

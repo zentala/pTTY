@@ -65,6 +65,35 @@ for (const width of WIDTHS) {
       })
     }
 
+    for (const path of ['/', '/install/', '/agents/']) {
+      test(`${path}: every copy button has one look and sits inside its black box`, async ({ page }) => {
+        await calm(page, path)
+        const boxes = await page.locator('.command .box').evaluateAll((all) =>
+          all.map((box) => {
+            const button = box.querySelector('.button')!
+            const [outer, inner] = [box.getBoundingClientRect(), button.getBoundingClientRect()]
+            const px = (element: Element) => parseFloat(getComputedStyle(element).borderTopRightRadius)
+            return {
+              colour: getComputedStyle(button).backgroundColor,
+              right: Math.round(outer.right - inner.right),
+              bottom: Math.round(outer.bottom - inner.bottom),
+              top: Math.round(inner.top - outer.top),
+              corner: Math.round(px(box) - px(button)),
+            }
+          }),
+        )
+        expect(boxes.length).toBeGreaterThan(0)
+        expect(new Set(boxes.map((box) => box.colour)).size).toBe(1)
+        for (const box of boxes) {
+          // In a row the button is the end of the box. Stacked, it stands inside, the same distance from both edges.
+          expect(box.right, 'the button never passes the edge').toBe(box.bottom)
+          expect(box.corner, 'outer corner = corner of the button + the gap').toBe(box.right)
+          if (box.right === 0) expect(box.top).toBe(0)
+          else expect(box.top).toBeGreaterThan(box.right)
+        }
+      })
+    }
+
     for (const path of ['/', '/install/']) {
       test(`${path}: the install command is one line, or breaks between its parts`, async ({ page }) => {
         await calm(page, path)
@@ -81,6 +110,17 @@ for (const width of WIDTHS) {
       const boxes = await page.locator('.steps > li').evaluateAll((all) => all.map((li) => li.getBoundingClientRect()))
       expect(boxes).toHaveLength(4)
       for (const [i, box] of boxes.entries()) if (i > 0) expect(box.top).toBeGreaterThanOrEqual(boxes[i - 1]!.bottom)
+    })
+
+    test('a heading that takes two lines keeps its icon on the first', async ({ page }) => {
+      await calm(page, '/')
+      const offsets = await page.locator('.ideas h3.with-icon').evaluateAll((all) =>
+        all.map((heading) => {
+          const icon = heading.querySelector('.icon')!.getBoundingClientRect()
+          return Math.round(icon.top - heading.getBoundingClientRect().top)
+        }),
+      )
+      expect(new Set(offsets).size).toBe(1)
     })
 
     test('the control bar is one tidy row: equal heights, an icon in every button', async ({ page }) => {

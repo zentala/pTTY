@@ -14,18 +14,16 @@ interface Props {
   text: string
   label: string
   id?: string
-  /** The main action of the page. */
-  primary?: boolean
   /** Inside a section that has its own heading. */
   nested?: boolean
 }
-const { title, icon, text, label, id, primary = false, nested = false } = Astro.props
+const { title, icon, text, label, id, nested = false } = Astro.props
 const Heading = nested ? 'h3' : 'h2'
 ---
 
 <div class="card agent-line" id={id}>
   <Heading class="with-icon"><Icon name={icon} />{title}</Heading>
-  <Command say="Paste this line into your agent:" text={text} label={label} primary={primary} />
+  <Command say="Paste this line into your agent:" text={text} label={label} />
   <p><slot /></p>
 </div>
 

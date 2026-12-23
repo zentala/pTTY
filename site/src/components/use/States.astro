@@ -8,7 +8,7 @@ import type { State } from '../../lib/screens'
 import Icon from '../Icon.astro'
 import Tab from '../Tab.astro'
 
-/* TODO(T15): the wide recording has no icon in a tab yet. They come with the next recording, and this row shows them without a change here. */
+/* NOTE(intent): the look is read from the wide recording, so these tabs carry the icons the program showed there. */
 const look: BarLook = lookOf(SCREENS.wide)
 const TABS: { n: number; state: State & IconName; name: string; text: string }[] = [
   { n: 1, state: 'here', name: 'You are here', text: 'The console on your screen.' },
@@ -142,13 +142,11 @@ const TABS: { n: number; state: State & IconName; name: string; text: string }[]
     .slot :global(.tab) {
       padding-block: 0.75rem;
     }
+    /* The name and its line start at the left edge of their tab. */
     .name {
-      padding: 1.25rem 0 0.25rem 1rem;
+      padding: 1.25rem 0 0.25rem;
       font-size: var(--size-lead);
       letter-spacing: -0.015em;
-    }
-    dd {
-      padding-left: 1rem;
     }
   }
 </style>

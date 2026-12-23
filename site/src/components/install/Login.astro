@@ -2,7 +2,7 @@
 /** The optional login setting: the command, what it changes, and why it cannot lock anyone out. */
 import Command from '../Command.astro'
 import Icon from '../Icon.astro'
-import { CONNECT } from '../../lib/links'
+import { CONNECT, doc } from '../../lib/links'
 ---
 
 <div class="login">
@@ -22,12 +22,14 @@ import { CONNECT } from '../../lib/links'
   </div>
   <div class="card safe">
     <h3 class="with-icon"><Icon name="privacy" />You cannot lock yourself out</h3>
-    {/* TODO(T15): these three facts are read from src/login.sh on dev. Check them against the T15 branch (`just test-ssh`) when it is merged. */}
+    {/* SOURCE: docs/remote-access.md, "If pTTY breaks". `just test-ssh` breaks pTTY in each of these ways over a real connection. */}
     <ul>
-      <li><Icon name="yes" /><span>If pTTY or tmux fails, you get a normal shell.</span></li>
-      <li><Icon name="yes" /><span><code>ssh -t server bash</code> always skips pTTY.</span></li>
+      <li><Icon name="yes" /><span>Only <code>exit</code> and Ctrl+B then D end the connection. If anything goes wrong, you get a normal shell.</span></li>
+      <li><Icon name="yes" /><span><code>ssh -t server bash</code> and <code>ssh server COMMAND</code> never start pTTY.</span></li>
       <li><Icon name="yes" /><span><code>ssh server ptty set login off</code> switches it off.</span></li>
+      <li><Icon name="yes" /><span>If <code>ptty</code> itself is broken: <code class="long">ssh server rm .tmux-persistent-console/login.sh</code></span></li>
     </ul>
+    <p class="small"><a href={doc('docs/remote-access.md#if-ptty-breaks')}>If pTTY breaks</a></p>
   </div>
 </div>
 
@@ -53,6 +55,11 @@ import { CONNECT } from '../../lib/links'
   }
   code {
     overflow-wrap: anywhere;
+  }
+  /* The longest command stands on a line of its own and may break on a phone. */
+  .long {
+    display: block;
+    white-space: normal;
   }
   .safe {
     gap: 0.625rem;

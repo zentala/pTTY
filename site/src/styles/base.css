@@ -150,7 +150,14 @@ button {
 }
 h2.with-icon .icon {
   width: 0.8em;
-  height: 0.8em;
+}
+/* Beside a heading the icon stands on the first line, also when the heading takes two. */
+:is(h1, h2, h3).with-icon {
+  align-items: flex-start;
+}
+:is(h1, h2, h3).with-icon > .icon {
+  flex: none;
+  height: 1lh;
 }
 
 .hidden {

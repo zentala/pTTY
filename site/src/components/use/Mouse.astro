@@ -25,19 +25,22 @@ const look = lookOf(SCREENS.wide)
 <style>
   .mouse {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     align-content: start;
     gap: 1.5rem;
   }
   .picture {
     justify-self: start;
     max-width: 100%;
-    padding: 1.25rem 2.5rem 2.75rem 1.25rem;
+    padding: 1.25rem clamp(1.5rem, 6vw, 2.5rem) 2.75rem 1.25rem;
     border-radius: 8px;
     background: var(--screen);
+    overflow: hidden;
   }
+  /* Four tabs with their icons still fit a narrow phone at this size. */
   .picture :global(.bar.piece) {
     padding: 0;
-    font-size: clamp(1.375rem, 0.9rem + 2.2vw, 2.25rem);
+    font-size: clamp(0.9375rem, 0.3rem + 3vw, 2.25rem);
   }
   .picture :global(.tab) {
     padding-block: 0.3em;

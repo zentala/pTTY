@@ -72,7 +72,7 @@ const rows = (recording: Recording) =>
     }
   }
   /* One above the other, with the wide recording. */
-  @media (min-width: 55rem) {
+  @media (min-width: 60rem) {
     .stage {
       grid-template-columns: none;
     }
@@ -86,8 +86,13 @@ const rows = (recording: Recording) =>
       display: none;
     }
   }
-  /* Side by side, with the wide recording. */
+  /* Side by side, with the wide recording. At 1280 px the terminal gets every column it can: its text is 12 px there. */
   @media (min-width: 80rem) {
+    .stage {
+      grid-template-columns: minmax(0, 1fr) 4.5rem 14rem;
+    }
+  }
+  @media (min-width: 90rem) {
     .stage {
       grid-template-columns: minmax(0, 1fr) 7rem 16rem;
     }

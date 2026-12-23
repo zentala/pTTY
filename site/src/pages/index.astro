@@ -22,7 +22,7 @@ const description =
       <p class="name soft">The name is short for persistent TTY: a terminal that stays.</p>
     </div>
     <div class="get">
-      <Command text={INSTALL} label="Install command, run it on the server" primary />
+      <Command text={INSTALL} label="Install command, run it on the server" />
       <Button href={REPO} icon="star" data-star>Star on GitHub</Button>
       <p class="small soft">On your Linux server. <a href="/install/">All steps</a></p>
     </div>
@@ -72,6 +72,11 @@ const description =
       justify-content: start;
       order: 0;
       margin-bottom: 0.25rem;
+    }
+    /* The box cannot take its width from its line (it is a size container), so it says what the line needs. */
+    .get :global(.command) {
+      width: var(--need);
+      max-width: 100%;
     }
     .get p {
       grid-column: 1 / -1;
