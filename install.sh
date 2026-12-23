@@ -394,8 +394,8 @@ else
         setup.sh connect.sh tmux.conf tmux-console.service uninstall.sh \
         safe-exit.sh console-help.sh help-reference.sh \
         status-format-v4.tmux \
-        theme-config.sh mission-control.sh shortcuts-popup.sh \
-        click-session.sh restart-confirm.sh restart-session.sh; do
+        theme-config.sh mission-control.sh popup.sh \
+        restart-confirm.sh restart-session.sh; do
         if ! curl -fsSL "$REPO_URL_BASE/src/$f" -o "$INSTALL_DIR/$f"; then
             echo -e "${RED}❌ Failed to download $f from $REPO_URL_BASE/src/$f${NC}"
             exit 1
@@ -445,7 +445,7 @@ fi
 if [ ! -d "$INSTALL_DIR/.git" ]; then
     KNOWN_ROOT_FILES=" setup.sh connect.sh tmux.conf tmux-console.service uninstall.sh \
 safe-exit.sh console-help.sh help-reference.sh status-format-v4.tmux \
-theme-config.sh mission-control.sh shortcuts-popup.sh click-session.sh \
+theme-config.sh mission-control.sh popup.sh \
 restart-confirm.sh restart-session.sh doctor.sh install.sh "
     TRASH_DIR="$INSTALL_DIR/.trash-$(date +%Y%m%d_%H%M%S)"
     for f in "$INSTALL_DIR"/*.sh "$INSTALL_DIR"/*.tmux; do
@@ -622,7 +622,7 @@ else
     # Run setup.sh idempotently first: on upgrades from the old 5-session
     # layout the service is already active but console-6..10 are missing.
     bash "$INSTALL_DIR/setup.sh" >/dev/null 2>&1 || true
-    SESSION_COUNT=$(tmux ls 2>/dev/null | grep -c "^console-")
+    SESSION_COUNT=$(tmux ls 2>/dev/null | grep -cE '^console-([1-9]|10):')
     if [ "$SESSION_COUNT" -ne 10 ]; then
         echo -e "${RED}❌ Service active but found $SESSION_COUNT/10 console sessions${NC}"
         echo -e "${RED}   Check setup.sh:  bash -x $INSTALL_DIR/setup.sh${NC}"
@@ -637,6 +637,10 @@ fi
 # Safe for running sessions: source-file only re-applies configuration.
 # (`tmux ls`, not `tmux info` — info exits 1 without an attached client.)
 if tmux ls >/dev/null 2>&1; then
+    # In 0.2.1 the help screen was a session of its own. Nothing opens it now.
+    if tmux list-panes -s -t =help -F '#{pane_start_command}' 2>/dev/null | grep -q help-reference.sh; then
+        tmux kill-session -t =help
+    fi
     if tmux source-file "$HOME/.tmux.conf" 2>/dev/null; then
         echo -e "${GREEN}🔁 Reloaded config in the running tmux server (sessions untouched)${NC}"
     else
@@ -654,7 +658,7 @@ fi
 echo ""
 echo -e "${BLUE}🚀 Quick Start:${NC}"
 echo -e "   ${YELLOW}connect-console${NC}           # Interactive session menu"
-echo -e "   ${YELLOW}tmux attach -t console-1${NC}  # Direct to console-1"
+echo -e "   ${YELLOW}tmux new-session -A -s console-1${NC}  # Direct to console-1"
 echo -e "   ${YELLOW}ptty-doctor${NC}              # Health check for bug reports"
 echo ""
 echo -e "${BLUE}🔥 Function Keys (from within tmux):${NC}"
@@ -663,7 +667,7 @@ echo -e "   ${YELLOW}Ctrl+F11${NC}    Open manager menu"
 echo -e "   ${YELLOW}Ctrl+F12${NC}    Show keyboard help"
 echo ""
 echo -e "${BLUE}🌐 Remote SSH Access:${NC}"
-echo -e "   ${YELLOW}ssh user@server -t \"tmux attach -t console-1\"${NC}"
+echo -e "   ${YELLOW}ssh user@server -t \"tmux new-session -A -s console-1\"${NC}"
 echo ""
 echo -e "${BLUE}🗑️  Uninstall:${NC}"
 echo -e "   ${YELLOW}uninstall-console${NC}"

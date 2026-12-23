@@ -41,7 +41,7 @@ What do you want to do? [Enter/Y/ESC]:
 1. **Enter** (default) - Detach safely
    - The session stays alive
    - History and processes are preserved
-   - You can reattach later: `tmux attach -t console-1`
+   - You can reattach later: `tmux new-session -A -s console-1`
 
 2. **Y** (Shift+Y) - Kill the session permanently
    - Only when you really want to remove the session
@@ -74,7 +74,7 @@ source ~/.bashrc
 ### Test
 ```bash
 # Attach to a session
-tmux attach -t console-1
+tmux new-session -A -s console-1
 
 # Type: exit
 # You will see the choice menu
@@ -143,7 +143,7 @@ deliberate or programmatic kill of the session from outside.
 
 ### Usage example
 ```bash
-$ ssh zentala@164.68.104.13 -t "tmux attach -t console-1"
+$ ssh zentala@164.68.104.13 -t "tmux new-session -A -s console-1"
 zentala@vps:~$ exit
 
 ⚠️  WARNING: You are in a tmux session!
@@ -154,7 +154,7 @@ What do you want to do? [Enter/d/y/n]: ← press Enter
 Connection to 164.68.104.13 closed.
 
 # Later you can come back:
-$ ssh zentala@164.68.104.13 -t "tmux attach -t console-1"
+$ ssh zentala@164.68.104.13 -t "tmux new-session -A -s console-1"
 zentala@vps:~$ # History preserved!
 ```
 

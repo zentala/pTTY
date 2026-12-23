@@ -8,7 +8,7 @@ sessions=(
 )
 
 for session in "${sessions[@]}"; do
-    if ! tmux has-session -t "$session" 2>/dev/null; then
+    if ! tmux has-session -t "=$session" 2>/dev/null; then
         tmux new-session -d -s "$session" -n "main"
         echo "Created session: $session"
     else

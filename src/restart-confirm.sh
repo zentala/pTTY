@@ -1,82 +1,26 @@
 #!/bin/bash
-# Ctrl+B R - Restart current console with confirmation
-# Uses gum for beautiful confirmation dialog
+# restart-confirm.sh <session> - ask, then reset a console to a clean shell.
+# Used by Prefix+R, the manager and the tab menu. "No" is the default answer.
 
-# Get current session
-CURRENT_SESSION=$(tmux display-message -p '#S' 2>/dev/null)
+DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+session="$1"
+label="$session"
+[[ "$session" =~ ^console-([0-9]+)$ ]] && label="F${BASH_REMATCH[1]}"
 
-# Don't allow restarting special sessions
-if [ "$CURRENT_SESSION" = "help" ] || [ "$CURRENT_SESSION" = "manager" ]; then
-    if command -v gum &>/dev/null; then
-        gum style \
-            --border rounded \
-            --border-foreground 196 \
-            --padding "1 2" \
-            "⚠️  Cannot restart special session
+running=$(tmux display-message -p -t "=$session:" '#{pane_current_command}' 2>/dev/null)
 
-Session '$CURRENT_SESSION' is a system window.
-Use F1-F10 to switch to a console first."
-        sleep 2
-    else
-        echo "⚠️  Cannot restart special session '$CURRENT_SESSION'"
-        echo "Use F1-F10 to switch to a console first."
-        sleep 2
-    fi
-    exit 1
-fi
+clear
+printf '\n  Reset \033[1;38;5;39m%s\033[0m to a clean shell?\n\n' "$label"
+printf '  This stops \033[1m%s\033[0m and erases what it printed.\n' "${running:-the shell}"
+printf '  You stay connected. Other consoles are not touched.\n\n'
 
-# Check if gum is available
 if command -v gum &>/dev/null; then
-    # Beautiful gum choice menu (works in popup, unlike confirm)
-    clear
-    echo ""
-    gum style \
-        --foreground 226 \
-        --bold \
-        "⚠️  Restart $CURRENT_SESSION?"
-    echo ""
-    echo "This will kill current session and create a new one."
-    echo "You will lose unsaved work."
-    echo ""
-
-    choice=$(gum choose "Yes, restart now" "No, cancel" --cursor.foreground="212")
-
-    if [ "$choice" = "Yes, restart now" ]; then
-        # User confirmed - restart session
-        echo ""
-        gum style --foreground 226 "⚙️  Restarting $CURRENT_SESSION..."
-
-        # Call restart logic
-        ~/.tmux-persistent-console/restart-session.sh "$CURRENT_SESSION"
-
-        gum style --foreground 46 "✓ Session restarted successfully"
-        sleep 1
-    else
-        # User cancelled
-        gum style --foreground 244 "Cancelled - session not restarted"
-        sleep 1
-    fi
+    gum confirm --default=false --affirmative "Reset" --negative "Keep it" \
+        --selected.background 39 --selected.foreground 16 "" || exit 0
 else
-    # Fallback without gum
-    echo ""
-    echo "⚠️  Restart $CURRENT_SESSION?"
-    echo ""
-    echo "This will:"
-    echo "  • Kill current session"
-    echo "  • Create new clean session"
-    echo "  • Lose unsaved work"
-    echo ""
-    echo -n "Continue? [y/N]: "
-    read -n 1 answer
-    echo ""
-
-    if [ "$answer" = "y" ] || [ "$answer" = "Y" ]; then
-        echo "⚙️  Restarting $CURRENT_SESSION..."
-        ~/.tmux-persistent-console/restart-session.sh "$CURRENT_SESSION"
-        echo "✓ Session restarted"
-        sleep 1
-    else
-        echo "Cancelled"
-        sleep 1
-    fi
+    printf '  Reset? [y/N] '
+    read -rsn1 answer
+    [[ "$answer" =~ ^[Yy]$ ]] || exit 0
 fi
+
+bash "$DIR/restart-session.sh" "$session"

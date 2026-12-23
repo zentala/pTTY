@@ -4,6 +4,42 @@ All notable changes to **pTTY** are documented in this file.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versioning is [SemVer](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- Mouse support on the status bar: click a tab to open that console, click
+  F11 or F12 to open them, right-click a tab for its menu (tmux 3.4 or newer).
+- Tabs show state: here, running, needs you (the program rang the bell), idle,
+  asleep. Wide screens add the program name.
+- The manager (F11) shows what runs in each console, for how long, and the task
+  an AI CLI puts in its title. The preview is live. F1-F10 (without Ctrl) jump from inside it.
+- A closed console starts again when you press its key, click its tab or pick it
+  in the manager. Before, the key did nothing.
+
+### Changed
+- Help (F12) is one page in a popup. Any key closes it; on a small screen the
+  arrows scroll it and q closes it.
+- "Restart" is now "Reset": it stops the program in one console, opens a clean
+  shell there and keeps you connected. "Keep it" is the default answer.
+- Small screens: the bar keeps all ten tabs from 40 columns up, and the manager
+  drops the preview below 90 columns.
+- `exit` in a shell started inside a console (`bash`, `nix-shell`) ends that
+  shell. The question appears only for the shell that owns the console.
+
+### Upgrading
+- Shells that are already open keep the old `exit`. Run `exec bash` or `exec zsh`
+  in them once. The old one can disconnect you, and when console 1 is closed it
+  can stop console 10.
+
+### Fixed
+- A closed console 1 made setup, update and `connect-console` use console 10.
+- At 80 columns F1-F5 fell off the status bar.
+- Resetting a console closed the SSH connection.
+- Three Ctrl+D presses closed a console without asking.
+- Ctrl+Right went from console 1 to 10. It now follows the tab order.
+- Ctrl+Alt+R typed `clear && reset` into the running program.
+- The help screen had its top cut off and could not be closed with q or Esc.
+
 ## [0.2.1] — 2026-08-17
 
 ### Fixed

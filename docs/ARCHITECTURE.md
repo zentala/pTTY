@@ -359,7 +359,6 @@ tmux switch-client -t "$session"
 │   ├── setup.sh                   # Modified for lazy start
 │   ├── manager-menu.sh            # F11 interactive menu (gum)
 │   ├── help-reference.sh          # F12 static help window
-│   ├── shortcuts-popup.sh         # Ctrl+? popup overlay
 │   ├── restart-confirm.sh         # Ctrl+R confirmation dialog
 │   ├── lazy-start.sh              # On-demand session creation
 │   ├── safe-exit.sh               # Keep existing

@@ -29,8 +29,7 @@ FILES=(
     src/status-format-v4.tmux
     src/theme-config.sh
     src/mission-control.sh
-    src/shortcuts-popup.sh
-    src/click-session.sh
+    src/popup.sh
     src/restart-confirm.sh
     src/restart-session.sh
     src/tui/tui-core.sh
