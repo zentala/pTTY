@@ -88,9 +88,13 @@ for (const width of WIDTHS) {
           all.map((box) => {
             const button = box.querySelector('.button')!
             const [outer, inner] = [box.getBoundingClientRect(), button.getBoundingClientRect()]
+            const clear = 'rgba(0, 0, 0, 0)'
+            let behind = box.parentElement!
+            while (behind.parentElement && getComputedStyle(behind).backgroundColor === clear) behind = behind.parentElement
             const px = (element: Element) => parseFloat(getComputedStyle(element).borderTopRightRadius)
             return {
               colour: getComputedStyle(button).backgroundColor,
+              behind: getComputedStyle(behind).backgroundColor,
               right: Math.round(outer.right - inner.right),
               bottom: Math.round(outer.bottom - inner.bottom),
               top: Math.round(inner.top - outer.top),
@@ -101,11 +105,14 @@ for (const width of WIDTHS) {
         expect(boxes.length).toBeGreaterThan(0)
         expect(new Set(boxes.map((box) => box.colour)).size).toBe(1)
         for (const box of boxes) {
-          // In a row the button is the end of the box. Stacked, it stands inside, the same distance from both edges.
+          // The button is the end of the box, or stands inside it, the same distance from both edges.
           expect(box.right, 'the button never passes the edge').toBe(box.bottom)
           expect(box.corner, 'outer corner = corner of the button + the gap').toBe(box.right)
-          if (box.right === 0) expect(box.top).toBe(0)
-          else expect(box.top).toBeGreaterThan(box.right)
+          if (box.right > 0) expect(box.top).toBeGreaterThanOrEqual(box.right)
+          else {
+            expect(box.top).toBe(0)
+            expect(box.colour, 'a button at the end of the box differs from what is behind the box').not.toBe(box.behind)
+          }
         }
       })
     }

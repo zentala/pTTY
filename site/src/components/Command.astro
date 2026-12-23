@@ -7,7 +7,8 @@
  * one line and the button is the right end of the box. Stacked, the line may wrap
  * and the button sits inside the box, in its lower right corner. The box stacks
  * itself when it is narrower than its line needs. A wide box with `say` is a
- * row too: the button is its right end, beside both.
+ * row too: the button stands inside the box, beside both. It keeps the gap,
+ * because this box stands on a card of the same colour as the button.
  */
 import Button from './Button.astro'
 
@@ -116,6 +117,7 @@ const parts = (line: string) => line.split(/(?<!\|\s)(?<=\s)(?=\S)|(?<=[^/:]\/)(
   @container (width >= 1140px) {
     .stacked .box {
       --stacked: 0;
+      --inset: 0.25rem;
       display: grid;
       grid-template-columns: minmax(0, 1fr) auto;
       align-items: center;
@@ -130,6 +132,7 @@ const parts = (line: string) => line.split(/(?<!\|\s)(?<=\s)(?=\S)|(?<=[^/:]\/)(
       grid-area: 1 / 2 / span 2;
       align-self: stretch;
       height: auto;
+      margin: var(--inset);
     }
   }
   /* A narrow phone: the longest part of an address still fits on one line. */
