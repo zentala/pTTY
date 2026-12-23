@@ -75,7 +75,7 @@ just e2e --src /tmp/v0.2.1
 | 20 ★ | Findings of the code review | 9 of 11 fail | console 1 is not created while console 10 runs, `exit` in a subshell asks; four stop because the old manager looks different |
 | 21 | The `ptty` command | skipped | new in this version |
 | 22 ★ | Reset of another console | 3 of 5 fail | no tab menu, and the manager cannot reset a chosen row; `ptty reset` is new and skipped |
-| 23 ★ | Upgrade | 9 of 9 fail | every upgrade copies the config of pTTY once more and writes through a linked `~/.tmux.conf`; three look for the keys and files of this version |
+| 23 ★ | Upgrade | 10 of 10 fail | every upgrade copies the config of pTTY once more and writes through a linked `~/.tmux.conf`; three look for the keys and files of this version |
 | 24 ★ | `connect-console`, `console-help` | 2 of 4 fail | a closed console 1 opens console 10; the help is an old one |
 | 25 | `PTTY_AWAKE` | 5 of 5 fail | new in this version |
 | 26 | Settings for AI programs | 4 of 10 fail | Shift+Enter arrives as Enter, a long output is cut. On tmux 3.2a Esc comes late and programs do not learn that you left |

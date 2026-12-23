@@ -122,3 +122,18 @@ test_from_v0_2_1_with_programs_running() {
     tmux -L fresh new-session -d
     diff <(settings fresh) <(settings default) || fail "settings of v0.2.1 are left on the server, see above"
 }
+
+test_from_v0_2_1_with_a_program_next_to_the_help() {
+    [ -n "$OLD" ] || skip "the tag v0.2.1 is missing, get it with: git fetch --tags"
+    install "$OLD"
+    attach a 120x30
+    key C-F12
+    expect "the terminal shows the old help" eval '[ "$(client_session)" = help ]'
+    key Prefix; type_text c
+    run_here "sleep 3000"
+    expect "the program runs there" eval 'processes help | grep -q "sleep$"'
+    install "$SRC" --update
+    processes help | grep -q "sleep$" || fail "the upgrade ended the user's program"
+    [ "$(client_session)" = help ] || fail "the terminal was moved away from it"
+    [ "$(inner list-panes -s -t =help: | wc -l)" = 1 ] || fail "the old help still runs"
+}
