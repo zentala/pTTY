@@ -40,7 +40,8 @@ versioning is [SemVer](https://semver.org/).
   run it again when it was interrupted. It says how many consoles it closed, and when
   consoles may still run on another tmux server.
 - Files of pTTY that you changed are no longer lost on an upgrade or uninstall: a copy
-  is kept as `<file>.changed-<date>`, and you are told its name.
+  is kept as `<file>.changed-<date>`, and you are told its name. After a version older
+  than 0.2.1 you get such copies of files you did not change too.
 - `install.sh --update` leaves the service off when you installed with `--no-systemd`.
 - An upgrade makes no more backups of the config that pTTY itself wrote. Backups of
   0.2.1 that hold nothing of yours are deleted when you uninstall.
@@ -94,6 +95,7 @@ versioning is [SemVer](https://semver.org/).
 
 - An upgrade ended the whole old help session, with every program you had started in
   it. Only the help itself is closed now.
+- A full disk or a killed install left empty or half files.
 - A read-only `~/.tmux.conf` of pTTY stopped an upgrade half way.
 - `ptty-doctor` called a tmux built from source too old.
 

@@ -72,6 +72,8 @@ remove_files() {
         [[ " ${OWN_FILES[*]} " == *" $file "* ]] || rm -f "$INSTALL_DIR/$file"
     done < <(installed_files)
     rm -f "$INSTALL_DIR/.no-systemd" "$INSTALL_DIR/.linger"
+    # Left by an install that was killed.
+    rm -f {"$INSTALL_DIR","$INSTALL_DIR/lib","$HOME","$HOME/bin","${UNIT%/*}"}/.ptty-new.*
 }
 
 # Folders that the installer made, when they are empty.
@@ -88,7 +90,7 @@ main() {
     local entry f made last
     trap '' HUP # goes on when the terminal closes
     echo "Removing pTTY. Programs in the consoles will end."
-    if ! keep_changed_files || ! keep_changed_commands; then
+    if ! keep_changed_files || ! keep_changed_commands || ! keep_changed_tmux_conf; then
         echo "No copy of your changes could be made. Nothing is removed. Is the disk full?"
         exit 1
     fi

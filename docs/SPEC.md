@@ -90,7 +90,8 @@ You stay connected, and no other console changes. It asks first: `y` resets; `En
   several, the one that pTTY replaced last comes back and the others stay as backups.
   A command of yours in `~/bin` that has the name of one of ours comes back too.
 - Files of pTTY that you changed are copied to `<file>.changed-<date>` before an
-  upgrade replaces or uninstall deletes them.
+  upgrade replaces or uninstall deletes them. When no copy can be made, uninstall
+  removes nothing.
 - Setup switches on lingering, with sudo if it must, so that the service starts without
   a login. Uninstall switches it off again unless something else needs it.
 - `--update` keeps your choice of `--no-systemd`. A plain install sets up the service.

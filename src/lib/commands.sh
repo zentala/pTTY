@@ -36,9 +36,8 @@ install_commands() {
             mv "$file" "$aside" || return
             echo "   Your own ~/bin/${file##*/} is now ~/bin/${aside##*/}"
         fi
-        rm -f "$file" # a link would be written through
-        printf '#!/bin/bash\nexec ~/.tmux-persistent-console/%s "$@"\n' "${entry#*:}" > "$file" &&
-            chmod +x "$file" || return
+        printf '#!/bin/bash\nexec ~/.tmux-persistent-console/%s "$@"\n' "${entry#*:}" > "$STAGE/.command" &&
+            chmod +x "$STAGE/.command" && put_file "$STAGE/.command" "$file" || return
     done
 }
 

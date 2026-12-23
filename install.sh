@@ -169,36 +169,12 @@ if ! command -v tmux &> /dev/null; then
     echo -e "${GREEN}✅ Tmux installed successfully${NC}"
 fi
 
-tmux_version_ge() {
-    local actual="$1"
-    local required="$2"
-    local actual_major actual_minor required_major required_minor
-
+tmux_version_ge() { # <what tmux -V prints> <major.minor>
     # A build from source calls itself "tmux master", "next-3.6" or "openbsd-7.8".
-    [[ ! "$actual" =~ ^tmux\ [a-z] ]] || return 0
-    actual="${actual#tmux }"
-    actual="${actual%%[!0-9.]*}"
-    required="${required%%[!0-9.]*}"
-
-    actual_major="${actual%%.*}"
-    actual_minor="${actual#*.}"
-    actual_minor="${actual_minor%%.*}"
-    required_major="${required%%.*}"
-    required_minor="${required#*.}"
-    required_minor="${required_minor%%.*}"
-
-    actual_minor="${actual_minor:-0}"
-    required_minor="${required_minor:-0}"
-    actual_major="${actual_major:-0}"
-    required_major="${required_major:-0}"
-
-    if [ "$actual_major" -gt "$required_major" ]; then
-        return 0
-    fi
-    if [ "$actual_major" -eq "$required_major" ] && [ "$actual_minor" -ge "$required_minor" ]; then
-        return 0
-    fi
-    return 1
+    [[ ! "$1" =~ ^tmux\ [a-z] ]] || return 0
+    [[ "$1" =~ ([0-9]+)\.([0-9]+) ]] || return 1
+    local major="${BASH_REMATCH[1]}" minor="${BASH_REMATCH[2]}"
+    [ "$major" -gt "${2%.*}" ] || { [ "$major" -eq "${2%.*}" ] && [ "$minor" -ge "${2#*.}" ]; }
 }
 
 TMUX_VERSION="$(tmux -V 2>/dev/null || true)"
@@ -346,33 +322,64 @@ delete_retired_files() {
     rmdir "$INSTALL_DIR/tui" "$INSTALL_DIR"/.trash-* 2>/dev/null || true
 }
 
+# SHA256SUMS of 0.2.1, with the names that the files have in the install folder.
+hashes_of_0_2_1() {
+    cat << 'EOF'
+75053b88ff586b45fe1a439c17f667b383914cc801ff33a96621b9aa9ee8faff  setup.sh
+c5613255390e874056af0e808d80ede5d4757f54966dd03aa42911f569f57ff0  connect.sh
+151140bcf66bda4daedca4c1d3276e45c11d8f857caba98bdc9a4098b5ad8321  tmux.conf
+3f5463e2e83fb8f7e2d869772aa212d5732432d61b65e1f3e50a477f23fceafd  tmux-console.service
+e89d413c2816630637e624244b1304b20b524d347bbf28ce886e269520c30cc4  uninstall.sh
+a9b40cfcd0badbc1573594670e5cbf96eaedb85c386fd6b77f49beddb10540eb  safe-exit.sh
+f4eaa764f0982021550d510405877110bc280e0e47df4695146496c1d2d80f51  console-help.sh
+2300e7a6d34f9b171ae2ea73dd6d200a5eb4da0e5ac94de61a23f714ed887f45  help-reference.sh
+12682b96c74208f55a8328c49ef6db6d88349108baac10e53818e5dcfe6e4b84  status-format-v4.tmux
+80911f68ac6aef6de11e820c73953010aa1cca2de71e6666d8e51eecd2b245d3  theme-config.sh
+6e2b4d534ac6e8d87b6348414a0f0900494c7b3a4d4aa7e6fa5cb72a24dc2a9f  mission-control.sh
+a9cd40be824f75e5f0dc4f951b6d21f30e5f29df02af6af0ce255592f6c2743d  shortcuts-popup.sh
+dadd81876ff6da72189178abbbd91d774ebba31bb820cfe5ef624ee97063be62  click-session.sh
+fefce2aa5194ceac7eaf62215064ba50e76186060dc6ab679d283187242806b6  restart-confirm.sh
+9df571d2fd8b0d742aee696c6ebfce081102623f80c3d1b299f6e0343f210cad  restart-session.sh
+fde116b5bb1626249555386d6dd40df1f3b3818e4e717cf42d87747c843b3b67  tui/tui-core.sh
+cc83521ae37db05b72977eef39619e216fa33cb7e61834890811a717c302b254  tui/tui-menu.sh
+37cc2b7e9d8f87bbba4cd14b93c846bb8b65bc625912b36c32c3348db3da417c  tui/tui-dialogs.sh
+d8b9d10441e84d813219716c53f64107aceb6effb0e93562864a8270459ac306  tui/tui-list.sh
+62ef32464bd63469f989120391c85859ecdf80bb900bdc9409b1e96abf88d9c7  tui/tui-status.sh
+436017a78d9d8ff02d3d75c4d3e3e93acd8ed0548e0a949338c3de77594ebf41  lib/session-list.sh
+0f2f54d5a3197d87b9277d02aa1a5896d489b437a3dfe33b777880e31ed305d7  doctor.sh
+EOF
+}
+
 echo -e "${YELLOW}📁 Installing to $INSTALL_DIR${NC}"
 mkdir -p "$INSTALL_DIR/lib"
 make_folder "$BIN_DIR"
 if [ -f "$INSTALL_DIR/setup.sh" ] && [ ! -f "$INSTALL_DIR/.files" ]; then
-    # 0.2.1 and older made these folders and kept no notes. Nobody can tell what the
-    # user has changed in its files.
+    # 0.2.1 and older made these folders and kept no notes.
     printf '%s\n' "$BIN_DIR" "$(dirname "$UNIT")" >> "$INSTALL_DIR/.made"
-    (cd "$INSTALL_DIR" && for f in "${FILES[@]}" "${RETIRED[@]}"; do [ ! -f "$f" ] || sha256sum "$f"; done) > "$STAGE/.old"
-    cp "$STAGE/.old" "$INSTALL_DIR/.files"
+    SHIPPED="pTTY 0.2.1"
+    # Files that only older versions had get no hash, so a copy is kept of each.
+    { hashes_of_0_2_1 && hashes_of_0_2_1 | sed -n "s|  tmux-console.service$|  $UNIT|p"
+      printf -- '-  %s\n' "${RETIRED[@]}"; } > "$STAGE/.old"
+    put_file "$STAGE/.old" "$INSTALL_DIR/.files"
 fi
 repair_old_install
 keep_changed_files
 
 echo -e "${YELLOW}⚙️  Installing tmux configuration...${NC}"
 set_tmux_conf_aside
+# The service file is outside the folder and --no-systemd leaves an old one alone, so
+# its line has the full path and those of older versions stay in the list.
+{ (cd "$STAGE" && sha256sum "${FILES[@]}")
+  echo "$(sha256sum < "$STAGE/tmux-console.service" | cut -d' ' -f1)  $UNIT"
+  grep -F "  $UNIT" "$INSTALL_DIR/.files" 2>/dev/null || true; } | sort -u > "$STAGE/.new"
 # While files are replaced the list holds both versions.
-(cd "$STAGE" && sha256sum "${FILES[@]}") > "$STAGE/.new"
-cat "$STAGE/.new" >> "$INSTALL_DIR/.files"
-for f in "${FILES[@]}"; do
-    rm -f "$INSTALL_DIR/$f" # a script that runs right now keeps its old text
-    cp "$STAGE/$f" "$INSTALL_DIR/$f"
-done
+cat "$INSTALL_DIR/.files" "$STAGE/.new" 2>/dev/null > "$STAGE/.both" || true
+put_file "$STAGE/.both" "$INSTALL_DIR/.files"
+for f in "${FILES[@]}"; do put_file "$STAGE/$f" "$INSTALL_DIR/$f"; done
 delete_retired_files
-cp "$STAGE/.new" "$INSTALL_DIR/.files"
 { echo "$TMUX_CONF_MARK" && cat "$INSTALL_DIR/tmux.conf"; } > "$STAGE/.tmux.conf"
-rm -f "$TMUX_CONF" # it may be read-only
-cp "$STAGE/.tmux.conf" "$TMUX_CONF"
+put_file "$STAGE/.tmux.conf" "$TMUX_CONF"
+put_file "$STAGE/.new" "$INSTALL_DIR/.files"
 
 echo -e "${YELLOW}🔗 Creating the commands in $BIN_DIR...${NC}"
 install_commands
@@ -394,15 +401,10 @@ done
 export PATH="$BIN_DIR:$PATH"
 
 rm -f "$INSTALL_DIR/.no-systemd"
-if [ "$NO_SYSTEMD" -eq 1 ]; then
-    touch "$INSTALL_DIR/.no-systemd"
-fi
 
 # Install systemd user service so empty sessions are recreated after boot.
 if [ "$CONTAINER_CI" -eq 1 ] || [ "$NO_SYSTEMD" -eq 1 ]; then
-    if [ "$CONTAINER_CI" -eq 1 ]; then
-        touch "$INSTALL_DIR/.no-systemd"
-    fi
+    touch "$INSTALL_DIR/.no-systemd"
     echo -e "${YELLOW}📦 Skipping systemd user service setup${NC}"
     echo -e "${YELLOW}   Creating console sessions directly for verification.${NC}"
     bash "$INSTALL_DIR/setup.sh"
@@ -421,8 +423,7 @@ else
     echo -e "${YELLOW}🔧 Installing systemd autostart service...${NC}"
 
     make_folder "$(dirname "$UNIT")"
-    rm -f "$UNIT" # a link would be written through
-    cp "$INSTALL_DIR/tmux-console.service" "$UNIT"
+    put_file "$INSTALL_DIR/tmux-console.service" "$UNIT"
     systemctl --user daemon-reload
 
     # Enable lingering so user services run without an active login after boot.

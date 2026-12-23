@@ -22,11 +22,21 @@ comes_from_ptty() { grep -qsxF -- "$TMUX_CONF_MARK" "$1"; } # <file>
 is_unchanged() { # <file>
     local first
     IFS= read -r first 2>/dev/null < "$1" && [ "$first" = "$TMUX_CONF_MARK" ] || return 1
-    tail -n +2 "$1" | cmp -s - "$INSTALL_DIR/tmux.conf" ||
+    tail -n +2 "$1" | is_listed tmux.conf ||
         [ "$(tail -n +2 "$1" | sha256sum | cut -d' ' -f1)" = "$OLD_TMUX_CONF_SHA256" ]
 }
 
-# Before an install. Needs the tmux.conf of the version that is installed now.
+# On uninstall, before anything is removed. The link that was set aside is looked at
+# too: restore_tmux_conf writes the user's own config into its file.
+keep_changed_tmux_conf() {
+    local file
+    for file in "$TMUX_CONF" "$HOME/$(cat "$OWN_CONF_NOTE" 2>/dev/null)"; do
+        [ -f "$file" ] && comes_from_ptty "$file" && ! links_to_old_install "$file" || continue
+        is_unchanged "$file" || keep_copy "$file" "$TMUX_CONF.backup." || return
+    done
+}
+
+# Before an install. Needs .files of the version that is installed now.
 set_tmux_conf_aside() {
     local copy
     if links_to_old_install "$TMUX_CONF"; then rm -f "$TMUX_CONF"; return; fi
@@ -41,7 +51,7 @@ set_tmux_conf_aside() {
     fi
     # A link moves as a link, so the file in a dotfiles folder is not touched.
     copy=$(free_name "$TMUX_CONF.backup.")
-    echo "${copy##*/}" > "$OWN_CONF_NOTE" && mv "$TMUX_CONF" "$copy" || return
+    echo "${copy##*/}" > "$STAGE/.own-conf" && put_file "$STAGE/.own-conf" "$OWN_CONF_NOTE" && mv "$TMUX_CONF" "$copy" || return
     echo "   Your own ~/.tmux.conf is now ~/${copy##*/}. uninstall-console puts it back."
 }
 
@@ -59,6 +69,8 @@ put_overwritten_link_back() {
 find_own_conf() {
     local file
     OWN_CONF="" THROUGH_LINK=0
+    # Uninstalled before: a backup that is left is not what the user has now.
+    exists "$TMUX_CONF" || [ -e "$OWN_CONF_NOTE" ] || return 0
     if exists "$TMUX_CONF" && ! links_to_old_install "$TMUX_CONF" && ! comes_from_ptty "$TMUX_CONF"; then
         OWN_CONF="$TMUX_CONF"
         return
@@ -90,20 +102,21 @@ sort_out_backups() {
 
 # On uninstall. Safe to run again after it stopped half way.
 restore_tmux_conf() {
-    if [ -e "$TMUX_CONF" ] && comes_from_ptty "$TMUX_CONF" && ! links_to_old_install "$TMUX_CONF" && ! is_unchanged "$TMUX_CONF"; then
-        keep_copy "$TMUX_CONF" "$TMUX_CONF.backup." || return
-    fi
     put_overwritten_link_back || return
     find_own_conf
     sort_out_backups
     [ "$OWN_CONF" != "$TMUX_CONF" ] || return 0
+    if [ -z "$OWN_CONF" ] && [ "$THROUGH_LINK" = 1 ]; then
+        KEPT+=("~/.tmux.conf   your link. Its file holds the tmux config of pTTY, and there is no older one")
+        return
+    fi
     if [ -z "$OWN_CONF" ]; then
         rm -f "$TMUX_CONF"
         echo "   ✓ Removed ~/.tmux.conf"
         return
     fi
     if [ "$THROUGH_LINK" = 1 ]; then
-        cat "$OWN_CONF" > "$TMUX_CONF" && rm -f "$OWN_CONF"
+        put_file "$OWN_CONF" "$(readlink -f "$TMUX_CONF")" && rm -f "$OWN_CONF"
     else
         mv -f "$OWN_CONF" "$TMUX_CONF"
     fi || return

@@ -67,7 +67,7 @@ test_changed_files() {
     for file in "${files[@]}"; do
         [ ! -e "$file" ] || fail "$file is still there"
         [ "$(tail -n 1 "$file".changed-*)" = "# mine" ] || fail "no copy of $file"
-        says "You have changed ~${file#"$HOME"}. "
+        says "~${file#"$HOME"} differs from what pTTY installed. "
     done
 }
 
@@ -83,6 +83,34 @@ test_a_dotfiles_folder_after_v0_2_1() {
     cmp "$WORK/written" "$HOME/dotfiles/tmux.conf" || fail "the upgrade changed the file in the dotfiles folder"
     uninstall
     same_as_before
+}
+
+# The user wrote into the config that 0.2.1 had put into the dotfiles.
+test_lines_in_a_dotfile_that_v0_2_1_overwrote() {
+    [ -n "$OLD" ] || skip "the tag v0.2.1 is missing, get it with: git fetch --tags"
+    mkdir "$HOME/dotfiles"; echo "# mine" > "$HOME/dotfiles/tmux.conf"
+    ln -s dotfiles/tmux.conf "$HOME/.tmux.conf"
+    install "$OLD"
+    echo "set -g @mine precious" >> "$HOME/.tmux.conf"
+    install "$SRC" --update; uninstall
+    grep -q precious "$HOME"/.tmux.conf.backup.* || fail "the user's line is gone"
+    [ -L "$HOME/.tmux.conf" ] && [ "$(cat "$HOME/dotfiles/tmux.conf")" = "# mine" ] || fail "the dotfile did not come back"
+    says "a tmux config of pTTY with your changes"
+}
+
+test_a_link_without_an_older_config_stays() {
+    [ -n "$OLD" ] || skip "the tag v0.2.1 is missing, get it with: git fetch --tags"
+    mkdir "$HOME/dotfiles"; ln -s dotfiles/tmux.conf "$HOME/.tmux.conf"
+    install "$OLD"; install "$SRC" --update; uninstall
+    [ -L "$HOME/.tmux.conf" ] || fail "the user's link is gone"
+    says "~/.tmux.conf   your link"
+}
+
+test_a_second_uninstall_activates_no_backup() {
+    echo "# long ago" > "$HOME/.tmux.conf.backup.20250101_000000"
+    install "$SRC"; uninstall
+    bash "$SRC/src/uninstall.sh" > "$WORK/uninstall.log" 2>&1 || fail "the second uninstall failed"
+    [ ! -e "$HOME/.tmux.conf" ] || fail "an old backup is the config now"
 }
 
 test_start_files_without_content() {

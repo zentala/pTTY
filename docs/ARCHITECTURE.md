@@ -70,16 +70,22 @@ It keeps notes in the install folder for the uninstaller and `ptty-doctor`:
 
 | Note | Holds |
 |---|---|
-| `.files` | the installed files with their hashes |
+| `.files` | the installed files with their hashes, and the service file with its full path |
 | `.made` | the folders and shell start files it had to make |
 | `.own-conf` | the name of the user's tmux config that it set aside; empty when there was none |
 | `.linger` | it switched lingering on |
 | `.no-systemd` | installed without the service |
 
 `FILES` in `install.sh` lists what is installed and `RETIRED` what older versions left
-behind; an upgrade deletes those. A file whose hash is not the one in `.files` was changed by
-the user and is copied before it is replaced or deleted. A new file goes into `FILES` and into
-`tools/gen-sha256sums.sh`. How a release is made:
+behind; an upgrade deletes those. A new file goes into `FILES` and into
+`tools/gen-sha256sums.sh`.
+
+A file whose hash is not in `.files` was changed by the user and is copied before it is
+replaced or deleted. 0.2.1 kept no such list, so `install.sh` holds its hashes. Files are
+written with `put_file`: a temporary file next to the target, then a rename. Only the
+shell start files are written in place, with a copy beside them until that is done.
+
+How a release is made:
 [CONTRIBUTING.md](../CONTRIBUTING.md#dev-and-main).
 
 ## Tests
