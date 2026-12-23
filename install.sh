@@ -674,8 +674,12 @@ fi
 # (`tmux ls`, not `tmux info` — info exits 1 without an attached client.)
 if tmux ls >/dev/null 2>&1; then
     # In 0.2.1 the help screen was a session of its own. Nothing opens it now.
-    if tmux list-panes -s -t =help -F '#{pane_start_command}' 2>/dev/null | grep -q help-reference.sh; then
-        tmux kill-session -t =help
+    # Whoever still looks at it goes to console 1. (=help: means that session only.)
+    if tmux list-panes -s -t '=help:' -F '#{pane_start_command}' 2>/dev/null | grep -q help-reference.sh; then
+        tmux list-clients -t '=help:' -F '#{client_name}' | while read -r client; do
+            tmux switch-client -c "$client" -t =console-1 || true
+        done
+        tmux kill-session -t '=help:'
     fi
     if tmux source-file "$HOME/.tmux.conf" 2>/dev/null; then
         echo -e "${GREEN}🔁 Reloaded config in the running tmux server (sessions untouched)${NC}"

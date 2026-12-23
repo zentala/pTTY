@@ -39,6 +39,26 @@ test_again_over_itself() {
     [ "$(rc_blocks)" = 1 ] || fail "the pTTY block is in .bashrc twice"
 }
 
+# In 0.2.1 help was a session of its own, and a terminal may still show it.
+test_upgrade_moves_a_terminal_off_the_old_help() {
+    user_home
+    install
+    tmux new-session -d -s help 'sleep 300 # help-reference.sh'
+    outer -f /dev/null new-session -d -s a 'tmux -L default attach -t =help'
+    expect "a terminal shows the old help" eval '[ "$(tmux list-clients -F "#{client_session}")" = help ]'
+    install
+    [ "$(tmux list-clients -F '#{client_session}')" = console-1 ] || fail "the terminal was disconnected"
+    not tmux has-session -t =help 2>/dev/null || fail "the old help is still there"
+}
+
+test_upgrade_keeps_a_session_with_a_similar_name() {
+    user_home
+    install
+    tmux new-session -d -s helpdesk 'sleep 300 # help-reference.sh'
+    install
+    tmux has-session -t =helpdesk || fail "the installer stopped the user's session"
+}
+
 test_uninstall_leaves_the_users_files_alone() {
     user_home
     install; install; uninstall

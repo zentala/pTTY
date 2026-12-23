@@ -42,17 +42,19 @@ format_age() {
 #
 # Programs choose their own name, title and folder. tmux replaces "|" and line
 # breaks in those three, so they cannot forge a field or a row. The session name
-# comes last and is read whole, because it must stay exact to be a target.
+# comes last and is read whole, because it must stay exact to be a target. A dot
+# ends the row: read would drop a "|" there. Names never hold a dot; readers
+# take it off with ${session%.}.
 list_raw() {
     local sep=$'[|\n]' all
-    local fmt="#{session_alerts}|#{window_activity}|#{s/$sep/ /:pane_current_command}|#{s/$sep/ /:pane_current_path}|#{s/$sep/ /:pane_title}|#{session_name}"
+    local fmt="#{session_alerts}|#{window_activity}|#{s/$sep/ /:pane_current_command}|#{s/$sep/ /:pane_current_path}|#{s/$sep/ /:pane_title}|#{session_name}."
     all=$(tmux list-panes -a -f '#{&&:#{window_active},#{pane_active}}' -F "$fmt" 2>/dev/null | sort -t'|' -k6 -V)
     local n
     for n in {1..10}; do
         # A console that does not exist is asleep: listed, started on demand.
-        grep -E "^([^|]*\|){5}console-$n$" <<< "$all" || echo "||asleep|||console-$n"
+        grep -E "^([^|]*\|){5}console-$n\.$" <<< "$all" || echo "||asleep|||console-$n."
     done
-    grep -vE '^([^|]*\|){5}(console-[0-9]+|help|manager)$|^$' <<< "$all"
+    grep -vE '^([^|]*\|){5}(console-[0-9]+|help|manager)\.$|^$' <<< "$all"
     return 0
 }
 
@@ -61,6 +63,7 @@ build_session_list() {
     local now host session cmd alerts active path title
     now=$(date +%s); host=$(hostname 2>/dev/null)
     while IFS='|' read -r alerts active cmd path title session; do
+        session="${session%.}"
         [ -n "$session" ] || continue
         [[ "$active" =~ ^[0-9]+$ ]] || active=$now
         [[ "$path" = "$HOME" || "$path" = "$HOME"/* ]] && path="~${path#"$HOME"}"

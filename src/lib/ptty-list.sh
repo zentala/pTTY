@@ -31,6 +31,7 @@ each_console() { # <row printer> <separator>
     local now host session cmd alerts active path title number idle state first=1
     now=$(date +%s); host=$(hostname 2>/dev/null)
     while IFS='|' read -r alerts active cmd path title session; do
+        session="${session%.}"
         [ -n "$session" ] || continue
         number=""; idle=""
         state=$(console_state "$cmd" "$alerts")

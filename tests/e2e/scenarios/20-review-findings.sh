@@ -65,6 +65,20 @@ test_repair_keeps_program_modes() {
     key C-M-r; expect "it is asked to redraw" sees "^L"
     [ "$(pane_info 1 '#{mouse_standard_flag}')" = 1 ] || fail "mouse mode was switched off"
 }
+test_repair_keeps_a_paste_from_running() {
+    start_ptty 120x30
+    key C-M-r
+    send_bytes '\033[200~echo pas""ted-1\necho pas""ted-2\n\033[201~'
+    expect "the paste is on the prompt" sees 'pas""ted-2'
+    holds "no pasted line runs before Enter" not sees 'pasted-1'
+}
+test_session_name_that_ends_in_a_bar() {
+    start_ptty 120x30
+    inner new-session -d -s dev; inner new-session -d -s 'dev|'
+    key C-F11; expect "the manager lists it" sees 'dev|'
+    local i; for i in {1..11}; do key Down; done; key Enter
+    expect "Enter opens that session, not dev" eval '[ "$(inner list-clients -F "#{client_session}")" = "dev|" ]'
+}
 test_repair_resets_a_shell() {
     start_ptty 120x30
     run_here "printf '\\033[?1000h'"

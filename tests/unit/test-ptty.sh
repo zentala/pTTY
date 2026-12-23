@@ -128,9 +128,9 @@ assert_eq "after -- everything is text" "1 1" "$(grep -c Enter "$TMUX_LOG") $(gr
 
 NOW=$(date +%s)
 cat > "$TMUX_ROWS" <<ROWS
-1!|$((NOW - 100))|claude|$HOME/app|say "hi" \\o/ żółć ✳	tab|console-1
-|$NOW|bash|$HOME|$(hostname)|console-2
-|$NOW|vim|/srv/w|x$(printf '\001')y|work
+1!|$((NOW - 100))|claude|$HOME/app|say "hi" \\o/ żółć ✳	tab|console-1.
+|$NOW|bash|$HOME|$(hostname)|console-2.
+|$NOW|vim|/srv/w|x$(printf '\001')y|work.
 ROWS
 run list --json
 assert_eq "quotes, backslash, UTF-8 and tab in a title" 1 "$(grep -cF \
