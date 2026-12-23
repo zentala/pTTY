@@ -162,6 +162,8 @@ key() {
             F[1-4])     send_bytes "\\033O$(cut -c"$number" <<< PQRS)" ;;
             F*)         send_bytes "\\033[$(function_key_code "$number")~" ;;
             C-Left)     send_bytes '\033[1;5D' ;;
+            C-S-Left)   send_bytes '\033[1;6D' ;;
+            C-S-Right)  send_bytes '\033[1;6C' ;;
             Left)       send_bytes '\033[D' ;;
             C-Right)    send_bytes '\033[1;5C' ;;
             Down)       send_bytes '\033[B' ;;
