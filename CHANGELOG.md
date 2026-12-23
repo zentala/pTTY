@@ -39,6 +39,15 @@ versioning is [SemVer](https://semver.org/).
 - Ctrl+Right went from console 1 to 10. It now follows the tab order.
 - Ctrl+Alt+R typed `clear && reset` into the running program.
 - The help screen had its top cut off and could not be closed with q or Esc.
+- Starting the consoles again skipped console 1 while console 10 was running.
+- Every reload of the config added the same terminal settings once more.
+- The installer names the reason when it runs in the moment between a merge and
+  its release: the release is being published, try again in a minute.
+
+### Development
+- End-to-end tests drive a real tmux with keys and mouse, on tmux 3.2a to 3.5a.
+- Work happens on `dev`. A merge to `main` runs all tests and publishes the
+  release. See [CONTRIBUTING.md](CONTRIBUTING.md#dev-and-main).
 
 ## [0.2.1] — 2026-08-17
 

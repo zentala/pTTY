@@ -1,0 +1,76 @@
+# End-to-end tests
+
+## TLDR
+
+These tests press keys, click and read the screen, the way a user does. Run
+`just e2e` on Linux with tmux and fzf, or `just e2e-matrix` with Docker for all
+four supported tmux versions. They never touch your own tmux sessions.
+
+```bash
+just e2e                         # everything, about 15 seconds
+just e2e 09                      # one scenario
+just e2e reload                  # cases with "reload" in the name
+just e2e --src ../old-checkout   # another version of pTTY
+just e2e-matrix debian:12 -- 09  # one tmux version, one scenario
+```
+
+| Image | tmux | Skipped there, and why |
+|---|---|---|
+| `ubuntu:22.04` | 3.2a | clicks on tabs (tmux 3.4 is the first to report them), the manager starting on the current row (fzf 0.36 is the first that can) |
+| `debian:12` | 3.3a | clicks on tabs |
+| `ubuntu:24.04` | 3.4 | nothing |
+| `debian:13` | 3.5a | nothing |
+
+## How it works
+
+Two tmux servers run on private sockets with a temporary HOME. The inner one is
+pTTY. The outer one plays the terminal: its only pane runs `tmux attach` to the
+inner server. Bytes sent to that pane are keys and clicks, and a capture of it is
+the screen a user sees, with the status bar and popups.
+
+- `scenarios/NN-name.sh`: line 2 is the title, every `test_*` function is a case.
+- `lib/harness.sh`: the helpers. `start_ptty`, `key C-F11`, `click_text " F3 "`,
+  `expect "what should happen" on_console 3`.
+- `lib/run-case.sh`: gives each case its own process and servers.
+- `run.sh` runs the cases in parallel, `matrix.sh` runs `run.sh` in containers.
+
+`expect` waits until something is true, up to 10 seconds; do not add `sleep`. A
+case that cannot run here calls `skip` with the reason. A bug that waits for a fix
+elsewhere calls `known_bug`, which shows up as skipped.
+
+## Do they catch bugs?
+
+A regression test counts only when it failed on the broken version. This is the
+result on v0.2.1 (tmux 3.5a, fzf 0.60), which had the bugs marked ★.
+
+```bash
+mkdir /tmp/v0.2.1 && git archive v0.2.1 | tar -xf - -C /tmp/v0.2.1
+just e2e --src /tmp/v0.2.1
+```
+
+| # | Scenario | v0.2.1 | What fails there |
+|---|---|---|---|
+| 1 ★ | Status bar at every width | 3 of 5 fail | F1 is not on the bar at 80 columns |
+| 2 | Console keys | passes | |
+| 3 ★ | Ctrl+arrows | 2 of 2 fail | right of console 1 comes console 10 |
+| 4 ★ | Asleep consoles | 5 of 5 fail | key, arrow, click and manager start nothing |
+| 5 ★ | Manager | 5 of 6 fail | Enter and F5 do not open the console |
+| 6 | Live preview | 2 of 2 fail | new in this version |
+| 7 ★ | Help | 5 of 5 fail | the first line is cut off, q and Esc do not close it |
+| 8 ★ | Mouse | 6 of 6 fail | a click on a tab does nothing |
+| 9 ★ | Reset | 5 of 6 fail | the terminal is disconnected |
+| 10 ★ | Exit by habit | 2 of 5 fail | five Ctrl+D end the shell, a nested shell loses its exit status |
+| 11 | Bell | 1 of 1 fails | new in this version |
+| 12 ★ | Repair screen | 1 of 2 fails | `clear` is typed into the program |
+| 13 ★ | Reload | 1 of 2 fails | every reload adds the same settings |
+| 14 | Missing fzf or gum | 2 of 2 fail | new in this version |
+| 15 | Two terminals | 4 of 4 fail | new in this version |
+| 16 | Lost connection | passes | |
+| 17 | Install and uninstall | passes | one known bug, see below |
+| 18 | Remote install | 1 of 3 fails | no word about a release being published |
+| 19 | Boot service | 1 of 2 fails | console 1 is skipped while console 10 runs |
+
+## Known bugs
+
+- `src/uninstall.sh` leaves `~/.tmux-persistent-console`, the backup of
+  `~/.tmux.conf`, `~/bin` and an empty line in `.bashrc`.

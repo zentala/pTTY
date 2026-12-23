@@ -355,8 +355,8 @@ else
     MANIFEST_FILE="$(mktemp)"
     if ! curl -fsSL "$REPO_URL_BASE/SHA256SUMS" -o "$MANIFEST_FILE"; then
         echo -e "${RED}❌ Failed to download SHA256SUMS from $REPO_URL_BASE/SHA256SUMS${NC}"
-        echo -e "${RED}   Most likely the release ref '$PTTY_REF' does not exist on GitHub or${NC}"
-        echo -e "${RED}   does not contain SHA256SUMS. Please report this at:${NC}"
+        echo -e "${YELLOW}   A release is being published, try again in a minute.${NC}"
+        echo -e "${RED}   If it still fails after that, please report it at:${NC}"
         echo -e "${RED}     https://github.com/zentala/pTTY/issues${NC}"
         echo -e "${YELLOW}   Workaround (dev install, tracks branch tip):${NC}"
         echo -e "${YELLOW}     curl -sSL https://raw.githubusercontent.com/zentala/pTTY/main/install.sh | PTTY_REF=main bash${NC}"

@@ -63,10 +63,10 @@ render() {
         "$OFF" "$OFF" "$nl" "$OFF" "$DIM" "$OFF" "$OFF"
     echo
     printf ' %sWHAT SURVIVES%s\n' "$CYAN" "$OFF"
-    printf ' %sYes%s  lost SSH, closed laptop, new network: programs go on.\n' "$B" "$OFF"
+    printf ' %sYes%s  lost SSH, closed laptop, new network:%s programs go on.\n' "$B" "$OFF" "${nl:+$nl    }"
     printf ' %sNo%s   server reboot: you get 10 fresh, empty consoles.\n' "$B" "$OFF"
     echo
-    printf ' %spTTY v%s · ptty-doctor checks the setup · github.com/zentala/pTTY%s' "$DIM" "$VERSION" "$OFF"
+    printf ' %spTTY v%s · ptty-doctor checks the setup ·%s github.com/zentala/pTTY%s' "$DIM" "$VERSION" "$nl" "$OFF"
 }
 
 # Any key or click closes. Mouse tracking makes a click arrive as input.
