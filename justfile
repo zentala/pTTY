@@ -14,7 +14,7 @@ syntax:
 # files named in tmux.conf exist and are installed; links in the docs work
 refs:
     bash tools/check-tmux-references.sh
-    bash tools/check-markdown-links.sh README.md CLAUDE.md
+    bash tools/check-markdown-links.sh README.md CLAUDE.md tools/demo/README.md
 
 test:
     bash tests/unit/test-session-list.sh
@@ -27,3 +27,7 @@ lint:
 # install this checkout for the current user and reload a running server
 deploy:
     ./install.sh
+
+# record the README animation and screenshots (Linux), see tools/demo/README.md
+demo:
+    tools/demo/record.sh

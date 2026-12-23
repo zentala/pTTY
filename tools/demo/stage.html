@@ -1,0 +1,65 @@
+<!doctype html>
+<meta charset="utf-8">
+<link rel="stylesheet" href="node_modules/@xterm/xterm/css/xterm.css">
+<style>
+  @font-face { font-family: Term; src: url(fonts/regular.ttf) }
+  @font-face { font-family: Term; font-weight: bold; src: url(fonts/bold.ttf) }
+  body { margin: 0; background: transparent }
+  #stage { display: inline-block; position: relative; background: #0c0c0c }
+  #term { padding: 10px 10px 6px }
+  #strip {
+    display: none; height: 64px; padding: 0 22px; align-items: center;
+    justify-content: space-between; background: #17191d;
+    font: 500 19px/1 "Segoe UI", system-ui, sans-serif; color: #e8eaed;
+  }
+  .tour #strip { display: flex }
+  .tour #stage { border-radius: 10px; overflow: hidden }
+  #keys { display: flex; gap: 8px; align-items: center }
+  kbd {
+    font: 600 17px/1 "Segoe UI", system-ui, sans-serif; color: #17191d; background: #f1f3f5;
+    padding: 9px 13px 10px; border-radius: 7px; box-shadow: 0 4px 0 #9aa0a8;
+  }
+  #keys.down kbd { transform: translateY(3px); box-shadow: 0 1px 0 #9aa0a8; background: #00afff }
+  #pointer { position: absolute; display: none; width: 30px; height: 30px }
+  #pointer.down { transform: scale(.8); transform-origin: 0 0 }
+</style>
+<div id="stage">
+  <div id="term"></div>
+  <div id="strip"><span id="caption"></span><span id="keys"></span></div>
+  <svg id="pointer" viewBox="0 0 22 22"><path d="M2 1l16 9-7 2-3 7z" fill="#fff" stroke="#000" stroke-width="1.5"/></svg>
+</div>
+<script src="node_modules/@xterm/xterm/lib/xterm.js"></script>
+<script src="node_modules/@xterm/addon-unicode11/lib/addon-unicode11.js"></script>
+<script>
+  const el = id => document.getElementById(id)
+  let term
+
+  window.setup = async (cols, rows, tour) => {
+    document.body.className = tour ? 'tour' : ''
+    // xterm measures the font once, so it has to be loaded first.
+    await Promise.all([document.fonts.load('15px Term', 'F\u{F08A9}'), document.fonts.load('bold 15px Term')])
+    term?.dispose()
+    term = new Terminal({
+      cols, rows, fontFamily: 'Term', fontSize: 15, scrollback: 0, allowProposedApi: true,
+      theme: { background: '#0c0c0c' },
+    })
+    term.loadAddon(new Unicode11Addon.Unicode11Addon())
+    term.unicode.activeVersion = '11'
+    term.open(el('term'))
+  }
+  window.feed = text => new Promise(done => term.write(text, done))
+  window.caption = text => { el('caption').textContent = text }
+
+  const names = { Up: '↑', Down: '↓' }
+  window.keys = (combo, down) => {
+    el('keys').innerHTML = combo.split('+').filter(Boolean).map(k => `<kbd>${names[k] ?? k}</kbd>`).join('')
+    el('keys').className = down ? 'down' : ''
+  }
+  window.pointer = (col, row, down) => {
+    const p = el('pointer'), screen = document.querySelector('.xterm-screen').getBoundingClientRect()
+    p.style.display = col ? 'block' : 'none'
+    p.className.baseVal = down ? 'down' : ''
+    p.style.left = screen.left + (col - .5) * screen.width / term.cols + 'px'
+    p.style.top = screen.top + (row - .5) * screen.height / term.rows + 'px'
+  }
+</script>

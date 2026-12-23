@@ -1,0 +1,25 @@
+#!/bin/bash
+# Stand-in for an AI CLI, for recordings only. Asks for permission and rings the
+# terminal bell, as the real ones can.
+printf '\033]2;Migrate billing to v2\007'
+blue=$'\033[1;38;5;39m' green=$'\033[38;5;78m' dim=$'\033[38;5;245m' off=$'\033[0m'
+clear
+cat <<TEXT
+  ${green}✓${off} Added src/billing/v2/client.ts   ${dim}+61${off}
+  ${green}✓${off} Switched 14 callers              ${dim}+38 -52${off}
+  ${green}✓${off} Unit tests                       ${dim}118 passed${off}
+
+  Run this command?
+
+    npm run db:migrate
+
+  ${blue}> Yes${off}
+    No, tell me what to change
+TEXT
+sleep 1.5
+printf '\a'
+read -rs
+printf '\033[4A\033[J  %sRunning npm run db:migrate%s\n' "$dim" "$off"
+sleep 0.7
+printf '  %s✓%s 3 migrations applied\n' "$green" "$off"
+sleep 9999

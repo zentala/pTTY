@@ -54,8 +54,12 @@ pick_console() {
     fzf_version_ge 0.52.0 && opts+=(--highlight-line)
     fzf_version_ge 0.58.0 && opts+=(--pointer="▌")
     # A small screen gets the full width for the list, without a preview.
-    if [ "$(tput cols)" -ge 90 ]; then
-        opts+=(--preview="bash '$SCRIPT_DIR/mission-control.sh' --preview {1}" --preview-window="right:60%")
+    local cols size="right:60%"
+    cols=$(tput cols)
+    if [ "$cols" -ge 90 ]; then
+        [ "$cols" -lt 130 ] && size="right:50%"
+        fzf_version_ge 0.56.0 && size="$size:noinfo"
+        opts+=(--preview="bash '$SCRIPT_DIR/mission-control.sh' --preview {1}" --preview-window="$size")
         fzf_version_ge 0.58.0 && opts+=(--preview-border=left)
     fi
     fzf "${opts[@]}" <<< "$rows"
