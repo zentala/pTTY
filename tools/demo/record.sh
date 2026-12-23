@@ -21,7 +21,7 @@ in_demo() {
 }
 
 stop_demo() {
-    if [ -e "$DEMO" ] && [ ! -e "$DEMO/$MARK" ]; then
+    if [ -L "$DEMO" ] || { [ -e "$DEMO" ] && ! { [ -O "$DEMO" ] && [ -e "$DEMO/$MARK" ]; }; }; then
         echo "$DEMO exists and this script did not make it. Remove it first." >&2
         return 1
     fi
