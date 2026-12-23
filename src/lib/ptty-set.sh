@@ -1,0 +1,53 @@
+#!/bin/bash
+# ptty-set.sh - `ptty set`: show and change the settings in ~/.config/ptty/config.
+# Sourced by ptty after config.sh and rc-files.sh.
+
+INSTALL_DIR="$HOME/.tmux-persistent-console" # where rc-files.sh notes what the uninstaller has to remove
+
+show_settings() {
+    printf '%-7s%-5s%s\n' \
+        login "$(setting login)" "on: \`ssh HOST\` opens the console you used last" \
+        icons "$(setting icons)" "on: the status bar has icons. Your terminal needs a Nerd Font" \
+        awake "$(setting awake)" "1-10: how many consoles start by themselves"
+    printf '\nChange one: ptty set icons on\nThey are kept in %s\n' "$CONFIG"
+}
+
+apply_login() { # <on|off>
+    local file
+    if [ "$1" = off ]; then
+        clean_rc_files "${PTTY_LOGIN_FILES[@]}"
+        echo "login is off. \`ssh HOST\` opens a normal shell. \`ssh -t HOST ptty\` still opens a console."
+        return
+    fi
+    add_login_block
+    file=$(login_file)
+    grep -qsF "${PTTY_LOGIN_BLOCK%%$'\n'*}" "$file" || exit 1 # it has said what to do
+    echo "login is on. \`ssh HOST\` now opens the console you used last, and Ctrl+B D ends the connection."
+    echo "For a normal shell: ssh -t HOST bash"
+}
+
+apply_icons() { # <on|off>
+    tmux set-option -g @ptty_icons "$1" 2> /dev/null
+    if [ "$1" = on ]; then echo "icons are on. From 205 columns up every running tab has one too."
+    else echo "icons are off. The status bar has plain characters."; fi
+}
+
+cmd_set() {
+    local name="${1:-}" value="${2:-}" values="on or off"
+    if [ $# -eq 0 ]; then show_settings; return; fi
+    case "$name" in
+        login|icons) ;;
+        awake) values="a number from 1 to 10" ;;
+        *) usage_error "no setting '$name'. There are login, icons and awake." ;;
+    esac
+    [ -n "$value" ] || usage_error "$name needs a value: $values."
+    [ $# -eq 2 ] && setting_accepts "$name" "$value" || usage_error "$name must be $values, not '${*:2}'."
+    [ "$name=$value" != login=on ] || login_file > /dev/null ||
+        die 1 "login works with bash and zsh, and your shell is ${SHELL:-unknown}." "Use this instead: ssh -t HOST bin/ptty"
+    write_setting "$name" "$value" 2> /dev/null || die 1 "cannot write $CONFIG. Nothing has changed."
+    case "$name" in
+        login) apply_login "$value" ;;
+        icons) apply_icons "$value" ;;
+        awake) echo "awake is $value. Consoles that run already stay."; bash "$DIR/setup.sh" ;;
+    esac
+}

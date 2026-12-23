@@ -27,6 +27,8 @@ two-line scripts that start a file there.
 | `src/help-reference.sh` | the help, and the version number |
 | `src/restart-confirm.sh`, `src/restart-session.sh` | ask, then reset a console |
 | `src/safe-exit.sh` | loaded by `.bashrc` and `.zshrc`; guards `exit` and `Ctrl+D` |
+| `src/login.sh` | read by a login shell after `ptty set login on`; opens the last console |
+| `src/lib/config.sh` | reads and writes `~/.config/ptty/config` |
 | `src/setup.sh` | starts the consoles that should be awake |
 | `src/connect.sh` | `connect-console`, a menu for a plain shell |
 | `src/ptty`, `src/lib/ptty-*.sh` | the `ptty` command |
@@ -39,6 +41,12 @@ two-line scripts that start a file there.
 
 **The status bar runs no script.** It is one tmux format. A script in the bar would
 run every two seconds for every client, and the bar would flicker.
+
+**The settings reach the bar as an option.** `tmux.conf` reads the config once and sets
+`@ptty_icons`; `ptty set icons` sets it on the running server.
+
+**`login.sh` never uses `exec`.** It runs `ptty` and ends the shell only when that went
+well. Otherwise a broken tmux would lock people out of their server.
 
 **A key creates or attaches.** Every console key is `new-session -A`. So a key works
 for an asleep console too, and nothing has to know which consoles exist.

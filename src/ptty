@@ -16,6 +16,12 @@ esac
 source "$DIR/lib/session-list.sh"
 # shellcheck source=lib/ptty-common.sh
 source "$DIR/lib/ptty-common.sh"
+# shellcheck source=lib/config.sh
+source "$DIR/lib/config.sh"
+# shellcheck source=lib/rc-files.sh
+source "$DIR/lib/rc-files.sh"
+# shellcheck source=lib/ptty-set.sh
+source "$DIR/lib/ptty-set.sh"
 # shellcheck source=lib/ptty-list.sh
 source "$DIR/lib/ptty-list.sh"
 # shellcheck source=lib/ptty-read.sh
@@ -29,8 +35,7 @@ cmd_help() {
     cat <<'HELP'
 ptty - see and drive consoles 1-10, here or over ssh
 
-  ptty                      attach to console 1
-  ptty open N               attach to console N
+  ptty [open N]             attach to console N, or to the one you used last
   ptty list [--json]        what every console is doing
   ptty read N [--lines K]   the last K lines (default 50)
   ptty read N --new         only the lines since your last --new read
@@ -40,6 +45,7 @@ ptty - see and drive consoles 1-10, here or over ssh
   ptty wait N               until the shell is back or the bell rings
        [--for idle|bell|quiet|text] [--seconds S] [--match REGEX] [--timeout S]
   ptty reset N --yes        stop everything in N, open a clean shell
+  ptty set [NAME VALUE]     settings: login, icons, awake
   ptty doctor | version | help
 
 N: 1-10, f5, console-5 or the name of another tmux session.
@@ -71,6 +77,9 @@ cmd_open() {
     die 1 "tmux could not start $SESSION. Check the setup with: ptty doctor"
 }
 
+# A person who types `ptty` in a console is there already.
+in_console() { [ -n "${TMUX:-}" ] && [[ "$(tmux display-message -p '#{session_name}')" == console-* ]]; }
+
 cmd_reset() {
     resolve_session "${1:-}"
     [ $# -le 2 ] || usage_error "reset takes one console and --yes."
@@ -85,13 +94,14 @@ main() {
     local command="${1:-}"
     [ $# -gt 0 ] && shift
     case "$command" in
-        "")                  if [ -t 0 ] && [ -t 1 ]; then cmd_open 1; else cmd_help; fi ;;
+        "")                  if [ -t 0 ] && [ -t 1 ] && ! in_console; then cmd_open "$(last_console)"; else cmd_help; fi ;;
         open)                cmd_open "$@" ;;
         list)                cmd_list "$@" ;;
         read)                cmd_read "$@" ;;
         send)                cmd_send "$@" ;;
         wait)                cmd_wait "$@" ;;
         reset)               cmd_reset "$@" ;;
+        set)                 cmd_set "$@" ;;
         doctor)              exec bash "$DIR/doctor.sh" ;;
         version|--version|-V) cmd_version ;;
         help|--help|-h)      cmd_help ;;

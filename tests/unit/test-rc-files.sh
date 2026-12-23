@@ -61,6 +61,15 @@ assert_eq "a missing file is created" "$PTTY_PATH_BLOCK" "$(cat "$FILE")"
 clean_rc_file "$FILE" made > /dev/null
 assert_eq "and removed again" no "$([ -e "$FILE" ] && echo yes || echo no)"
 
+# The file that `ptty set login on` changes.
+login_file_of() { basename "$(HOME="$WORK/home" SHELL="$1" bash -c '. "$1"; login_file' - "$ROOT_DIR/src/lib/rc-files.sh")"; }
+mkdir "$WORK/home"
+assert_eq "bash without a start file: .profile" .profile "$(login_file_of /bin/bash)"
+touch "$WORK/home/.profile" "$WORK/home/.bash_login"
+assert_eq "bash reads the first that exists" .bash_login "$(login_file_of /usr/bin/bash)"
+assert_eq "zsh" .zprofile "$(login_file_of /bin/zsh)"
+rm -r "$WORK/home"
+
 mkdir "$WORK/dotfiles"
 printf 'export A=1\n' > "$WORK/dotfiles/bashrc"
 if ln -s "$WORK/dotfiles/bashrc" "$FILE" 2>/dev/null && [ -L "$FILE" ]; then

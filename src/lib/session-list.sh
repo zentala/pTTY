@@ -30,6 +30,14 @@ wake_session() {
         || tmux has-session -t "=$1" 2>/dev/null
 }
 
+# The console somebody looked at last, or console-1.
+last_console() {
+    local last
+    last=$(tmux list-sessions -F '#{session_last_attached} #{session_name}' 2>/dev/null |
+        grep -E '^[1-9][0-9]* console-([1-9]|10)$' | sort -n | tail -n 1)
+    [ -n "$last" ] && echo "${last#* }" || echo console-1
+}
+
 # 95 -> "1m", 7300 -> "2h"
 format_age() {
     local s="$1"
