@@ -32,6 +32,9 @@ the screen a user sees, with the status bar and popups.
 - `lib/harness.sh`: the helpers. `start_ptty`, `key C-F11`, `click_text " F3 "`,
   `expect "what should happen" on_console 3`.
 - `lib/run-case.sh`: gives each case its own process and servers.
+- `lib/old-release.sh`: unpacks v0.2.1, which the upgrade case installs first. It
+  needs that tag in your clone: `git fetch --tags`. Without git, name a directory
+  that holds v0.2.1: `OLD=/tmp/v0.2.1 just e2e-matrix`.
 - `run.sh` runs the cases in parallel, `matrix.sh` runs `run.sh` in containers.
 
 `expect` waits until something is true, up to 10 seconds; do not add `sleep`. A
@@ -57,7 +60,7 @@ just e2e --src /tmp/v0.2.1
 | 5 ★ | Manager | 5 of 6 fail | Enter and F5 do not open the console |
 | 6 | Live preview | 2 of 2 fail | new in this version |
 | 7 ★ | Help | 5 of 5 fail | the first line is cut off, q and Esc do not close it |
-| 8 ★ | Mouse | 6 of 6 fail | a click on a tab does nothing |
+| 8 ★ | Mouse | 6 of 7 fail | a click on a tab does nothing |
 | 9 ★ | Reset | 5 of 6 fail | the terminal is disconnected |
 | 10 ★ | Exit by habit | 2 of 5 fail | five Ctrl+D end the shell, a nested shell loses its exit status |
 | 11 | Bell | 1 of 1 fails | new in this version |
@@ -66,11 +69,17 @@ just e2e --src /tmp/v0.2.1
 | 14 | Missing fzf or gum | 2 of 2 fail | new in this version |
 | 15 | Two terminals | 4 of 4 fail | new in this version |
 | 16 | Lost connection | passes | |
-| 17 | Install and uninstall | passes | one known bug, see below |
-| 18 | Remote install | 1 of 3 fails | no word about a release being published |
+| 17 ★ | Install and uninstall | 1 of 6 fails | installing over itself disconnects a terminal that shows the help; one known bug, see below |
+| 18 | Remote install | 1 of 3 fails | a failed download does not name its causes |
 | 19 | Boot service | 1 of 2 fails | console 1 is skipped while console 10 runs |
-| 20 | Findings of the code review | not measured | they were bugs of a version that was never released |
+| 20 ★ | Findings of the code review | 9 of 11 fail | console 1 is not created while console 10 runs, `exit` in a subshell asks; four stop because the old manager looks different |
 | 21 | The `ptty` command | skipped | new in this version |
+| 22 ★ | Reset of another console | 3 of 4 fail | no tab menu, and the manager cannot reset a chosen row; `ptty reset` is new and skipped |
+| 23 | Upgrade | 3 of 4 fail | the cases look for the keys and files of this version |
+| 24 ★ | `connect-console`, `ptty-doctor` | 1 of 4 fails | a closed console 1 opens console 10 |
+
+The wheel case and the cases of 18 and 22 to 24 were also seen failing on copies of
+this version with one line broken.
 
 ## Known bugs
 

@@ -355,7 +355,8 @@ else
     MANIFEST_FILE="$(mktemp)"
     if ! curl -fsSL "$REPO_URL_BASE/SHA256SUMS" -o "$MANIFEST_FILE"; then
         echo -e "${RED}❌ Failed to download SHA256SUMS from $REPO_URL_BASE/SHA256SUMS${NC}"
-        echo -e "${YELLOW}   A release is being published, try again in a minute.${NC}"
+        echo -e "${YELLOW}   Either the network is down, or a new release may be on its way.${NC}"
+        echo -e "${YELLOW}   Check your connection and try again in a few minutes.${NC}"
         echo -e "${RED}   If it still fails after that, please report it at:${NC}"
         echo -e "${RED}     https://github.com/zentala/pTTY/issues${NC}"
         echo -e "${YELLOW}   Workaround (dev install, tracks branch tip):${NC}"
