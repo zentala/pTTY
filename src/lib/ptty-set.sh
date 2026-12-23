@@ -5,10 +5,11 @@
 INSTALL_DIR="$HOME/.tmux-persistent-console" # where rc-files.sh notes what the uninstaller has to remove
 
 show_settings() {
-    printf '%-7s%-5s%s\n' \
+    printf '%-9s%-5s%s\n' \
         login "$(setting login)" "on: \`ssh HOST\` opens the console you used last" \
         icons "$(setting icons)" "on: the status bar has icons. Your terminal needs a Nerd Font" \
-        awake "$(setting awake)" "1-10: how many consoles start by themselves"
+        awake "$(setting awake)" "1-10: how many consoles start by themselves" \
+        updates "$(setting updates)" "on: the help (F12) says when a new version is out"
     printf '\nChange one: ptty set icons on\nThey are kept in %s\n' "$CONFIG"
 }
 
@@ -41,13 +42,18 @@ apply_icons() { # <on|off>
     else echo "icons are off. The status bar has plain characters."; fi
 }
 
+apply_updates() { # <on|off>
+    if [ "$1" = on ]; then echo "updates is on. The help (F12) asks GitHub for the newest version, once a day at most."
+    else echo "updates is off. pTTY asks GitHub only when you run: ptty update"; fi
+}
+
 cmd_set() {
     local name="${1:-}" value="${2:-}" values="on or off"
     if [ $# -eq 0 ]; then show_settings; return; fi
     case "$name" in
-        login|icons) ;;
+        login|icons|updates) ;;
         awake) values="a number from 1 to 10" ;;
-        *) usage_error "no setting '$name'. There are login, icons and awake." ;;
+        *) usage_error "no setting '$name'. There are login, icons, awake and updates." ;;
     esac
     [ -n "$value" ] || usage_error "$name needs a value: $values."
     [ $# -eq 2 ] && setting_accepts "$name" "$value" || usage_error "$name must be $values, not '${*:2}'."
@@ -61,5 +67,6 @@ cmd_set() {
         login) apply_login "$value" ;;
         icons) apply_icons "$value" ;;
         awake) echo "awake is $value. Consoles that run already stay."; bash "$DIR/setup.sh" ;;
+        updates) apply_updates "$value" ;;
     esac
 }

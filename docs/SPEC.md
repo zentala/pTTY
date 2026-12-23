@@ -107,9 +107,23 @@ of them. The exceptions are in [if pTTY breaks](remote-access.md#if-ptty-breaks)
 | `login` | `PTTY_LOGIN=on` | off |
 | `icons` | `PTTY_ICONS=on` | off |
 | `awake` | `PTTY_AWAKE=6` | 4 |
+| `updates` | `PTTY_UPDATES=off` | on |
 
 `ptty set login on` also adds three lines to the start file of the login shell. A line
 written by hand counts for login after the next install or update.
+
+## Updates
+
+- `ptty update` installs the published version when it is newer, and prints the old and the
+  new one. No program ends. When yours is current or newer it changes nothing.
+- `ptty update --check` prints one line. It ends with 0 when it has an answer, whether or
+  not there is a new version, and with 1 when it has none. It takes 5 seconds at most.
+- Opening the help starts the same check in the background when the last one is more than
+  a day old. The help does not wait for it. When the last answer was a newer version, the
+  last line of the help says `New version: ptty update`.
+- `ptty-doctor` checks too. No answer is a hint, not a problem.
+- The check reads `install.sh` from the `main` branch on GitHub and sends nothing about the
+  user. With `updates off` only `ptty update` and `ptty update --check` ask.
 
 ## Leaving
 

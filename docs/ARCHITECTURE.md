@@ -33,6 +33,7 @@ two-line scripts that start a file there.
 | `src/setup.sh` | starts the consoles that should be awake |
 | `src/connect.sh` | `connect-console`, a menu for a plain shell |
 | `src/ptty`, `src/lib/ptty-*.sh` | the `ptty` command |
+| `src/lib/ptty-update.sh` | `ptty update`, and the check for a new version in the help and `ptty-doctor` |
 | `src/lib/session-list.sh` | what each console is doing, for the manager and `ptty` |
 | `src/tmux-console.service` | the systemd user service |
 | `src/uninstall.sh`, `src/lib/{changed-files,tmux-conf,commands,rc-files}.sh` | what install and uninstall share: copies of what the user changed, the user's config, `~/bin`, shell start files |
@@ -77,7 +78,11 @@ is missing.
 It checks the hash of `SHA256SUMS` first and then each file against it. All files are
 complete and checked before the first installed file changes.
 
-It keeps notes in the install folder for the uninstaller and `ptty-doctor`:
+`ptty update` downloads `install.sh` as a whole, reads the version in it and runs it with
+`--update` when it is newer. The help keeps the last answer in
+`~/.local/state/ptty/.newest`; the date of that file is the date of the check.
+
+`install.sh` keeps notes in the install folder for the uninstaller and `ptty-doctor`:
 
 | Note | Holds |
 |---|---|

@@ -14,6 +14,9 @@ versioning is [SemVer](https://semver.org/).
   Font. A new install asks; `--icons on|off` answers for scripts. An upgrade keeps the icons.
 - `ptty set awake N`: how many consoles start by themselves, 1 to 10. `ptty set` shows all
   settings. They are kept in `~/.config/ptty/config`.
+- `ptty update` installs a new version, and `ptty update --check` says whether there is one.
+  The help (F12) and `ptty-doctor` say it too. The help asks GitHub once a day at most, in
+  the background, and sends nothing about you; `ptty set updates off` stops that.
 - `ptty` without arguments opens the console you used last, and `ptty 3` opens console 3.
 - [Instructions for an agent](docs/install-for-agents.md) that installs pTTY for you.
 - Settings for AI programs: Shift+Enter is a key of its own (tmux 3.5 or newer),

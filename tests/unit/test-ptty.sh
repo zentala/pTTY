@@ -95,8 +95,8 @@ rejects "--seconds without --for quiet" 2 "only with --for quiet" wait 5 --secon
 rejects "--timeout 0" 2 "whole number" wait 5 --timeout 0
 rejects "reset without --yes" 2 "ptty reset 5 --yes" reset 5
 assert_eq "reset without --yes touches nothing" 0 "$(grep -c respawn "$TMUX_LOG")"
-rejects "a setting that does not exist" 2 "login, icons and awake" set colour on
-for name in login icons awake; do
+rejects "a setting that does not exist" 2 "login, icons, awake and updates" set colour on
+for name in login icons awake updates; do
     rejects "$name without a value" 2 "$name needs a value" set "$name"
     rejects "$name with an empty value" 2 "$name needs a value" set "$name" ""
     rejects "$name with a wrong value" 2 "$name must be" set "$name" yes
@@ -105,6 +105,7 @@ done
 rejects "awake 11" 2 "a number from 1 to 10, not '11'" set awake 11
 SHELL=/usr/bin/fish rejects "login with fish" 1 "ssh -t HOST bin/ptty" set login on
 assert_eq "a refused setting writes nothing" no "$([ -e "$HOME/.config" ] && echo yes || echo no)"
+rejects "update with something else" 2 "only --check" update now
 rejects "open without a terminal" 1 "ssh -t HOST ptty open 5" open 5
 rejects "asleep: read" 3 "ptty send 3" read 3
 rejects "asleep: wait" 3 "ptty send 3" wait 3

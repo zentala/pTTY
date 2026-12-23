@@ -66,7 +66,8 @@ fzf_at_least() {
 # --- start and stop ---------------------------------------------------------
 
 # A home directory nothing outside this case can see. Commands that would reach
-# the real machine (sudo, systemctl, loginctl) are replaced by ones that do nothing.
+# the real machine (sudo, systemctl, loginctl) are replaced by ones that do nothing, and
+# there is no network: curl fails as if offline. release.sh puts a better one there.
 make_home() {
     export HOME="$WORK/home" TMUX_TMPDIR="$WORK/tmux" SHELL=/bin/bash
     export USER="${USER:-$(id -un)}" LC_ALL=C.UTF-8 TERM=xterm-256color
@@ -77,6 +78,7 @@ make_home() {
     for name in sudo systemctl loginctl; do
         printf '#!/bin/sh\nexit 0\n' > "$WORK/bin/$name"
     done
+    printf '#!/bin/sh\nexit 6\n' > "$WORK/bin/curl"
     chmod +x "$WORK/bin/"*
     export PATH="$WORK/bin:$PATH"
 }
