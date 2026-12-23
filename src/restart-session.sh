@@ -15,4 +15,6 @@ fi
 
 tmux kill-window -a -t "=$session:" 2>/dev/null
 tmux clear-history -t "=$session:" 2>/dev/null
+# -C only clears the "needs you" mark; it kills nothing.
+tmux kill-session -C -t "=$session" 2>/dev/null
 tmux respawn-window -k -t "=$session:"

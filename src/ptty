@@ -1,0 +1,100 @@
+#!/bin/bash
+# ptty - see and drive consoles from a shell, a script or another machine.
+# The commands live in lib/ptty-*.sh. Data goes to stdout, errors to stderr.
+# Exit codes: 0 ok, 1 failure, 2 wrong usage, 3 console asleep, 124 timeout.
+
+DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+# A plain `ssh host ptty` often has no locale, and tmux then prints _ for
+# every character outside ASCII.
+case "${LC_ALL:-${LC_CTYPE:-${LANG:-}}}" in
+    *[Uu][Tt][Ff]-8*|*[Uu][Tt][Ff]8*) ;;
+    *) unset LC_ALL; export LC_CTYPE=C.UTF-8 ;;
+esac
+
+# shellcheck source=lib/session-list.sh
+source "$DIR/lib/session-list.sh"
+# shellcheck source=lib/ptty-common.sh
+source "$DIR/lib/ptty-common.sh"
+# shellcheck source=lib/ptty-list.sh
+source "$DIR/lib/ptty-list.sh"
+# shellcheck source=lib/ptty-read.sh
+source "$DIR/lib/ptty-read.sh"
+# shellcheck source=lib/ptty-send.sh
+source "$DIR/lib/ptty-send.sh"
+# shellcheck source=lib/ptty-wait.sh
+source "$DIR/lib/ptty-wait.sh"
+
+cmd_help() {
+    cat <<'HELP'
+ptty - see and drive consoles 1-10, here or over ssh
+
+  ptty                      attach to console 1
+  ptty open N               attach to console N
+  ptty list [--json]        what every console is doing
+  ptty read N [--lines K]   the last K lines (default 50)
+  ptty read N --new         only the lines since your last --new read
+       [--as NAME]          each reader name keeps its own place
+  ptty send N TEXT          type TEXT and press Enter; "-" pastes stdin
+       [--no-enter]         do not press Enter
+  ptty wait N               until the shell is back or the bell rings
+       [--for idle|bell|quiet|text] [--seconds S] [--match REGEX] [--timeout S]
+  ptty reset N --yes        stop everything in N, open a clean shell
+  ptty doctor | version | help
+
+N: 1-10, f5, console-5 or the name of another tmux session.
+Exit codes: 0 ok, 1 failure, 2 wrong usage, 3 console asleep, 124 timeout.
+
+  ssh HOST ptty send 5 npm test
+  ssh HOST ptty wait 5
+  ssh HOST ptty read 5 --new
+  ssh -t HOST ptty open 5
+HELP
+}
+
+# mission-control.sh holds a version that scripts/release.sh keeps current.
+cmd_version() {
+    sed -n 's/^VERSION="\([^"]*\)".*/pTTY v\1/p' "$DIR/mission-control.sh"
+}
+
+cmd_open() {
+    [ $# -le 1 ] || usage_error "open takes one console."
+    resolve_session "${1:-}"
+    if [ -n "${TMUX:-}" ]; then
+        wake_session "$SESSION" && exec tmux switch-client -t "=$SESSION"
+    elif [ -t 0 ] && [ -t 1 ]; then
+        wake_session "$SESSION" && exec tmux attach-session -t "=$SESSION"
+    else
+        die 1 "attaching needs a terminal. Over ssh add -t: ssh -t HOST ptty open $(short_name)"
+    fi
+    die 1 "tmux could not start $SESSION. Check the setup with: ptty doctor"
+}
+
+cmd_reset() {
+    resolve_session "${1:-}"
+    [ $# -le 2 ] || usage_error "reset takes one console and --yes."
+    [ "${2:-}" = "--yes" ] || die 2 \
+        "reset stops everything in $SESSION and erases its output." \
+        "To do it, run: ptty reset $(short_name) --yes"
+    bash "$DIR/restart-session.sh" "$SESSION" || die 1 "could not reset $SESSION."
+}
+
+main() {
+    local command="${1:-}"
+    [ $# -gt 0 ] && shift
+    case "$command" in
+        "")                  if [ -t 0 ] && [ -t 1 ]; then cmd_open 1; else cmd_help; fi ;;
+        open)                cmd_open "$@" ;;
+        list)                cmd_list "$@" ;;
+        read)                cmd_read "$@" ;;
+        send)                cmd_send "$@" ;;
+        wait)                cmd_wait "$@" ;;
+        reset)               cmd_reset "$@" ;;
+        doctor)              exec bash "$DIR/doctor.sh" ;;
+        version|--version|-V) cmd_version ;;
+        help|--help|-h)      cmd_help ;;
+        *)                   usage_error "unknown command '$command'." ;;
+    esac
+}
+
+main "$@"

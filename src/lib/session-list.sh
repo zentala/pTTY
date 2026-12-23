@@ -1,6 +1,6 @@
 #!/bin/bash
-# session-list.sh - rows for the manager (F11).
-# Sourced by mission-control.sh. Needs only tmux, so unit tests can stub it.
+# session-list.sh - what every console is doing, and the rows of the manager (F11).
+# Sourced by mission-control.sh and ptty. Needs only tmux, so unit tests can stub it.
 #
 # Row format, tab separated:  session <TAB> visible text
 # The session name travels in its own field and is never parsed back out of the
@@ -12,6 +12,20 @@ C_DIM=$'\033[38;5;246m'; C_FAINT=$'\033[38;5;242m'; C_OFF=$'\033[0m'
 # True when the command is an interactive shell, i.e. the console is idle.
 is_shell() {
     case "${1#-}" in bash|zsh|sh|fish|dash|ksh|ash|"") return 0 ;; *) return 1 ;; esac
+}
+
+# One word for what a console is doing: needs-you, running, idle or asleep.
+# Arguments: the command and the alerts, both as list_raw prints them.
+console_state() {
+    case "$2" in *!*) echo "needs-you"; return ;; esac
+    if [ "$1" = "asleep" ]; then echo "asleep"
+    elif is_shell "$1"; then echo "idle"
+    else echo "running"; fi
+}
+
+# Starts a console that does not exist yet.
+wake_session() {
+    tmux has-session -t "=$1" 2>/dev/null || tmux new-session -d -s "$1" -n main
 }
 
 # 95 -> "1m", 7300 -> "2h"
@@ -47,15 +61,15 @@ build_session_list() {
         local key="   " mark="○" color="$C_DIM" what="idle" detail="$path"
         [[ "$session" =~ ^console-([0-9]+)$ ]] && key=$(printf '%-3s' "F${BASH_REMATCH[1]}")
         [ "$key" = "   " ] && detail="$session  $path"
-        if [ "$cmd" = "asleep" ]; then
-            printf '%s\t%s %s· asleep%s\n' "$session" "$key" "$C_FAINT" "$C_OFF"
-            continue
-        elif ! is_shell "$cmd"; then
-            mark="●"; color="$C_GREEN"; what="$cmd"
-            # AI CLIs put the task they work on in the terminal title.
-            [ -n "$title" ] && [ "$title" != "$host" ] && detail="$title"
-        fi
-        case "$alerts" in *!*) mark="!"; color="$C_AMBER"; what="needs you" ;; esac
+        # AI CLIs put the task they work on in the terminal title.
+        ! is_shell "$cmd" && [ -n "$title" ] && [ "$title" != "$host" ] && detail="$title"
+        case "$(console_state "$cmd" "$alerts")" in
+            asleep)
+                printf '%s\t%s %s· asleep%s\n' "$session" "$key" "$C_FAINT" "$C_OFF"
+                continue ;;
+            running)   mark="●"; color="$C_GREEN"; what="$cmd" ;;
+            needs-you) mark="!"; color="$C_AMBER"; what="needs you" ;;
+        esac
         [ "$session" = "$CURRENT_SESSION" ] && key="${C_CYAN}${key}${C_OFF}"
         printf '%s\t%s %s%s %-9.9s%s %4s  %s\n' "$session" "$key" "$color" "$mark" "$what" "$C_OFF" \
             "$(format_age $((now - ${active:-$now})))" "$detail"

@@ -73,7 +73,7 @@ if [ "$DRY_RUN" -eq 1 ]; then
     echo "  2. Create directories:             $INSTALL_DIR, $BIN_DIR"
     echo "  3. Copy scripts:                   src/* → $INSTALL_DIR/"
     echo "  4. Install tmux.conf:              $INSTALL_DIR/tmux.conf → ~/.tmux.conf (backup made)"
-    echo "  5. Add PATH + safe-exit hooks to:  ~/.bashrc, ~/.zshrc"
+    echo "  5. Add PATH + safe-exit hooks to:  ~/.bashrc, ~/.zshrc, ~/.zshenv"
     echo "  6. Install systemd user service:   ~/.config/systemd/user/tmux-console.service"
     echo "  7. Enable user lingering:          loginctl enable-linger \$USER"
     echo "  8. Enable + start service:         systemctl --user enable --now tmux-console.service"
@@ -395,7 +395,7 @@ else
         safe-exit.sh console-help.sh help-reference.sh \
         status-format-v4.tmux \
         theme-config.sh mission-control.sh popup.sh \
-        restart-confirm.sh restart-session.sh; do
+        restart-confirm.sh restart-session.sh ptty; do
         if ! curl -fsSL "$REPO_URL_BASE/src/$f" -o "$INSTALL_DIR/$f"; then
             echo -e "${RED}❌ Failed to download $f from $REPO_URL_BASE/src/$f${NC}"
             exit 1
@@ -413,7 +413,8 @@ else
     done
 
     mkdir -p "$INSTALL_DIR/lib"
-    for f in session-list.sh; do
+    for f in session-list.sh ptty-common.sh ptty-list.sh ptty-read.sh \
+        ptty-send.sh ptty-wait.sh; do
         if ! curl -fsSL "$REPO_URL_BASE/src/lib/$f" -o "$INSTALL_DIR/lib/$f"; then
             echo -e "${RED}❌ Failed to download lib/$f${NC}"
             exit 1
@@ -463,7 +464,7 @@ restart-confirm.sh restart-session.sh doctor.sh install.sh "
 fi
 
 # Make scripts executable
-chmod +x "$INSTALL_DIR"/*.sh
+chmod +x "$INSTALL_DIR"/*.sh "$INSTALL_DIR/ptty"
 
 # Backup existing tmux config
 if [ -f "$HOME/.tmux.conf" ]; then
@@ -478,6 +479,12 @@ cat "$INSTALL_DIR/tmux.conf" >> "$HOME/.tmux.conf"
 
 # Create convenient commands
 echo -e "${YELLOW}🔗 Creating command aliases...${NC}"
+
+# Create ptty, the command for shells, scripts and other machines
+cat > "$BIN_DIR/ptty" << 'EOF'
+#!/bin/bash
+exec ~/.tmux-persistent-console/ptty "$@"
+EOF
 
 # Create setup command
 cat > "$BIN_DIR/setup-console-sessions" << 'EOF'
@@ -541,7 +548,36 @@ append_rc_block() {
     } >> "$rc_file"
 }
 
+# `ssh host ptty list` runs a shell that is not interactive. Many .bashrc files
+# return early there, so the block above never runs; zsh reads only .zshenv.
+# Put PATH at the top of a file such a shell does read, and create the file if
+# the login shell needs it. The file is written in place, because it may be a
+# link into a dotfiles repository.
+PATH_MARKER_START="# >>> pTTY path >>>"
+PATH_MARKER_END="# <<< pTTY path <<<"
+
+prepend_path_block() {
+    local rc_file="$1" old=""
+    if [ -f "$rc_file" ]; then
+        ! grep -qF "$PATH_MARKER_START" "$rc_file" || return 0
+        old="$(cat "$rc_file"; echo x)" # x keeps the line breaks at the end
+    fi
+    {
+        echo "$PATH_MARKER_START"
+        # shellcheck disable=SC2016
+        echo 'case ":$PATH:" in *":$HOME/bin:"*) ;; *) export PATH="$HOME/bin:$PATH" ;; esac'
+        echo "$PATH_MARKER_END"
+        printf '%s' "${old%x}"
+    } > "$rc_file"
+}
+
 echo -e "${YELLOW}🛤️  Ensuring $BIN_DIR is on PATH...${NC}"
+if [ -f "$HOME/.bashrc" ] || [[ "${SHELL:-}" == */bash ]]; then
+    prepend_path_block "$HOME/.bashrc"
+fi
+if [ -f "$HOME/.zshrc" ] || [[ "${SHELL:-}" == */zsh ]]; then
+    prepend_path_block "$HOME/.zshenv"
+fi
 append_rc_block "$HOME/.bashrc"
 append_rc_block "$HOME/.zshrc"
 
@@ -655,6 +691,7 @@ echo ""
 echo -e "${BLUE}🚀 Quick Start:${NC}"
 echo -e "   ${YELLOW}connect-console${NC}           # Interactive session menu"
 echo -e "   ${YELLOW}tmux attach -t console-1${NC}  # Direct to console-1"
+echo -e "   ${YELLOW}ptty help${NC}                # Read, send and wait from a shell or over ssh"
 echo -e "   ${YELLOW}ptty-doctor${NC}              # Health check for bug reports"
 echo ""
 echo -e "${BLUE}🔥 Function Keys (from within tmux):${NC}"

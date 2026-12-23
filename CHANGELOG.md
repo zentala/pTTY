@@ -7,6 +7,12 @@ versioning is [SemVer](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- The `ptty` command: `list`, `read`, `send`, `wait`, `open` and `reset` a
+  console from a shell, a script or another machine over plain ssh, without
+  staying attached. `ptty read 5 --new` prints only what is new since your last
+  read. See [docs/agents.md](docs/agents.md).
+- The installer puts `~/bin` on `PATH` for shells that are not interactive too
+  (top of `~/.bashrc`, `~/.zshenv`), so `ssh host ptty list` finds the command.
 - Mouse support on the status bar: click a tab to open that console, click
   F11 or F12 to open them, right-click a tab for its menu (tmux 3.4 or newer).
 - Tabs show state: here, running, needs you (the program rang the bell), idle,
