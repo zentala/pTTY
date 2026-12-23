@@ -57,11 +57,11 @@ render() {
     row "exit"        "asks you first"   "Right-click" "$menu"
     row "Lost SSH?"   "just reconnect"   "Wheel"      "scroll back"
     end_pair
-    # Every line fits 38 columns on a narrow screen, so no word breaks there.
+    # Every line fits 37 columns on a narrow screen, so no word breaks there.
     local nl="" more=" " sep=" · "
     [ "$COLS" -lt 76 ] && { nl=$'\n'; more=$'\n      '; sep=$'\n '; }
-    printf ' %sTABS%s%s An asleep console starts when opened.%s\n' "$CYAN" "${nl:- }" "$DIM" "$OFF"
-    printf ' \033[1;38;5;16;48;5;39m F1 %s you are here  \033[1;38;5;114m F2 %s running  %s \033[1;38;5;16;48;5;214m F3 %s needs you %s F4 %s idle  \033[38;5;239m F5 %s asleep\n' \
+    printf ' %sTABS%s%s Asleep consoles start when opened.%s\n' "$CYAN" "${nl:- }" "$DIM" "$OFF"
+    printf ' \033[1;38;5;16;48;5;39m F1 %s you are here  \033[1;38;5;114m F2 %s running  %s \033[1;38;5;16;48;5;214m F3 %s needs you %s F4 %s idle \033[38;5;239m F5 %s asleep\n' \
         "$OFF" "$OFF" "$nl" "$OFF" "$DIM" "$OFF" "$OFF"
     echo
     printf ' %sWHAT SURVIVES%s\n' "$CYAN" "$OFF"
