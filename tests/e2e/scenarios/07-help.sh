@@ -45,3 +45,12 @@ test_56x30_scrolls() {
     type_text q
     expect "q returns to the console" back_in_the_console
 }
+
+test_40_columns_break_no_word() {
+    open_help 40x50 "$LAST_LINE"
+    local line
+    for line in "console starts when opened." "asleep" "lost SSH, closed laptop," \
+        "server reboot: the consoles" "ptty-doctor checks the setup"; do
+        sees "$line" || fail "not on one line: $line"
+    done
+}
