@@ -1,20 +1,41 @@
 #!/bin/bash
 # Stand-in for a system upgrade, for recordings only. It prints fixed text and
-# installs nothing: a meter that counts 480 packages in about 150 seconds.
+# installs nothing: a log line for each step, and below it a meter that counts
+# 480 packages in about 150 seconds.
 # NOTE(intent): it then works on for a while, as an upgrade does after its last
 # package. Films end in that rest, so the page never shows a finished job in a
 # console whose tab says "running".
 readonly PACKAGES=480 STEP=3 CELLS=30
+readonly NAMES=(
+    apt base-files bash bsdutils ca-certificates coreutils curl dash debconf dpkg
+    e2fsprogs findutils gcc-base git gnupg grep gzip hostname init-system-helpers iproute2
+    less libacl1 libc-bin libc6 libcap2 libcurl4 libexpat1 libffi8 libgcc-s1 libgnutls30
+    libidn2-0 liblzma5 libncurses6 libpam-modules libpam-runtime libpcre2-8-0 libreadline8 libselinux1 libsqlite3-0 libssl3
+    libstdc++6 libsystemd0 libtinfo6 libudev1 libuuid1 libxml2 libzstd1 locales login logrotate
+    lsb-base man-db mawk mount nano ncurses-base netbase openssh-client openssh-server openssl
+    passwd perl-base procps python3 python3-minimal readline-common rsync rsyslog sed sudo
+    systemd systemd-sysv sysvinit-utils tar tmux tzdata ucf util-linux vim-common zlib1g
+)
 printf '\033]2;System upgrade\007'
 green=$'\033[38;5;114m' dim=$'\033[38;5;242m' off=$'\033[0m'
 bar() { printf '%*s' "$1" '' | tr ' ' "$2"; }
 
-printf '%d packages can be upgraded.\n\nUpgrading the system\n' "$PACKAGES"
-for ((n = 0; n <= PACKAGES; n += STEP)); do
-    cells=$((n * CELLS / PACKAGES))
-    printf '\r\033[K  %s%s%s%s%s  %d of %d' \
-        "$green" "$(bar "$cells" '#')" "$dim" "$(bar $((CELLS - cells)) '-')" "$off" "$n" "$PACKAGES"
+# The three lines that stay at the bottom while the log runs above them.
+meter() {
+    local cells=$(($1 * CELLS / PACKAGES))
+    printf '\nUpgrading the system\n  %s%s%s%s%s  %d of %d' \
+        "$green" "$(bar "$cells" '#')" "$dim" "$(bar $((CELLS - cells)) '-')" "$off" "$1" "$PACKAGES"
+}
+
+printf '%d packages can be upgraded.\n' "$PACKAGES"
+meter 0
+for ((step = 1; step <= PACKAGES / STEP; step++)); do
     sleep "${UPGRADE_PACE:-0.94}"
+    verb='Unpacking'
+    ((step > ${#NAMES[@]})) && verb='Setting up'
+    # Up to the empty line above the meter, clear from there, write the log line, then the meter again.
+    printf '\033[2A\r\033[J%s%s %s ...%s\n' "$dim" "$verb" "${NAMES[(step - 1) % ${#NAMES[@]}]}" "$off"
+    meter $((step * STEP))
 done
 sleep "${UPGRADE_REST:-600}"
 printf '\n\nDone. %d packages are up to date.\n' "$PACKAGES"
