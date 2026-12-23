@@ -103,7 +103,9 @@ test_programs() {
     install "$SRC"
     printf '#!/bin/bash\n[ "$1" = -V ] && echo "tmux 3.1c" && exit\nexec %s "$@"\n' "$(command -v tmux)" > "$WORK/bin/tmux"
     chmod +x "$WORK/bin/tmux"
-    finds "tmux 3.1 is too old, pTTY needs 3.2"
+    finds "tmux 3.1c is too old, pTTY needs 3.2"
+    sed -i 's/tmux 3.1c/tmux master/' "$WORK/bin/tmux"
+    install "$SRC" --update; healthy "in a tmux built from source"
     rm "$WORK/bin/tmux"; hash -r
     hide_commands fzf; finds "fzf is missing"
     hide_commands tmux; not doctor || fail "it is healthy without tmux"; says "✗ tmux is missing"

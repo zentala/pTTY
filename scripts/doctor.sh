@@ -40,8 +40,9 @@ check_programs() {
     if ! command -v tmux > /dev/null; then
         bad "tmux is missing" "sudo apt-get install tmux"
     else
-        version=$(tmux -V | tr -cd '0-9.')
-        if ! at_least "$version" 3.2; then bad "tmux $version is too old, pTTY needs 3.2" "sudo apt-get install --only-upgrade tmux"
+        version=$(tmux -V); version="${version#tmux }"
+        if [[ "$version" == [a-z]* ]]; then ok "tmux $version, a build from source"
+        elif ! at_least "$version" 3.2; then bad "tmux $version is too old, pTTY needs 3.2" "sudo apt-get install --only-upgrade tmux"
         elif ! at_least "$version" 3.4; then hint "tmux $version" "Clicks on tabs need tmux 3.4, Shift+Enter needs 3.5"
         elif ! at_least "$version" 3.5; then hint "tmux $version" "Shift+Enter needs tmux 3.5"
         else ok "tmux $version"; fi
