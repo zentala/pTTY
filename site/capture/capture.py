@@ -3,13 +3,13 @@
 
 usage: python3 site/capture/capture.py [remote] [stage] [use]   (Linux: tmux 3.4+, fzf, git)
 
-Without a name it records everything. The machine must be called `server`: from
-110 columns the status bar shows user@host (docker run --hostname server).
+Without a name it records everything. The machine must be called `server`: the
+wide status bar shows user@host (docker run --hostname server).
 
 Starts this checkout on a private stage (stage.py), with stand-in programs that
 print fixed text, attaches a real client inside a second tmux (screen.py) and
 reads that client's screen with `capture-pane -e`. Your own sessions are not touched.
-Writes site/src/data/screens-110.json, screens-48.json, stage-110.json, stage-48.json and remote.json.
+Writes site/src/data/screens-120.json, screens-48.json, stage-120.json, stage-48.json and remote.json.
 """
 import json
 import socket
@@ -27,12 +27,12 @@ ASLEEP = (9, 10)
 UPGRADE = "sudo apt full-upgrade"
 # The meter of programs/upgrade takes about 151 seconds; the film ends on "480 of 480".
 UPGRADE_SECONDS = 154
-# Every screen is recorded for a desktop and for a phone. From 110 columns the bar
-# shows the logo, user@host and the names of F11 and F12.
+# Every screen is recorded for a desktop and for a phone. With icons on, the bar
+# shows user@host from 120 columns, and an icon on every tab from 93.
 # The demo of the first page: 18 rows is the lowest screen on which the manager
 # shows all ten consoles. It is a new server, where setup starts four consoles and
 # six sleep.
-WIDE, NARROW = 110, 48
+WIDE, NARROW = 120, 48
 STAGE_ROWS, USE_ROWS = 18, 24
 STAGE_ASLEEP = (5, 6, 7, 8, 9, 10)
 HOST = "server"
