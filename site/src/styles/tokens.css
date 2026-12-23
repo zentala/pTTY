@@ -5,19 +5,19 @@
  */
 @font-face {
   font-family: Archivo;
-  src: url('/fonts/archivo.woff2') format('woff2');
+  src: url('../fonts/archivo.woff2') format('woff2');
   font-weight: 400 750;
   font-stretch: 100% 118%;
   font-display: swap;
 }
 @font-face {
   font-family: Terminal;
-  src: url('/fonts/terminal.woff2') format('woff2');
+  src: url('../fonts/terminal.woff2') format('woff2');
   font-display: swap;
 }
 @font-face {
   font-family: Terminal;
-  src: url('/fonts/terminal-bold.woff2') format('woff2');
+  src: url('../fonts/terminal-bold.woff2') format('woff2');
   font-weight: 700;
   font-display: swap;
 }

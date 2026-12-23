@@ -23,12 +23,16 @@ const steps = remote.map((step, i) => ({
       A coding agent on your laptop can look into a console, type into it and wait for it. Each call connects, does one thing
       and leaves. Nothing stays attached.
     </p>
+    <p class="name">
+      Here <code>server</code> is the server's own name or address. The <code>ssh dev</code> from the setup below always opens
+      a console, so it takes no command.
+    </p>
     <ol>
       {
         steps.map(({ command, out, note }) => (
           <li>
             <p>{note}</p>
-            <pre class="on-black" tabindex="0" aria-label={command}><code><b>{command}</b>{out && `\n${out}`}</code></pre>
+            <pre class:list={['on-black', { scrolls: out.includes('SESSION') }]} tabindex="0" aria-label={command}><code><b>{command}</b>{out && `\n${out}`}</code></pre>
           </li>
         ))
       }
@@ -48,6 +52,10 @@ const steps = remote.map((step, i) => ({
     max-width: 48ch;
     margin-top: 1.5rem;
   }
+  .name {
+    max-width: 62ch;
+    margin-top: 1rem;
+  }
   ol {
     display: grid;
     gap: 1.75rem;
@@ -64,9 +72,23 @@ const steps = remote.map((step, i) => ({
   pre {
     min-width: 0;
     padding: 1rem 1.125rem;
-    overflow-x: auto;
     font-size: 0.875rem;
     line-height: 1.5;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  /* A light edge shows on the side where more text is hidden, and leaves at the end. */
+  .scrolls {
+    --glow: rgb(255 255 255 / 0.34);
+    overflow-x: auto;
+    white-space: pre;
+    background:
+      linear-gradient(90deg, var(--screen) 50%, transparent) 0 0 / 5rem 100% local,
+      linear-gradient(-90deg, var(--screen) 50%, transparent) 100% 0 / 5rem 100% local,
+      linear-gradient(90deg, var(--glow), transparent) 0 0 / 1.75rem 100% scroll,
+      linear-gradient(-90deg, var(--glow), transparent) 100% 0 / 1.75rem 100% scroll,
+      var(--screen);
+    background-repeat: no-repeat;
   }
   code {
     font-size: inherit;

@@ -16,6 +16,7 @@ const ASKS =
   <div class="exit">
     <h2>Type exit. It asks first.</h2>
     <Screen recording={recording} screen="6" rows={[0, 11]} cols={63} label={ASKS} />
+    <Screen recording={phone} screen="6" rows={[0, 14]} label={ASKS} />
     <p>
       <code>exit</code> and Ctrl+D in the wrong window no longer end your work. This guards against accidents only:
       <code>\exit</code> and <code>kill</code> do what they always did. <a href={doc('docs/specs/SAFE-EXIT-SPEC.md')}>How it works</a>
@@ -27,7 +28,7 @@ const ASKS =
     </div>
     <div>
       <h3>All ten tabs fit a phone</h3>
-      <p>From 40 columns up, the tabs shrink to digits and the list drops its preview.</p>
+      <p>Below 70 columns the tabs shrink to digits. All ten stay visible down to 40 columns.</p>
     </div>
   </div>
 </section>
@@ -43,8 +44,12 @@ const ASKS =
   .exit p {
     margin-top: 1.25rem;
   }
+  .exit > :global([data-cols='48']) {
+    display: none;
+  }
   .phone {
     display: grid;
+    align-content: start;
     gap: 1.25rem;
   }
   .glass {
@@ -57,6 +62,12 @@ const ASKS =
   @media (max-width: 43.75rem) {
     .exit :global(.terminal) {
       margin-inline: calc(-1 * var(--edge));
+    }
+    .exit > :global([data-cols='80']) {
+      display: none;
+    }
+    .exit > :global([data-cols='48']) {
+      display: block;
     }
   }
   @media (min-width: 60.0625rem) {

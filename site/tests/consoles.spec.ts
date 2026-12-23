@@ -3,6 +3,9 @@ import { expect, test, type Page } from '@playwright/test'
 
 const key = (page: Page, n: number) => page.locator(`[data-key='${n}']`)
 const screen = (page: Page) => page.locator('.monitor .terminal:visible')
+/** Long enough for three files. */
+const CUT_MS = 5000
+const filesDone = async (page: Page) => Number(/(\d+) of 60 files/.exec(await screen(page).innerText())?.[1])
 const isOpen = (page: Page, n: number) => expect(key(page, n)).toHaveAttribute('aria-pressed', 'true')
 
 test.beforeEach(async ({ page }) => {
@@ -65,16 +68,18 @@ test('digits can be switched off', async ({ page }) => {
 })
 
 test('the work goes on while the line is cut', async ({ page }) => {
-  const done = async () => Number(/(\d+) of 60 files/.exec(await screen(page).innerText())?.[1])
   await key(page, 1).click()
-  const before = await done()
+  const before = await filesDone(page)
   await page.locator('[data-cut]').click()
   await expect(screen(page)).toContainText('Broken pipe')
   await expect(key(page, 2)).toHaveAttribute('aria-disabled', 'true')
-  await page.waitForTimeout(3000)
+  await page.waitForTimeout(CUT_MS)
   await page.locator('[data-cut]').click()
-  await isOpen(page, 1)
-  await expect.poll(done).toBeGreaterThan(before)
+  // Read once: a later read would also pass when the work only resumed now.
+  const after = await filesDone(page)
+  // One file could fall into the moments around the cut, so ask for more.
+  expect(after).toBeGreaterThan(before + 1)
+  await expect(page.locator('[data-caption]')).toHaveText('Connected. The agent never stopped.')
 })
 
 test('the tour ends with every key ready', async ({ page }) => {

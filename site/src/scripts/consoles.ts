@@ -3,7 +3,10 @@ import { CONSOLES, frameAt, STATE_NAMES, type Recording, type State } from '../l
 import type { Clock } from './clock'
 
 const SHELL = 'bash'
-const POPUPS = new Set([11, 12])
+const MANAGER = 11
+const HELP = 12
+const POPUPS = new Set([MANAGER, HELP])
+const POPUP_ENDS = '╰'
 
 export class Consoles {
   offline = false
@@ -41,9 +44,16 @@ export class Consoles {
     this.open(1)
   }
 
+  /** Escape, as in the program. Returns the console below, or null if no popup was open. */
+  closePopup() {
+    if (!this.popup) return null
+    this.open(this.current)
+    return this.current
+  }
+
   describe(n: number) {
-    if (n === 11) return 'The manager: what runs in every console.'
-    if (n === 12) return 'Help: every key on one page.'
+    if (n === MANAGER) return 'The manager: what runs in every console. Escape closes it.'
+    if (n === HELP) return 'Help: every key on one page. Escape closes it.'
     return `Console ${n}: ${CONSOLES[n - 1]!.about}.`
   }
 
@@ -61,8 +71,7 @@ export class Consoles {
   paintScreen() {
     const recording = this.recording()
     if (!recording) return
-    const name = this.offline ? 'drop' : String(this.popup ?? this.current)
-    const rows = frameAt(recording.screens[name]!, this.clock.now())
+    const rows = this.rows(recording)
     this.root.querySelectorAll<HTMLElement>(`[data-cols='${recording.cols}'] .row`).forEach((row, i) => {
       const line = recording.lines[rows[i]!]!
       if (row.dataset.line === String(rows[i])) return
@@ -72,6 +81,24 @@ export class Consoles {
     this.root.querySelectorAll('[role=img]').forEach((screen) => {
       screen.setAttribute('aria-label', `Terminal. ${this.offline ? 'Connection lost' : this.describe(this.popup ?? this.current)}`)
     })
+  }
+
+  private rows(recording: Recording) {
+    const frame = (name: string | number) => frameAt(recording.screens[name]!, this.clock.now())
+    if (this.offline) return frame('drop')
+    if (!this.popup) return frame(this.current)
+    const rows = [...frame(this.popup)]
+    if (this.popup === MANAGER) {
+      const { top, here, seen } = recording.list
+      for (const { n } of CONSOLES) {
+        if (n === this.current) rows[top + n - 1] = here[n - 1]!
+        else if (!this.bell.has(n) && !this.asleep.has(n)) rows[top + n - 1] = seen[n - 1]!
+      }
+      return rows
+    }
+    // The help is shorter than the screen: below it you see the console you came from.
+    const end = rows.findIndex((row) => recording.lines[row]!.includes(POPUP_ENDS)) + 1
+    return [...rows.slice(0, end), ...frame(this.current).slice(end)]
   }
 
   private paintKey(key: HTMLElement) {

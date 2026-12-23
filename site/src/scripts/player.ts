@@ -2,21 +2,18 @@
 import { OPENING_SECOND, type Recording } from '../lib/screens'
 import { Clock } from './clock'
 import { Consoles } from './consoles'
+import { consoleOf, inView, isTyping } from './keyboard'
 import { Tour, type TourStep } from './tour'
 
 const REPAINT_MS = 250
 const KEY_DOWN_MS = 260
 const WIDE = window.matchMedia('(min-width: 43.75rem)')
 const CALM = window.matchMedia('(prefers-reduced-motion: reduce)')
-/**
- * NOTE(intent): the real chords work here too, except those a browser needs.
- * Ctrl+F4 closes the tab, Ctrl+F5 reloads, F11 and F12 are full screen and
- * developer tools. Plain F-keys are never touched. Digits reach all ten.
- */
-const SAFE_CHORDS = new Set([1, 2, 3, 6, 7, 8, 9, 10])
 
 const root = document.querySelector<HTMLElement>('[data-player]')!
 const find = <T extends HTMLElement>(selector: string) => root.querySelector<T>(selector)!
+/** Keys work while one of these can be seen; in a narrow window they do not fit together. */
+const PARTS = [find('.monitor'), find('.keys')]
 const caption = find('[data-caption]')
 const say = find('[data-say]')
 const pauseButton = find('[data-pause]')
@@ -28,6 +25,7 @@ const columns = () => (WIDE.matches ? 80 : 48)
 const clock = new Clock(OPENING_SECOND)
 const consoles = new Consoles(root, clock, () => recordings.get(columns()))
 const tour = new Tour(act)
+let cutAt = 0
 
 async function load() {
   const cols = columns()
@@ -43,7 +41,10 @@ function sink(n: number) {
 
 function setLine(connected: boolean) {
   if (connected) consoles.connect()
-  else consoles.cut()
+  else {
+    cutAt = clock.now()
+    consoles.cut()
+  }
   cutButton.textContent = connected ? 'Cut the connection' : 'Connect again'
 }
 
@@ -62,7 +63,8 @@ function press(n: number) {
   tour.stop()
   sink(n)
   if (consoles.offline) {
-    caption.textContent = 'No connection. The consoles still run on the server.'
+    const what = n === 11 ? 'the list' : n === 12 ? 'the help' : `console ${n}`
+    caption.textContent = say.textContent = `No connection, so ${what} does not open. The consoles still run on the server.`
     return
   }
   consoles.open(n)
@@ -80,19 +82,17 @@ function setPlaying(playing: boolean) {
   pauseButton.textContent = playing ? 'Pause' : 'Play'
 }
 
-function consoleOf(event: KeyboardEvent) {
-  if (event.altKey || event.metaKey || event.shiftKey) return null
-  if (event.ctrlKey) {
-    const n = Number(/^F(\d+)$/.exec(event.key)?.[1])
-    return SAFE_CHORDS.has(n) ? n : null
-  }
-  if (!digits.checked || !/^\d$/.test(event.key)) return null
-  return event.key === '0' ? 10 : Number(event.key)
-}
-
 document.addEventListener('keydown', (event) => {
-  const n = consoleOf(event)
-  if (n === null || event.repeat) return
+  if (event.repeat || isTyping(event) || !PARTS.some(inView)) return
+  if (event.key === 'Escape') {
+    const below = consoles.closePopup()
+    if (below === null) return
+    tour.stop()
+    caption.textContent = say.textContent = consoles.describe(below)
+    return
+  }
+  const n = consoleOf(event, digits.checked)
+  if (n === null) return
   event.preventDefault()
   press(n)
 })
@@ -106,7 +106,9 @@ cutButton.addEventListener('click', () => {
   const connected = consoles.offline
   setLine(connected)
   caption.textContent = say.textContent = connected
-    ? 'Connected. The agent never stopped.'
+    ? clock.now() > cutAt
+      ? 'Connected. The agent never stopped.'
+      : 'Connected. Playback is paused, so nothing moved.'
     : 'The connection is gone. The consoles still run on the server.'
 })
 WIDE.addEventListener('change', load)

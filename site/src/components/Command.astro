@@ -5,12 +5,14 @@ interface Props {
   label: string
 }
 const { text, label } = Astro.props
-/** A long address may break after a slash, not in the middle of a name. */
-const parts = text.split(/(?<=[^/:]\/)(?=\w)/)
+/** Longer than this, and a phone needs the whole width: the button goes below. */
+const SHORT = 24
+/** What never breaks: a word, a pipe with its command, a part of an address up to a slash. */
+const parts = (line: string) => line.split(/(?<!\|\s)(?<=\s)(?=\S)|(?<=[^/:]\/)(?=\w)/)
 ---
 
-<div class="command on-black">
-  <pre class:list={{ lines: text.includes('\n') }} tabindex="0" aria-label={label}><code>{parts.map((part) => <>{part}<wbr /></>)}</code></pre>
+<div class:list={['command', 'on-black', { long: text.length > SHORT }]}>
+  <pre style={`--hang: ${text.includes('\n') ? 6 : 2}ch`} tabindex="0" aria-label={label}><code>{text.split('\n').map((line) => <span class="line">{parts(line).map((part) => <span class="part">{part}</span>)}</span>)}</code></pre>
   <button class="needs-js" type="button" data-copy={text}>Copy</button>
 </div>
 
@@ -29,9 +31,16 @@ const parts = text.split(/(?<=[^/:]\/)(?=\w)/)
     white-space: pre-wrap;
     overflow-wrap: anywhere;
   }
-  .lines {
-    white-space: pre;
-    overflow-x: auto;
+  /* A line that wraps continues further in, so it cannot pass for two lines. */
+  .line {
+    display: block;
+    padding-left: var(--hang);
+    text-indent: calc(-1 * var(--hang));
+  }
+  .part {
+    display: inline-block;
+    max-width: 100%;
+    text-indent: 0;
   }
   code {
     font-size: inherit;
@@ -47,5 +56,13 @@ const parts = text.split(/(?<=[^/:]\/)(?=\w)/)
   button:hover {
     background: var(--here);
     color: var(--on-signal);
+  }
+  @media (max-width: 43.75rem) {
+    .long {
+      flex-direction: column;
+    }
+    .long button {
+      min-height: 2.75rem;
+    }
   }
 </style>

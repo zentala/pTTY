@@ -25,8 +25,8 @@ const rungs = Array.from({ length: 61 }, (_, i) => 160 + i * 20).filter((x) => x
   <rect class="server" x="160" y="296" width="1240" height="36"></rect>
   <g class="events">
     <text x="160" y="46">ssh server</text>
-    <text class="cut" x={CUT + 16} y="92">WiFi drops</text>
-    <text class="cut" x={CUT + 16} y="202">Broken pipe</text>
+    <text x={CUT + 16} y="92">WiFi drops</text>
+    <text x={CUT + 16} y="202">Broken pipe</text>
     <text x={BACK} y="46">ssh server</text>
   </g>
   <g class="work">
@@ -61,9 +61,6 @@ const rungs = Array.from({ length: 61 }, (_, i) => 160 + i * 20).filter((x) => x
   }
   .server {
     fill: var(--running);
-  }
-  .cut {
-    fill: var(--needs-you);
   }
   .work {
     font: 400 20px var(--mono);

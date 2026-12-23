@@ -8,6 +8,8 @@ export interface Recording {
   cols: number
   rows: number
   lines: string[]
+  /** The rows of the manager: under the cursor, and of a console that was opened and left. */
+  list: { top: number; here: number[]; seen: number[] }
   screens: Record<string, Frame[]>
 }
 

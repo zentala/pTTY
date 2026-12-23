@@ -3,7 +3,7 @@
   "args": [
    "list"
   ],
-  "out": "N   SESSION      STATE      PROGRAM    IDLE_SEC  PATH  TITLE\n1   console-1    running    claude            1  /tmp/dev/api  Move 60 files to the new auth API\n2   console-2    needs-you  codex             5  /tmp/dev/billing  Migrate billing to v2\n3   console-3    idle       bash             10  /tmp/dev/pTTY  \n4   console-4    running    vite              1  /tmp/dev  \n5   console-5    idle       bash             10  /tmp/dev  \n6   console-6    idle       bash             10  /tmp/dev  \n7   console-7    idle       bash              8  /tmp/dev/pTTY  \n8   console-8    running    less              8  /tmp/dev/pTTY  \n9   console-9    asleep     -                 -  -  \n10  console-10   asleep     -                 -  -  \n",
+  "out": "N   SESSION      STATE      PROGRAM    IDLE_SEC  PATH  TITLE\n1   console-1    running    claude            1  /tmp/dev/api  Move 60 files to the new auth API\n2   console-2    needs-you  codex             5  /tmp/dev/billing  Migrate billing to v2\n3   console-3    idle       bash             10  /tmp/dev/pTTY  \n4   console-4    running    vite              1  /tmp/dev  \n5   console-5    idle       bash             10  /tmp/dev  \n6   console-6    idle       bash             10  /tmp/dev  \n7   console-7    idle       bash              9  /tmp/dev/pTTY  \n8   console-8    running    less              8  /tmp/dev/pTTY  \n9   console-9    asleep     -                 -  -  \n10  console-10   asleep     -                 -  -  \n",
   "code": 0
  },
  {
@@ -30,7 +30,7 @@
    "5",
    "--new"
   ],
-  "out": "dev@server:~$ bash pTTY/tests/unit/test-ptty.sh\nPASS: 133/133 checks passed\n",
+  "out": "dev@server:~$ bash pTTY/tests/unit/test-ptty.sh\nPASS: 136/136 checks passed\n",
   "code": 0
  }
 ]

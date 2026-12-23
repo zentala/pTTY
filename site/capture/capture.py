@@ -3,93 +3,42 @@
 
 usage: python3 site/capture/capture.py        (Linux: tmux 3.4+, fzf, gum)
 
-Starts this checkout in a private HOME and tmux socket, with the stand-in agents
-of tools/demo, attaches a real client inside a second tmux and reads that
-client's screen with `capture-pane -e`. Your own sessions are not touched.
+Starts this checkout on a private stage (stage.py), with the stand-in agents of
+tools/demo, attaches a real client inside a second tmux and reads that client's
+screen with `capture-pane -e`. Your own sessions are not touched.
 Writes site/src/data/screens-80.json, screens-48.json and remote.json.
 """
 import json
 import os
-import pathlib
-import shutil
 import subprocess
 import time
 
 from ansi import to_html_lines
+from stage import APP, ENV, HOME, INNER, ROOT, clean_up, outer, prepare, run, tmux
 
-ROOT = pathlib.Path(__file__).resolve().parents[2]
 DATA = ROOT / "site/src/data"
-DEMO = pathlib.Path("/tmp/ptty-site-demo")
-HOME = pathlib.Path("/tmp/dev")  # short, because it shows up on the screens
-APP = HOME / ".tmux-persistent-console"
-OUTER = DEMO / "outer.sock"
 FRAME_SECONDS = 0.4
-# NOTE(intent): slower than in tools/demo, so a visitor who looks around for a
-# minute still finds the job running.
-AGENT_PAUSE = ("sleep 0.55", "sleep 1.6")
-ENV = {
-    "HOME": str(HOME), "USER": "dev", "SHELL": "/bin/bash", "TERM": "xterm-256color",
-    "LANG": "C.UTF-8", "LC_ALL": "C.UTF-8", "TMUX_TMPDIR": str(DEMO / "tmux"),
-    "PATH": f"{HOME}/bin:/usr/local/bin:/usr/bin:/bin",
-}
-BASHRC = r"""PATH="$HOME/bin:$PATH"
-PS1="\[\e[38;5;78m\]dev@server\[\e[0m\]:\[\e[38;5;39m\]\w\[\e[0m\]$ "
-. ~/.tmux-persistent-console/safe-exit.sh
-"""
-
-
-def run(*args, check=True):
-    done = subprocess.run(args, env=ENV, cwd=HOME, text=True, capture_output=True)
-    if check and done.returncode:
-        raise SystemExit(f"{args}: {done.stderr}")
-    return done.stdout
-
-
-def outer(*args, **kwargs):
-    return run("tmux", "-S", str(OUTER), "-f", "/dev/null", *args, **kwargs)
-
-
-def clean_up():
-    if HOME.exists():
-        run("tmux", "kill-server", check=False)
-        outer("kill-server", check=False)  # left by a run that was stopped
-    shutil.rmtree(DEMO, ignore_errors=True)
-    shutil.rmtree(HOME, ignore_errors=True)
-
-
-def prepare():
-    clean_up()
-    for folder in (HOME / "bin", HOME / "api", HOME / "billing", DEMO / "tmux"):
-        folder.mkdir(parents=True)
-    (DEMO / "tmux").chmod(0o700)
-    shutil.copytree(ROOT / "src", APP)
-    for script in [*APP.glob("*.sh"), APP / "ptty"]:
-        script.chmod(0o755)
-    shutil.copy(APP / "tmux.conf", HOME / ".tmux.conf")
-    (HOME / ".bashrc").write_text(BASHRC)
-    (HOME / ".profile").write_text(". ~/.bashrc\n")
-    (HOME / "bin/ptty").write_text(f'#!/bin/bash\nexec bash {APP}/ptty "$@"\n')
-    (HOME / "bin/ptty").chmod(0o755)
-    run("git", "clone", "-q", str(ROOT), str(HOME / "pTTY"))
-    for agent in ("claude", "codex", "vite"):
-        text = (ROOT / "tools/demo/agents" / agent).read_text().replace(*AGENT_PAUSE)
-        (DEMO / agent).write_text(text)
-        # exec -a: tmux shows argv[0] as the running program.
-        (HOME / "bin" / agent).write_text(f"#!/bin/bash\nexec -a {agent} bash {DEMO}/{agent}\n")
-        (HOME / "bin" / agent).chmod(0o755)
+ALL_TEN = range(1, 11)
+# The page opens with two consoles asleep, whatever setup.sh starts.
+ASLEEP = (9, 10)
 
 
 def type_in(console, command, folder="~"):
     """Type a command after a clean prompt, so the screen shows both."""
     for text in (f"cd {folder}; clear", command):
-        run("tmux", "send-keys", "-t", f"console-{console}", text, "Enter")
+        tmux("send-keys", "-t", f"console-{console}", text, "Enter")
         time.sleep(0.5)
 
 
 def start_consoles():
     run("bash", str(APP / "setup.sh"))
-    for asleep in (9, 10):
-        run("tmux", "kill-session", "-t", f"console-{asleep}")
+    there = tmux("list-sessions", "-F", "#{session_name}").split()
+    for number in ALL_TEN:
+        name = f"console-{number}"
+        if number in ASLEEP and name in there:
+            tmux("kill-session", "-t", f"={name}")
+        elif number not in ASLEEP and name not in there:
+            tmux("new-session", "-d", "-s", name, "-n", "main")
 
 
 class Screen:
@@ -98,6 +47,7 @@ class Screen:
     def __init__(self, cols, rows):
         self.cols, self.rows = cols, rows
         self.lines, self.index, self.screens = [], {}, {}
+        self.list = {}
         outer("new-session", "-d", "-s", "view", "-x", str(cols), "-y", str(rows), "bash --norc")
         for option in ("status off", "default-terminal tmux-256color", "escape-time 0"):
             outer("set", "-g", *option.split(" "))
@@ -130,13 +80,13 @@ class Screen:
         self.screens[name] = frames
 
     def save(self):
-        data = {"cols": self.cols, "rows": self.rows, "lines": self.lines, "screens": self.screens}
+        data = {"cols": self.cols, "rows": self.rows, "lines": self.lines, "list": self.list, "screens": self.screens}
         text = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
         (DATA / f"screens-{self.cols}.json").write_text(text + "\n")
 
 
 def fill_consoles():
-    type_in(3, "git log --oneline --no-merges -9", "~/pTTY")
+    type_in(3, "git log --oneline --no-merges -9 -- src", "~/pTTY")
     type_in(7, "bash tests/unit/test-session-list.sh", "~/pTTY")
     type_in(8, "less src/popup.sh", "~/pTTY")
     type_in(2, "codex", "~/billing")
@@ -145,29 +95,48 @@ def fill_consoles():
     time.sleep(4)
 
 
+def record_list(screen):
+    """The manager as it opens, then the row of every console in its other states.
+
+    The page puts the rows together, so that the list agrees with the tabs after
+    any order of keys: `here` is the row under the cursor, `seen` the row of a
+    console that was opened and left again.
+    """
+    views = {}
+    for number in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 1):
+        screen.press(f"C-F{number}", wait=0.4)
+        screen.press("C-F11", wait=1.4)
+        views["last" if number in views else number] = screen.grab()
+        screen.press("Escape", wait=0.4)
+    top = next(i for i, line in enumerate(views[1]) if "F1 " in screen.lines[line])
+    screen.screens["11"] = [[0, views[1]]]
+    screen.list = {
+        "top": top,
+        "here": [views[n][top + n - 1] for n in ALL_TEN],
+        "seen": [views[2 if n == 1 else "last"][top + n - 1] for n in ALL_TEN],
+    }
+
+
 def record(cols, rows):
     prepare()
     start_consoles()
     screen = Screen(cols, rows)
-    screen.press("env -u TMUX tmux -u attach -t console-1", "Enter")
+    screen.press(f"env -u TMUX tmux -S {INNER} -u attach -t console-1", "Enter")
     # A console takes the size of the client that looks at it.
     for number in (2, 3, 4, 5, 6, 7, 8, 1):
         screen.press(f"C-F{number}", wait=0.3)
     fill_consoles()
-    screen.press("C-F11", wait=2)
-    screen.press("Down", wait=2)
-    screen.still("11")
-    screen.press("Escape")
+    type_in(5, "ptty list")
+    record_list(screen)
     screen.press("C-F12", wait=1.5)
     screen.still("12")
     screen.press("q")
     # Films start with a restarted program, so both share the clock of the page.
-    run("tmux", "respawn-pane", "-k", "-t", "console-1", "-c", str(HOME / "api"), "claude")
+    tmux("respawn-pane", "-k", "-t", "console-1", "-c", str(HOME / "api"), "claude")
     screen.film("1", 100)
-    run("tmux", "respawn-pane", "-k", "-t", "console-4", "vite")
+    tmux("respawn-pane", "-k", "-t", "console-4", "vite")
     screen.press("C-F4", wait=0.2)
     screen.film("4", 100)
-    type_in(5, "ptty list")
     for number in ("2", "3", "5", "7", "8", "9", "10"):
         screen.press(f"C-F{number}", wait=1.5)
         screen.still(number)
@@ -175,7 +144,7 @@ def record(cols, rows):
     screen.press("exit", "Enter", wait=1.5)
     screen.still("6")
     # A client that dies without saying goodbye is what a lost connection leaves.
-    pid = run("tmux", "list-clients", "-F", "#{client_pid}").split()[0]
+    pid = tmux("list-clients", "-F", "#{client_pid}").split()[0]
     outer("send-keys", "-R", "-t", "view")
     os.kill(int(pid), 9)
     time.sleep(1)
@@ -208,8 +177,10 @@ def record_remote():
 
 
 DATA.mkdir(parents=True, exist_ok=True)
-record_remote()
-record(80, 24)
-record(48, 24)
-clean_up()
+try:
+    record_remote()
+    record(80, 24)
+    record(48, 24)
+finally:
+    clean_up()
 print(f"Recorded to {DATA}")

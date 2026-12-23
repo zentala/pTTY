@@ -18,8 +18,8 @@ const ALIAS = `Host dev
       <h3>On the server, install</h3>
       <Command text={INSTALL} label="Install command" />
       <p>
-        You need Linux and Bash. The installer adds tmux, fzf and gum when they are missing and backs up your tmux config.
-        To read it first, clone the repo and run <code>bash install.sh --dry-run</code>.
+        You need Linux, Bash and tmux 3.2 or newer. The installer adds tmux, fzf and gum when they are missing, which needs
+        sudo, and backs up your tmux config. To read it first, clone the repo and run <code>bash install.sh --dry-run</code>.
       </p>
     </li>
     <li>
@@ -40,7 +40,8 @@ const ALIAS = `Host dev
     </li>
   </ol>
   <p class="out">
-    <code>ptty-doctor</code> checks the setup. <code>uninstall-console</code> removes it.
+    <code>ptty-doctor</code> checks the setup. <code>uninstall-console</code> removes it and ends
+    everything that runs in the ten consoles.
     <a href={doc('docs/troubleshooting.md')}>Troubleshooting</a>
   </p>
 </section>
@@ -61,12 +62,14 @@ const ALIAS = `Host dev
     margin-top: 2.5rem;
   }
   @media (min-width: 60.0625rem) {
-    ol {
-      grid-template-columns: 5fr 6fr;
-      gap: 3rem clamp(3rem, 5vw, 6rem);
+    li {
+      grid-template-columns: 5fr 7fr;
+      grid-template-rows: auto 1fr;
+      column-gap: clamp(3rem, 5vw, 6rem);
     }
-    li:nth-child(2) {
+    li > :global(.command) {
       grid-area: 1 / 2 / 3 / 3;
+      align-self: start;
     }
   }
 </style>

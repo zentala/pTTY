@@ -17,8 +17,8 @@ const rungs = Array.from({ length: 28 }, (_, i) => 52 + i * 20).filter((y) => y 
   <rect class="laptop" x="0" y={BACK} width="28" height={620 - BACK}></rect>
   <g class="rungs">{rungs.map((y) => <line x1="38" x2="190" y1={y + 2} y2={y + 2} />)}</g>
   <rect class="server" x="200" y="44" width="28" height="576"></rect>
-  <text class="cut" x="0" y="288">WiFi drops</text>
-  <text class="cut" x="0" y="316">Broken pipe</text>
+  <text x="0" y="288">WiFi drops</text>
+  <text x="0" y="316">Broken pipe</text>
   <g class="work">
     <text x="242" y="60">1 of 60</text>
     <text x="242" y={CUT}>12 of 60</text>
@@ -48,9 +48,6 @@ const rungs = Array.from({ length: 28 }, (_, i) => 52 + i * 20).filter((y) => y 
   }
   .server {
     fill: var(--running);
-  }
-  .cut {
-    fill: var(--needs-you);
   }
   .work {
     font: 400 17px var(--mono);

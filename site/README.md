@@ -21,6 +21,11 @@ After a change that a user can see on the screen, record again on Linux:
 python3 site/capture/capture.py
 ```
 
+It works in `/tmp/dev` and `/tmp/ptty-site-demo` on two tmux sockets of its own,
+and removes all of it at the end. It stops if one of the folders exists and it did
+not make it. After a change to `capture/stage.py`, prove in a container that your
+sessions stay safe: the command is at the top of `capture/check-safety.sh`.
+
 Then make the picture for shared links again. It lands in `site/public` and in
 `docs/images`:
 
