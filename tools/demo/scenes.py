@@ -35,6 +35,7 @@ def tour():
         {"cap": "Connect again", "type": "ssh server\r", "wait": 0.2},
         {"cap": "The agent never stopped", "wait": 3.0},
         {"cap": "The mouse works too", "click": [tab4, rows, 0], "wait": 1.6},
+        press("Ctrl+F5", 1.8, cap="Console 5 was asleep. Its key starts it"),
         press("Ctrl+F12", 3.2, cap="Forgot a key? One page of help"),
     ]}
 
