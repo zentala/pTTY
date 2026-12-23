@@ -49,7 +49,7 @@ render() {
     echo
     heads "SWITCH" "MANAGE"
     row "Ctrl+F1-F10" "console 1-10"     "Ctrl+F11"   "all consoles"
-    row "Ctrl+← →"    "previous, next"   "Ctrl+B R"   "reset this one"
+    row "Ctrl+← →"    "previous, next awake" "Ctrl+B R"   "reset this one"
     row "Ctrl+B 1-0"  "if F-keys fail"   "Ctrl+Alt+R" "repair the screen"
     end_pair
     heads "LEAVE" "MOUSE"
@@ -57,14 +57,14 @@ render() {
     row "exit"        "asks you first"   "Right-click" "$menu"
     row "Lost SSH?"   "just reconnect"   "Wheel"      "scroll back"
     end_pair
-    printf ' %sTABS%s\n' "$CYAN" "$OFF"
     local nl=""; [ "$COLS" -lt 76 ] && nl=$'\n'
+    printf ' %sTABS%s %s An asleep console starts when you open it.%s\n' "$CYAN" "$nl" "$DIM" "$OFF"
     printf ' \033[1;38;5;16;48;5;39m F1 %s you are here  \033[1;38;5;114m F2 %s running  %s \033[1;38;5;16;48;5;214m F3 %s needs you  %s F4 %s idle  \033[38;5;239m F5 %s asleep\n' \
         "$OFF" "$OFF" "$nl" "$OFF" "$DIM" "$OFF" "$OFF"
     echo
     printf ' %sWHAT SURVIVES%s\n' "$CYAN" "$OFF"
     printf ' %sYes%s  lost SSH, closed laptop, new network:%s programs go on.\n' "$B" "$OFF" "${nl:+$nl    }"
-    printf ' %sNo%s   server reboot: you get 10 fresh, empty consoles.\n' "$B" "$OFF"
+    printf ' %sNo%s   server reboot: the consoles start again, empty.\n' "$B" "$OFF"
     echo
     printf ' %spTTY v%s · ptty-doctor checks the setup ·%s github.com/zentala/pTTY%s' "$DIM" "$VERSION" "$nl" "$OFF"
 }

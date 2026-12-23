@@ -20,7 +20,7 @@ require_number() { # <option> <value>
 
 require_server() {
     tmux list-sessions >/dev/null 2>&1 ||
-        die 1 "tmux is not running. Start all consoles with: setup-console-sessions"
+        die 1 "tmux is not running. Start the consoles with: setup-console-sessions"
 }
 
 # Sets SESSION from what the user typed: 5, f5, F5, console-5 or the name of

@@ -7,6 +7,11 @@ versioning is [SemVer](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- `PTTY_AWAKE` in `~/.config/ptty/config`: how many consoles start by
+  themselves, 1 to 10.
+- Settings for AI programs: Shift+Enter is a key of its own (tmux 3.5 or newer),
+  Esc arrives at once, programs learn when you leave their console, and each
+  console keeps 50000 lines instead of 10000.
 - The `ptty` command: `list`, `read`, `send`, `wait`, `open` and `reset` a
   console from a shell, a script or another machine over plain ssh, without
   staying attached. `ptty read 5 --new` prints only what is new since your last
@@ -23,6 +28,12 @@ versioning is [SemVer](https://semver.org/).
   in the manager. Before, the key did nothing.
 
 ### Changed
+- A new server starts consoles 1 to 4. Consoles 5 to 10 are asleep, with a dark
+  tab, and start when you press their key, click their tab, pick them in the
+  manager or send to them. `PTTY_AWAKE=10` starts all ten as before.
+- Ctrl+Left and Ctrl+Right skip consoles that are asleep.
+- `systemctl --user restart tmux-console` and `stop` are refused. Both used to end
+  every program in the consoles.
 - Help (F12) is one page in a popup. Any key closes it; on a small screen the
   arrows scroll it and q closes it.
 - "Restart" is now "Reset": it stops the program in one console, opens a clean
@@ -33,6 +44,10 @@ versioning is [SemVer](https://semver.org/).
   shell. The question appears only for the shell that owns the console.
 
 ### Upgrading
+- Consoles that run are kept, all ten of them. After the next server restart only
+  1 to 4 start.
+- Disconnect and connect once, so that tmux asks your terminal for the new keys.
+  Consoles that already run keep their old limit of 10000 lines.
 - Shells that are already open keep the old `exit`. Run `exec bash` or `exec zsh`
   in them once. The old one can disconnect you, and when console 1 is closed it
   can stop console 10.

@@ -53,11 +53,13 @@ Running programs are not touched. `git pull` in the install folder does not upgr
 | `Ctrl+F1` to `Ctrl+F10` | open console 1 to 10 |
 | `Ctrl+F11` | manager: what runs in every console, with a live preview |
 | `Ctrl+F12` | help on one page |
-| `Ctrl+←` `Ctrl+→` | previous, next console |
+| `Ctrl+←` `Ctrl+→` | previous, next console that is awake |
 | `Ctrl+B` then `1` to `0` | open a console when the terminal takes the F-keys |
 | `Ctrl+B` then `D` | leave; everything keeps running |
 | `Ctrl+B` then `R` | reset this console: stop its program, open a clean shell |
 | `Ctrl+Alt+R` | repair a garbled screen |
+
+**Consoles 5 to 10 are asleep at first, with a dark tab. Press the key of one, and it starts.** A click on its tab, the manager and `ptty send` start it too. To have all ten running from the start, put `PTTY_AWAKE=10` in `~/.config/ptty/config` and run `setup-console-sessions`.
 
 The mouse works too. Click a tab to open it, right-click it for a menu, use the wheel to scroll back. Clicking tabs needs tmux 3.4 or newer.
 
@@ -82,7 +84,7 @@ The mouse works too. Click a tab to open it, right-click it for a menu, use the 
 | ssh drops, VPN or WiFi changes | keep running |
 | laptop sleeps or restarts | keep running |
 | you close the terminal window | keep running |
-| **the server restarts** | **gone**; ten empty consoles start again |
+| **the server restarts** | **gone**; consoles 1 to 4 start again, empty |
 | the tmux server is killed or runs out of memory | gone |
 
 After a server restart, pTTY brings back empty consoles through a systemd user service. It cannot bring back an AI conversation held in memory. Many AI CLIs can resume a saved one themselves, for example `claude --resume`.
@@ -95,10 +97,12 @@ Claude Code, Codex or any other CLI runs in a console as in a normal terminal, a
 
 | Agent | Setting |
 |---|---|
-| Claude Code | `"preferredNotifChannel": "terminal_bell"` in `~/.claude/settings.json` ([docs](https://code.claude.com/docs/en/terminal-config)) |
+| Claude Code | `"preferredNotifChannel": "terminal_bell"` in `~/.claude/settings.json` ([docs](https://code.claude.com/docs/en/terminal-config)). It rings a minute after an answer; with [this hook](docs/agents.md#make-the-ai-cli-ring-the-bell) it rings at once |
 | Codex | under `[tui]` in `~/.codex/config.toml`: `notifications = true`, `notification_method = "bel"`, `notification_condition = "always"` ([docs](https://learn.chatgpt.com/docs/config-file/config-reference)) |
 | Gemini CLI | under `general` in `~/.gemini/settings.json`: `"enableNotifications": true`, `"notificationMethod": "bell"` ([docs](https://github.com/google-gemini/gemini-cli/blob/main/docs/cli/notifications.md)) |
 | Anything else | end the command with a bell: `npm test; printf '\a'` |
+
+**Shift+Enter** starts a new line in Claude Code instead of sending the text, if the server has tmux 3.5 or newer and your terminal can report the key. Otherwise use `Ctrl+J`.
 
 **An agent on another machine can use the consoles too.** The `ptty` command reads, types and waits over plain ssh. It connects, does one thing and disconnects:
 
