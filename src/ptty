@@ -12,6 +12,10 @@ case "${LC_ALL:-${LC_CTYPE:-${LANG:-}}}" in
     *) unset LC_ALL; export LC_CTYPE=C.UTF-8 ;;
 esac
 
+# login.sh sets it. Only the tmux client may see it, not a server that starts here.
+FROM_LOGIN="${PTTY_FROM_LOGIN:-}"
+unset PTTY_FROM_LOGIN
+
 # shellcheck source=lib/session-list.sh
 source "$DIR/lib/session-list.sh"
 # shellcheck source=lib/ptty-common.sh
@@ -35,7 +39,7 @@ cmd_help() {
     cat <<'HELP'
 ptty - see and drive consoles 1-10, here or over ssh
 
-  ptty [open N]             attach to console N, or to the one you used last
+  ptty [N]                  open console N, or the one you used last
   ptty list [--json]        what every console is doing
   ptty read N [--lines K]   the last K lines (default 50)
   ptty read N --new         only the lines since your last --new read
@@ -55,7 +59,7 @@ Exit codes: 0 ok, 1 failure, 2 wrong usage, 3 console asleep, 124 timeout.
   ssh HOST ptty send 5 npm test
   ssh HOST ptty wait 5
   ssh HOST ptty read 5 --new
-  ssh -t HOST ptty open 5
+  ssh -t HOST ptty 5
 HELP
 }
 
@@ -70,7 +74,7 @@ cmd_open() {
     if [ -n "${TMUX:-}" ]; then
         wake_session "$SESSION" && exec tmux switch-client -t "=$SESSION"
     elif [ -t 0 ] && [ -t 1 ]; then
-        wake_session "$SESSION" && exec tmux attach-session -t "=$SESSION"
+        wake_session "$SESSION" && exec env ${FROM_LOGIN:+PTTY_FROM_LOGIN=1} tmux attach-session -t "=$SESSION"
     else
         die 1 "attaching needs a terminal. Over ssh add -t: ssh -t HOST ptty open $(short_name)"
     fi
@@ -95,6 +99,7 @@ main() {
     [ $# -gt 0 ] && shift
     case "$command" in
         "")                  if [ -t 0 ] && [ -t 1 ] && ! in_console; then cmd_open "$(last_console)"; else cmd_help; fi ;;
+        [1-9]|10)            cmd_open "$command" "$@" ;;
         open)                cmd_open "$@" ;;
         list)                cmd_list "$@" ;;
         read)                cmd_read "$@" ;;

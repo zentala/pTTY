@@ -13,10 +13,10 @@ server, `ssh HOST` is enough. pTTY needs nothing on your side but ssh.
 
 ```bash
 ssh -t HOST ptty           # the console you used last, or console 1
-ssh -t HOST ptty open 3    # console 3
+ssh -t HOST ptty 3         # console 3
 ```
 
-Leave with `Ctrl+B` then `D`. Everything keeps running.
+Leave with `exit`, or `Ctrl+B` then `D` in a running program. Everything keeps running.
 
 ### 2. Plain ssh
 
@@ -26,8 +26,8 @@ Run this once on the server:
 ptty set login on
 ```
 
-Now `ssh HOST` opens the console you used last, from every device. `Ctrl+B` then `D` ends
-the connection.
+Now `ssh HOST` opens the console you used last, from every device. `exit` ends
+the connection, and the console keeps running.
 
 - `ssh HOST COMMAND`, scp, sftp, rsync, git and VS Code work as before.
 - For a normal shell: `ssh -t HOST bash`.
@@ -53,7 +53,7 @@ Host ptty.server
 such as `ssh HOST ptty list` need the full name.
 
 For a second server add a second block. For one fixed console write
-`RemoteCommand ptty open 3`.
+`RemoteCommand ptty 3`.
 
 ## Terminal profiles
 

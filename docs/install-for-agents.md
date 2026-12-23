@@ -67,8 +67,8 @@ program rings the bell.
 ## Tell the person
 
 - How to connect: `ssh -t HOST ptty`, with the real user and host name.
-- `Ctrl+F1` to `Ctrl+F10` open the consoles, `Ctrl+F12` shows the help, `Ctrl+B` then `D`
-  leaves.
+- `Ctrl+F1` to `Ctrl+F10` open the consoles, `Ctrl+F12` shows the help, `exit`
+  leaves and closes nothing.
 - What they can switch on: with `ptty set login on` a plain `ssh HOST` opens a console. It
   changes how they log in, so ask before you do it.
 - `uninstall-console` removes pTTY.

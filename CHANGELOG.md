@@ -13,7 +13,7 @@ versioning is [SemVer](https://semver.org/).
   Font. A new install asks; `--icons on|off` answers for scripts. An upgrade keeps the icons.
 - `ptty set awake N`: how many consoles start by themselves, 1 to 10. `ptty set` shows all
   settings. They are kept in `~/.config/ptty/config`.
-- `ptty` without arguments opens the console you used last.
+- `ptty` without arguments opens the console you used last, and `ptty 3` opens console 3.
 - [Instructions for an agent](docs/install-for-agents.md) that installs pTTY for you.
 - Settings for AI programs: Shift+Enter is a key of its own (tmux 3.5 or newer),
   Esc arrives at once, programs learn when you leave their console, and each
@@ -68,8 +68,11 @@ versioning is [SemVer](https://semver.org/).
   shell there and keeps you connected. "Keep it" is the default answer.
 - Small screens: the bar keeps all ten tabs from 40 columns up, and the manager
   drops the preview below 90 columns.
-- `exit` in a shell started inside a console (`bash`, `nix-shell`) ends that
-  shell. The question appears only for the shell that owns the console.
+- `exit` asks nothing. It leaves the console, which keeps running, and a note on your own
+  terminal says how to come back. The same note follows `Ctrl+B D`. To reset a console:
+  `Ctrl+B R`, the manager or `ptty reset N`.
+- `exit` in a shell started inside a console (`bash`, `nix-shell`), in a split pane and
+  in tmux sessions of your own is the normal one.
 
 ### Upgrading
 - Consoles that run are kept, all ten of them. After the next server restart only

@@ -36,7 +36,7 @@ From your computer:
 ssh -t you@your-server.example.com ptty
 ```
 
-This opens the console you used last. Leave with `Ctrl+B` then `D`. When the connection drops, run the same command again.
+This opens the console you used last. Leave with `exit`, or `Ctrl+B` then `D` in a running program. When the connection drops, run the same command again.
 
 **Make a plain `ssh` enough.** Run this once on the server:
 
@@ -76,7 +76,7 @@ Running programs are not touched. `git pull` in the install folder does not upgr
 | `Ctrl+F12` | help on one page |
 | `Ctrl+Shift+←` `Ctrl+Shift+→` | previous, next console that is awake |
 | `Ctrl+B` then `1` to `0` | open a console when the terminal takes the F-keys |
-| `Ctrl+B` then `D` | leave; everything keeps running |
+| `Ctrl+B` then `D`, or `exit` | leave; everything keeps running |
 | `Ctrl+B` then `R` | reset this console: stop its program, open a clean shell |
 | `Ctrl+Alt+R` | repair a garbled screen |
 
@@ -100,7 +100,7 @@ The mouse works too. Click a tab to open it, right-click it for a menu, use the 
 
 ![The manager lists ten consoles with their programs and shows a live preview of the selected one](docs/images/manager.png)
 
-**`exit` asks first.** Type `exit` or press `Ctrl+D` in the wrong window and the console stays. This guards against accidents only: `\exit` and `kill` still work. Details: [safe exit](docs/specs/SAFE-EXIT-SPEC.md).
+**`exit` closes nothing.** Type it, and you are back in your own terminal. The console keeps running, and a note says how to come back. To really end the shell, type `\exit`. Details: [leaving a console](docs/specs/SAFE-EXIT-SPEC.md).
 
 **It fits a phone.** All ten tabs stay visible from 40 columns up, and the manager drops its preview.
 
@@ -160,7 +160,7 @@ Recipes: [pTTY for agents and scripts](docs/agents.md). To teach your agent the 
 
 **Icons show as boxes.** Your terminal has no Nerd Font. Run `ptty set icons off`, or see [icon issues](docs/troubleshooting.md#-icons--status-bar-display-issues).
 
-**Does it work only in bash?** No. The scripts need bash on the server, but your consoles run your own shell. Three things work only in bash and zsh: the question at `exit`, `ptty set login`, and finding `ptty` over ssh. With another shell, connect with `ssh -t HOST bin/ptty`.
+**Does it work only in bash?** No. The scripts need bash on the server, but your consoles run your own shell. Three things work only in bash and zsh: `exit` that keeps the console, `ptty set login`, and finding `ptty` over ssh. With another shell, connect with `ssh -t HOST bin/ptty`.
 
 **A console is gone.** Press its key. An asleep console starts again.
 

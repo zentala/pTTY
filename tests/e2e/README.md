@@ -61,8 +61,8 @@ just e2e --src /tmp/v0.2.1
 | 6 | Live preview | 2 of 2 fail | new in this version |
 | 7 ★ | Help | 5 of 5 fail | the first line is cut off, q and Esc do not close it |
 | 8 ★ | Mouse | 6 of 7 fail | a click on a tab does nothing |
-| 9 ★ | Reset | 4 of 5 fail | the terminal is disconnected; with the gum it installed, `y`, `n` and Esc do nothing |
-| 10 ★ | Exit by habit | 2 of 5 fail | five Ctrl+D end the shell, a nested shell loses its exit status |
+| 9 ★ | Reset | 3 of 4 fail | the terminal is disconnected; with the gum it installed, `y`, `n` and Esc do nothing |
+| 10 ★ | `exit` leaves | 8 of 8 fail | it asks a question, or ends the shell; nothing says how to come back |
 | 11 | Bell | 1 of 1 fails | new in this version |
 | 12 ★ | Repair screen | 1 of 2 fails | `clear` is typed into the program |
 | 13 ★ | Reload | 1 of 2 fails | every reload adds the same settings |

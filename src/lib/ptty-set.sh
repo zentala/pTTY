@@ -22,7 +22,7 @@ apply_login() { # <on|off>
     add_login_block
     file=$(login_file)
     grep -qsF "${PTTY_LOGIN_BLOCK%%$'\n'*}" "$file" || exit 1 # it has said what to do
-    echo "login is on. \`ssh HOST\` now opens the console you used last, and Ctrl+B D ends the connection."
+    echo "login is on. \`ssh HOST\` now opens the console you used last, and exit ends the connection."
     echo "For a normal shell: ssh -t HOST bash"
 }
 

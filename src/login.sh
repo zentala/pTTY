@@ -18,9 +18,14 @@ _ptty_login() {
     start=$(date +%s)
     # 124: tmux does not answer.
     timeout 5 tmux list-sessions > /dev/null 2>&1
-    if [ $? -ne 124 ] && bash ~/.tmux-persistent-console/ptty; then
-        # A console that ends at once has a broken shell. Then this one is needed.
-        [ $(($(date +%s) - start)) -lt 2 ] || \exit 0
+    if [ $? -ne 124 ]; then
+        PTTY_FROM_LOGIN=1 bash ~/.tmux-persistent-console/ptty
+        # 10: the user left, see leave.sh. A console that ends at once has a broken
+        # shell. Then this one is needed.
+        case $? in
+            10) \exit 0 ;;
+            0) [ $(($(date +%s) - start)) -lt 2 ] || \exit 0 ;;
+        esac
     fi
     echo "pTTY could not keep a console open, so this is a normal shell."
     echo "To always get one: ptty set login off"

@@ -74,7 +74,7 @@ UNIT="$HOME/.config/systemd/user/tmux-console.service"
 
 # What goes into $INSTALL_DIR. Keep tools/gen-sha256sums.sh in step.
 FILES=(
-    setup.sh connect.sh tmux.conf tmux-console.service uninstall.sh safe-exit.sh login.sh
+    setup.sh connect.sh tmux.conf tmux-console.service uninstall.sh safe-exit.sh leave.sh login.sh
     help-reference.sh status-format-v4.tmux mission-control.sh popup.sh
     restart-confirm.sh restart-session.sh ptty doctor.sh
     lib/session-list.sh lib/ptty-common.sh lib/ptty-list.sh lib/ptty-read.sh

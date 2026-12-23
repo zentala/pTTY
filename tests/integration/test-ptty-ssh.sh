@@ -59,6 +59,10 @@ ASK=$'echo "tmux=[$TMUX]"\rexit\r'
 gets_a_shell() { # <description> <what they saw>
     check "$1" "a shell outside tmux" "$(grep -q 'tmux=\[\]' <<< "$2" && echo "a shell outside tmux" || echo "$2")"
 }
+says_goodbye() { # <description>
+    check "$1: the note fits, no second shell" "1 1 0" "$(for text in "Console 3 keeps running" "the same ssh command" "could not keep"; do
+        grep -ac "$text" "$WORK/said"; done | paste -sd' ')"
+}
 looks_at() { on_server "su - $1 -c \"tmux list-clients -F '#{client_session}'\""; }
 in_place_of_tmux() { on_server 'cat > /usr/bin/tmux && chmod +x /usr/bin/tmux'; }
 
@@ -70,10 +74,17 @@ login_checks() { # <user> <start file>
     check "$user: the setting is on" on "$(as "$user" ptty set | sed -n 's/^login *\([a-z]*\) .*/\1/p')"
 
     person "$user" 2 $'\002d' ptty open 3 > /dev/null
-    person "$user" 4 $'\002d' > "$WORK/said" & sleep 3
+    person "$user" 4 $'exit\r' > "$WORK/said" & sleep 3
     check "$user: ssh opens the last console" console-3 "$(looks_at "$user")"
     wait $!
-    check "$user: Ctrl+B D ends the connection" 0 $?
+    check "$user: exit ends the connection" 0 $?
+    says_goodbye "$user: exit"
+    grep -a -A 2 "keeps running" "$WORK/said"
+    person "$user" 1 $'exit\r' > "$WORK/said"
+    check "$user: exit at once ends it too" 0 $?
+    says_goodbye "$user: exit at once"
+    person "$user" 3 $'\002d' ptty 3 > "$WORK/said"
+    says_goodbye "$user: ssh -t HOST ptty 3, Ctrl+B D"
 
     check "$user: ssh HOST CMD prints only its output" hi "$(as "$user" echo hi 2>&1)"
     check "$user: ssh HOST ptty list" 10 "$(as "$user" ptty list | grep -c ' console-')"
@@ -157,7 +168,7 @@ check "uninstall restores .profile" "" "$(on_server 'diff /etc/skel/.profile ~de
 check "uninstall restores .bashrc" "" "$(on_server 'diff -B /etc/skel/.bashrc ~devuser/.bashrc')"
 
 # zsh reads only .zshenv when it is not interactive.
-on_server 'apt-get update && apt-get install -y zsh rsync && useradd -m -s /bin/zsh zshuser && touch ~zshuser/.zshrc' > /dev/null 2>&1
+on_server 'apt-get update && apt-get install -y zsh rsync && useradd -m -s /bin/zsh zshuser && install -o zshuser /dev/null ~zshuser/.zshrc' > /dev/null 2>&1
 authorize zshuser
 on_server "su - zshuser -c 'cd /tmp/ptty && CI=1 bash install.sh'" > /dev/null
 check "zsh finds ptty over ssh" 10 "$(as zshuser ptty list | grep -c ' console-')"

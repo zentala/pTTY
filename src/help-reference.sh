@@ -53,8 +53,8 @@ render() {
     row "Ctrl+B 1-0"  "if F-keys fail"   "Ctrl+Alt+R" "repair the screen"
     end_pair
     heads "LEAVE" "MOUSE"
-    row "Ctrl+B D"    "detach, keep all" "Click"      "$click"
-    row "exit"        "asks you first"   "Right-click" "$menu"
+    row "exit"        "leave, keep all"  "Click"      "$click"
+    row "Ctrl+B D"    "same, in any program" "Right-click" "$menu"
     row "Lost SSH?"   "just reconnect"   "Wheel"      "scroll back"
     end_pair
     # Every line fits 37 columns on a narrow screen, so no word breaks there.

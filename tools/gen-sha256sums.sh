@@ -24,6 +24,7 @@ FILES=(
     src/tmux-console.service
     src/uninstall.sh
     src/safe-exit.sh
+    src/leave.sh
     src/login.sh
     src/help-reference.sh
     src/status-format-v4.tmux

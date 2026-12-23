@@ -81,7 +81,7 @@ You stay connected, and no other console changes. It asks first: `y` resets; `En
 ## Connecting
 
 `ptty` without arguments opens the console that was on a screen last, or console 1. In a
-console it prints its help.
+console it prints its help. `ptty 3` opens console 3.
 
 With `ptty set login on`, a login over ssh does the same, in bash and zsh. Leaving the
 console ends the connection. These get no console:
@@ -109,8 +109,9 @@ written by hand counts for login after the next install or update.
 
 ## Leaving
 
-`Ctrl+B D` leaves at once. `exit` and `Ctrl+D` in a console ask or refuse first:
-[safe exit](specs/SAFE-EXIT-SPEC.md).
+`exit`, `Ctrl+B D` and `Ctrl+D` in the manager leave at once and ask nothing. The console
+keeps running, and a note on your own terminal says how to come back:
+[leaving a console](specs/SAFE-EXIT-SPEC.md).
 
 ## From a script or another machine
 
