@@ -1,0 +1,83 @@
+---
+/**
+ * The guided demo of the first page: five steps, their controls, and the picture
+ * of laptop, connection and server. Story: src/lib/demo.ts. Behaviour: src/scripts/demo.ts.
+ */
+import Button from '../Button.astro'
+import Icon from '../Icon.astro'
+import Stage from './Stage.astro'
+import Steps from './Steps.astro'
+---
+
+<div class="demo" data-demo tabindex="-1">
+  <Steps />
+  <div class="controls needs-js">
+    <Button icon="back" data-prev>Back</Button>
+    <Button class="play" data-play>
+      <span data-show="play"><Icon name="play" />Play</span>
+      <span data-show="pause"><Icon name="pause" />Pause</span>
+      <span data-show="replay"><Icon name="replay" />Play again</span>
+    </Button>
+    <Button data-next>Next<Icon name="forward" /></Button>
+  </div>
+  <Stage />
+  <p class="note small soft">
+    Recorded from the real program. The upgrade and the agent are scripts that print fixed text. Click a tab, or
+    <a href="/use/#try">try all the keys</a>.
+  </p>
+  <p class="hidden" role="status" data-say></p>
+</div>
+
+<script>
+  import '../../scripts/demo'
+</script>
+
+<style>
+  .demo {
+    display: grid;
+    grid-template-areas: 'steps' 'controls' 'stage' 'note';
+    gap: 0.75rem;
+  }
+  .demo:focus {
+    outline: none;
+  }
+  .demo > :global(.steps) {
+    grid-area: steps;
+  }
+  .demo > :global(.stage) {
+    grid-area: stage;
+  }
+  .controls {
+    display: flex;
+    grid-area: controls;
+    gap: 0.5rem;
+  }
+  .note {
+    grid-area: note;
+    max-width: none;
+  }
+  .controls :global(.play) {
+    min-width: 8.25rem;
+  }
+  [data-show] {
+    display: none;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  :global([data-play][data-state='play']) [data-show='play'],
+  :global([data-play][data-state='pause']) [data-show='pause'],
+  :global([data-play][data-state='replay']) [data-show='replay'] {
+    display: inline-flex;
+  }
+  /* Wide: the controls stand at the end of the row of steps, and the sentence runs below both. */
+  @media (min-width: 80rem) {
+    .demo {
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-areas: 'steps steps' 'stage stage' 'note note';
+    }
+    .controls {
+      grid-area: 1 / 2;
+      align-self: start;
+    }
+  }
+</style>

@@ -1,0 +1,47 @@
+---
+/** A flat card: one surface, one line around it. With an address the whole card is a link. */
+import type { IconName } from '../lib/icons'
+import Icon from './Icon.astro'
+
+interface Props {
+  href?: string
+  icon?: IconName
+  title?: string
+  class?: string
+  [attribute: string]: unknown
+}
+const { href, icon, title, class: extra, ...rest } = Astro.props
+const Tag = href ? 'a' : 'div'
+---
+
+<Tag class:list={['card', extra]} href={href} {...rest}>
+  {title && <span class="card-title">{icon && <Icon name={icon} />}{title}</span>}
+  <slot />
+</Tag>
+
+<style is:global>
+  .card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+    padding: 1rem 1.125rem 1.125rem;
+    border: var(--border) solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--ink);
+    text-decoration: none;
+  }
+  a.card:hover,
+  .card[data-look='hover'] {
+    border-color: var(--here);
+  }
+  .card-title {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 1.25rem;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    line-height: 1.2;
+  }
+</style>

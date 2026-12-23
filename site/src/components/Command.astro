@@ -1,35 +1,58 @@
 ---
-/** A command with a copy button. `text` is what lands on the clipboard. */
-import Icon from './Icon.astro'
+/**
+ * A command with its copy button, in one box. `text` is what lands on the clipboard.
+ * With `say`, the box first tells what the line is for.
+ */
+import Button from './Button.astro'
 
 interface Props {
   text: string
   label: string
+  say?: string
 }
-const { text, label } = Astro.props
+const { text, label, say } = Astro.props
 /** Longer than this, and a phone needs the whole width: the button goes below. */
 const SHORT = 24
 /** What never breaks: a word, a pipe with its command, a part of an address up to a slash. */
 const parts = (line: string) => line.split(/(?<!\|\s)(?<=\s)(?=\S)|(?<=[^/:]\/)(?=\w)/)
 ---
 
-<div class:list={['command', 'on-black', { long: text.length > SHORT }]}>
-  <pre style={`--hang: ${text.includes('\n') ? 6 : 2}ch`} tabindex="0" aria-label={label}><code>{text.split('\n').map((line) => <span class="line">{parts(line).map((part) => <span class="part">{part}</span>)}</span>)}</code></pre>
-  <button class="needs-js" type="button" data-copy={text}><Icon name="copy" /><span data-label>Copy</span></button>
+<div class:list={['command', { long: text.length > SHORT }]}>
+  {say && <p class="say">{say}</p>}
+  <div class="line-box">
+    <pre style={`--hang: ${text.includes('\n') ? 6 : 2}ch`} tabindex="0" aria-label={label}><code>{text.split('\n').map((line) => <span class="line">{parts(line).map((part) => <span class="part">{part}</span>)}</span>)}</code></pre>
+    <Button class="needs-js" icon="copy" data-copy={text}><span data-label>Copy</span></Button>
+  </div>
 </div>
 
 <style>
+  /* The box is the terminal's black in both themes, so its button is the dark one. */
   .command {
-    display: flex;
-    align-items: stretch;
     min-width: 0;
-    border-radius: 6px;
-    overflow: hidden;
+    border-radius: var(--radius);
+    background: var(--screen);
+    color: var(--on-screen);
+    color-scheme: dark;
+  }
+  .command :focus-visible {
+    outline-color: var(--on-screen);
+    outline-offset: -3px;
+  }
+  .say {
+    max-width: none;
+    padding: 0.75rem 1rem 0;
+    font-weight: 600;
+  }
+  .line-box {
+    display: flex;
+    align-items: flex-start;
+    min-width: 0;
   }
   pre {
     flex: 1;
+    align-self: center;
     min-width: 0;
-    padding: 0.875rem 1rem;
+    padding: 0.5rem 1rem;
     font-size: 0.875rem;
     line-height: 1.55;
     white-space: pre-wrap;
@@ -49,26 +72,17 @@ const parts = (line: string) => line.split(/(?<!\|\s)(?<=\s)(?=\S)|(?<=[^/:]\/)(
   code {
     font-size: inherit;
   }
-  button {
-    display: inline-flex;
-    flex: none;
-    align-items: center;
-    justify-content: center;
-    gap: 0.5rem;
+  .line-box :global(.button) {
     min-width: 6.75rem;
-    min-height: var(--control);
-    border: 0;
-    background: #333;
-    color: #fff;
-    font-weight: 600;
-  }
-  button:hover {
-    background: var(--here);
-    color: var(--on-signal);
   }
   @media (max-width: 43.75rem) {
-    .long {
+    .long .line-box {
       flex-direction: column;
+      align-items: stretch;
+    }
+    .long pre {
+      align-self: stretch;
+      padding-block: 0.75rem;
     }
   }
 </style>

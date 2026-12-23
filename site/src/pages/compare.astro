@@ -27,7 +27,7 @@
  */
 import Icon from '../components/Icon.astro'
 import Intro from '../components/Intro.astro'
-import More from '../components/More.astro'
+import Next from '../components/Next.astro'
 import Page from '../layouts/Page.astro'
 import { REPO } from '../lib/links'
 
@@ -41,7 +41,7 @@ const GROUPS: { name: string; rows: [what: string, ptty: Cell, herdr: Cell][] }[
     name: 'The same in both',
     rows: [
       ['Programs keep running when the connection drops', [true], [true]],
-      ['Your laptop needs only an ssh client', [true], [true]],
+      ['Your laptop needs only an SSH client', [true], [true]],
       ['You see which terminal waits for you', [true, 'any program that rings the bell'], [true, 'agents it knows or that report to it']],
     ],
   },
@@ -129,7 +129,7 @@ const PRODUCTS = ['pTTY', 'Herdr TUI']
       <a href={`${REPO}#ptty-or-something-else`}>More tools like these</a>
     </p>
   </section>
-  <More />
+  <Next />
 </Page>
 
 <style>

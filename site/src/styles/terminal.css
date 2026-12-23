@@ -4,11 +4,19 @@
   background: var(--screen);
   color: var(--on-screen);
 }
-.terminal pre {
+.terminal pre,
+.terminal > .bar {
   --cell: calc(100cqi / (var(--cols) + 2) / 0.6);
-  padding: calc(var(--cell) * 0.5) calc(var(--cell) * 0.6) 0;
   font: 400 var(--cell) / 1.27 var(--mono);
+  font-feature-settings: 'liga' 0;
+}
+.terminal pre {
+  padding: calc(var(--cell) * 0.5) calc(var(--cell) * 0.6) 0;
   overflow: hidden;
+}
+/* In a window the bar is its own row below the screen, one cell in from each edge, as the screen is. */
+.terminal > .bar {
+  padding-inline: calc(var(--cell) * 0.6);
 }
 .row {
   display: block;
@@ -56,11 +64,41 @@
   display: flex;
 }
 .bar b,
+.bar .host,
 .bar .tab {
   white-space: pre;
 }
+.bar .host {
+  color: #8a8a8a; /* really #808080 (colour244), a shade too dark to read at this size */
+}
+button.tab {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+button.tab:hover,
+button.tab[data-look='hover'] {
+  box-shadow: inset 0 -0.14em 0 var(--on-screen);
+}
+button.tab:focus-visible,
+button.tab[data-look='focus'] {
+  outline: 0.14em solid #fff;
+  outline-offset: -0.14em;
+}
 .bar b {
   color: var(--here);
+}
+/* A cut of the bar outside a terminal, at a size to read from across the room. */
+.bar.piece {
+  display: inline-flex;
+  height: auto;
+  padding: 0.5rem 0.625rem;
+  border-radius: 4px;
+  font: 400 1.375rem / 1.27 var(--mono);
 }
 .tab[data-state='here'] { background: var(--here); color: #000; font-weight: 700; }
 .tab[data-state='needs-you'] { background: var(--needs-you); color: #000; font-weight: 700; }

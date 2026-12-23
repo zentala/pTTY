@@ -1,5 +1,5 @@
 /** Which console is open, what state each tab is in, and what the screen shows. */
-import { CONSOLES, frameAt, STATE_NAMES, type Recording, type State } from '../lib/screens'
+import { CONSOLES, frameAt, STATE_NAMES, type Console, type Recording, type State } from '../lib/screens'
 import type { Clock } from './clock'
 
 const SHELL = 'bash'
@@ -11,27 +11,47 @@ const POPUP_ENDS = '╰'
 const WAKE_MS = 800
 const CALM = window.matchMedia('(prefers-reduced-motion: reduce)')
 
+/** The screen a laptop shows without a connection: before the first one, or after a lost one. */
+export type Away = 'laptop' | 'drop'
+
 export class Consoles {
   offline = false
-  private current = 1
+  current = 1
+  private away: Away = 'drop'
   private popup: number | null = null
   private waking: number | null = null
-  private readonly bell = new Set(CONSOLES.filter((c) => c.state === 'needs-you').map((c) => c.n))
-  private readonly asleep = new Set(CONSOLES.filter((c) => c.state === 'asleep').map((c) => c.n))
+  private readonly bell = new Set<number>()
+  private readonly asleep = new Set<number>()
 
   constructor(
     private readonly root: HTMLElement,
     private readonly clock: Clock,
     private readonly recording: () => Recording | undefined,
-  ) {}
+    /** What runs in each console when the page opens. */
+    private readonly consoles: Console[] = CONSOLES,
+  ) {
+    this.reset()
+  }
 
-  open(n: number) {
+  /** Back to how the page opened. Paints nothing. */
+  reset() {
+    this.offline = false
+    this.current = 1
+    this.popup = this.waking = null
+    for (const [set, state] of [[this.bell, 'needs-you'], [this.asleep, 'asleep']] as const) {
+      set.clear()
+      for (const c of this.consoles) if (c.state === state) set.add(c.n)
+    }
+  }
+
+  /** `quiet` opens a sleeping console at once, without the empty moment. */
+  open(n: number, quiet = false) {
     if (this.offline) return
     this.popup = POPUPS.has(n) ? n : null
     if (!this.popup) {
       this.current = n
       this.bell.delete(n)
-      if (this.asleep.delete(n) && !CALM.matches) this.wake(n)
+      if (this.asleep.delete(n) && !CALM.matches && !quiet) this.wake(n)
     }
     this.paint()
   }
@@ -45,9 +65,10 @@ export class Consoles {
     }, WAKE_MS)
   }
 
-  cut() {
+  cut(away: Away = 'drop') {
     this.offline = true
-    this.popup = null
+    this.away = away
+    this.popup = this.waking = null
     this.paint()
   }
 
@@ -67,7 +88,7 @@ export class Consoles {
   describe(n: number) {
     if (n === MANAGER) return 'The manager: what runs in every console. Escape closes it.'
     if (n === HELP) return 'Help: every key on one page. Escape closes it.'
-    return `Console ${n}: ${CONSOLES[n - 1]!.about}.`
+    return `Console ${n}: ${this.consoles[n - 1]!.about}.`
   }
 
   paint() {
@@ -107,13 +128,13 @@ export class Consoles {
 
   private rows(recording: Recording) {
     const frame = (name: string | number) => frameAt(recording.screens[name]!, this.clock.now())
-    if (this.offline) return frame('drop')
+    if (this.offline) return frame(this.away)
     if (this.waking && !this.popup) return frame(this.current).map(() => recording.lines.indexOf(''))
     if (!this.popup) return frame(this.current)
     const rows = [...frame(this.popup)]
     if (this.popup === MANAGER) {
       const { top, here, seen } = recording.list
-      for (const { n } of CONSOLES) {
+      for (const { n } of this.consoles) {
         if (n === this.current) rows[top + n - 1] = here[n - 1]!
         else if (!this.bell.has(n) && !this.asleep.has(n)) rows[top + n - 1] = seen[n - 1]!
       }
@@ -141,11 +162,16 @@ export class Consoles {
   }
 
   private program(n: number) {
-    return CONSOLES[n - 1]!.program
+    return this.consoles[n - 1]!.program
   }
 
-  private state(n: number): State {
-    if (n === this.current && !this.offline) return 'here'
+  /** What the bar shows for a console. */
+  state(n: number): State {
+    return n === this.current && !this.offline ? 'here' : this.onServer(n)
+  }
+
+  /** What a console does on the server, whoever looks at it. */
+  onServer(n: number): Exclude<State, 'here'> {
     if (this.bell.has(n)) return 'needs-you'
     if (this.asleep.has(n)) return 'asleep'
     return ['', SHELL].includes(this.program(n)) ? 'idle' : 'running'

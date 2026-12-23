@@ -26,4 +26,9 @@ export class Clock {
     this.elapsed = this.now()
     this.since = null
   }
+
+  /** Time passes at once: for a visitor who asked for no motion and clicks through. */
+  skip(seconds: number) {
+    this.elapsed += seconds
+  }
 }

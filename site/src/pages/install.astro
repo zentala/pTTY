@@ -4,7 +4,7 @@ import Command from '../components/Command.astro'
 import Ghost from '../components/Ghost.astro'
 import Icon from '../components/Icon.astro'
 import Intro from '../components/Intro.astro'
-import More from '../components/More.astro'
+import Next from '../components/Next.astro'
 import Page from '../layouts/Page.astro'
 import { CONNECT, doc, INSTALL, UPDATE } from '../lib/links'
 
@@ -14,7 +14,7 @@ const description =
 ---
 
 <Page title={title} description={description}>
-  <Intro title="Install pTTY">One command on the server. Your laptop needs only ssh.</Intro>
+  <Intro title="Install pTTY">One command on the server. Your laptop needs only SSH.</Intro>
 
   <section class="wide">
     <ol class="steps">
@@ -85,7 +85,7 @@ const description =
       <a class="with-icon" href={doc('docs/troubleshooting.md')}><Icon name="doctor" />Troubleshooting</a>
     </p>
   </section>
-  <More />
+  <Next />
 </Page>
 
 <style>

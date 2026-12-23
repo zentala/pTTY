@@ -3,7 +3,7 @@
 import Command from '../components/Command.astro'
 import Icon from '../components/Icon.astro'
 import Intro from '../components/Intro.astro'
-import More from '../components/More.astro'
+import Next from '../components/Next.astro'
 import Skill from '../components/Skill.astro'
 import remote from '../data/remote.json'
 import Page from '../layouts/Page.astro'
@@ -11,7 +11,7 @@ import { AGENT_INSTALL, doc } from '../lib/links'
 
 const title = 'pTTY for agents: a skill and the ptty command'
 const description =
-  'Give your coding agent the pTTY skill. With the ptty command it reads a console, types into it and waits for it over plain ssh. Nothing stays connected.'
+  'Give your coding agent the pTTY skill. With the ptty command it reads a console, types into it and waits for it over plain SSH. Nothing stays connected.'
 
 /** Two of the recorded calls (src/data/remote.json): the list, and reading what is new. */
 const EXAMPLES = [
@@ -25,7 +25,7 @@ const EXAMPLES = [
 ---
 
 <Page title={title} description={description}>
-  <Intro title="Your agent can use the consoles">It reads a console, types into it and waits for it, over plain ssh.</Intro>
+  <Intro title="Your agent can use the consoles">It reads a console, types into it and waits for it, over plain SSH.</Intro>
   <Skill />
   <section class="wide by-agent" id="agent-install">
     <h2 class="with-icon"><Icon name="install" />Let your agent install pTTY</h2>
@@ -50,7 +50,7 @@ const EXAMPLES = [
       <a class="with-icon" href={doc('docs/agents.md') + '#make-the-ai-cli-ring-the-bell'}><Icon name="needs-you" />Make your agent ring the bell</a>
     </p>
   </section>
-  <More />
+  <Next />
 </Page>
 
 <style>

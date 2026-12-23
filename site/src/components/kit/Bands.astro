@@ -1,0 +1,63 @@
+---
+/** Kit: the bands that run to the window edges, in each tone, with their large icon. */
+import Band from '../Band.astro'
+import Button from '../Button.astro'
+import Icon from '../Icon.astro'
+
+const TONES = [
+  { tone: 'case', ghost: 'logo', say: 'The quiet tone. It follows the theme.' },
+  { tone: 'here', ghost: 'star', say: 'Cyan: the console you are in. The same in both themes.' },
+  { tone: 'needs-you', ghost: 'needs-you', say: 'Amber: something waits for you. The same in both themes.' },
+  { tone: 'black', ghost: 'terminal', say: "The terminal's black. The same in both themes." },
+] as const
+---
+
+<section class="bands">
+  <div class="wide head">
+    <h2>Band</h2>
+    <p class="small soft"><code>src/components/Band.astro, Ghost.astro</code> The large icon is drawn opaque and the whole element is made faint, so its strokes never add up.</p>
+  </div>
+  {
+    (['light', 'dark'] as const).map((scheme) => (
+      <div style={`color-scheme: ${scheme}`}>
+        {TONES.map(({ tone, ghost, say }) => (
+          <Band tone={tone} ghost={ghost} class="sample">
+            <h3 class="with-icon"><Icon name={ghost} />{tone}, {scheme}</h3>
+            <p>{say}</p>
+            <p><Button icon="star">A button on it</Button></p>
+          </Band>
+        ))}
+      </div>
+    ))
+  }
+</section>
+
+<style>
+  .head {
+    display: grid;
+    gap: 0.5rem;
+    padding-block: 1.75rem 1.25rem;
+  }
+  .head h2 {
+    font-size: var(--size-lead);
+    font-stretch: 100%;
+    letter-spacing: -0.015em;
+  }
+  .head p {
+    max-width: none;
+  }
+  .bands :global(.band.sample) {
+    padding-block: 2rem;
+    color: var(--ink);
+  }
+  .bands :global(.band.sample.on-signal) {
+    color: var(--on-signal);
+  }
+  .bands :global(.band.sample.on-black) {
+    color: var(--on-screen);
+  }
+  .bands :global(.sample .wide) {
+    display: grid;
+    gap: 0.5rem;
+  }
+</style>

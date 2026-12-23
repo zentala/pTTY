@@ -4,11 +4,11 @@ import { existsSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
-import { overflow, PAGES } from './site'
+import { ASLEEP_TAB, overflow, PAGES } from './site'
 
 const REPO_ROOT = fileURLToPath(new URL('../..', import.meta.url))
 const MAX_BYTES = 1_000_000
-const RECORDING = /\/screens-\d+\.json$/
+const RECORDING = /\/(screens|stage)-\d+\.json$/
 const REPO_FILE = /(?:\/blob\/main\/|raw\.githubusercontent\.com\/zentala\/pTTY\/main\/)([^#\s"'<]+)(?:#([^\s"'<]+))?/
 /**
  * Files the pages link to that reach `main` only with the release that ships this site.
@@ -60,7 +60,7 @@ for (const path of PAGES) {
     test('has no accessibility violations', async ({ page }) => {
       await page.emulateMedia({ reducedMotion: 'reduce' })
       await page.goto(path, { waitUntil: 'networkidle' })
-      const { violations } = await new AxeBuilder({ page }).analyze()
+      const { violations } = await new AxeBuilder({ page }).exclude(ASLEEP_TAB).analyze()
       expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(' | ')}`)).toEqual([])
     })
 

@@ -8,8 +8,8 @@ const LINE = `Read ${raw('skills/ptty/SKILL.md')} and save it as your ptty skill
 ---
 
 <section class="wide" id="skill">
-  <div class="cap card">
-    <div class="top band">
+  <div class="card skill">
+    <div class="top">
       <Ghost name="agents" />
       <h2 class="with-icon"><Icon name="skill" />pTTY skill <code>SKILL.md</code></h2>
       <p class="lead">For your coding agent. One page teaches it to read, type and wait in your consoles.</p>
@@ -25,15 +25,15 @@ const LINE = `Read ${raw('skills/ptty/SKILL.md')} and save it as your ptty skill
 </section>
 
 <style>
-  .card {
-    --u: 2;
-    display: flex;
-    width: 100%;
+  .skill {
+    position: relative;
+    overflow: hidden;
+    padding: clamp(1.25rem, 3vw, 2.5rem);
   }
   .top {
+    position: relative;
+    display: grid;
     gap: 1.125rem;
-    padding: clamp(1.25rem, 3vw, 2.5rem);
-    background: var(--top);
   }
   h2 {
     flex-wrap: wrap;
@@ -53,12 +53,6 @@ const LINE = `Read ${raw('skills/ptty/SKILL.md')} and save it as your ptty skill
     flex-wrap: wrap;
     align-items: center;
     gap: 0.75rem 1.5rem;
-  }
-  .button {
-    min-height: 3.75rem;
-    padding-inline: 1.5rem;
-    font-size: 1.1875rem;
-    white-space: normal;
   }
   .get a {
     min-height: var(--control);

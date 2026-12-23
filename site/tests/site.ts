@@ -2,6 +2,14 @@
 import type { Page } from '@playwright/test'
 
 export const PAGES = ['/', '/install/', '/use/', '/agents/', '/compare/'] as const
+/** The internal page of components: built and tested, but not in the menu and not in the sitemap. */
+export const KIT = '/kit/'
+
+/**
+ * A sleeping console's tab is dark in pTTY, and the page shows the program's own colours.
+ * The tab is a button with a spoken name; the accessibility check leaves its picture out.
+ */
+export const ASLEEP_TAB = ".tab[data-state='asleep']"
 
 /** How far the page is wider than its window. Zero or less is right. */
 export const overflow = (page: Page) =>

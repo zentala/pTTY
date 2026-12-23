@@ -101,7 +101,7 @@ for (const width of WIDTHS) {
         await expect(button.locator('.icon:visible')).toHaveCount(1)
         await expect(button).toHaveText(/\w/)
       }
-      await expect(page.locator('.controls .hint .cap')).toHaveText(['Ctrl', 'F2'])
+      await expect(page.locator('.controls .hint .key')).toHaveText(['Ctrl', 'F2'])
       expect(await heights(page, '.keys button:nth-of-type(-n + 4)')).toHaveLength(1)
     })
 

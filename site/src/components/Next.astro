@@ -1,0 +1,53 @@
+---
+/** The quiet end of every page: where to go next. Flat cards, on a ground of their own. */
+import { PAGES } from '../lib/links'
+import Band from './Band.astro'
+import Card from './Card.astro'
+import Icon from './Icon.astro'
+
+const pages = PAGES.filter(({ href }) => href !== Astro.url.pathname)
+---
+
+<Band class="next">
+  <h2 class="with-icon"><Icon name="next" />Next</h2>
+  <nav class="cards" data-cards={pages.length} aria-label="More about pTTY">
+    {pages.map(({ href, name, icon, line }) => <Card href={href} icon={icon} title={name}><span class="line">{line}</span></Card>)}
+  </nav>
+</Band>
+
+<style>
+  :global(.band.next) {
+    padding-block: calc(var(--section) * 0.6);
+  }
+  h2 {
+    margin-bottom: 1rem;
+    font-size: var(--size-lead);
+    font-stretch: 100%;
+    letter-spacing: -0.015em;
+  }
+  .cards {
+    display: grid;
+    gap: 0.75rem;
+  }
+  /* Three cards or four: never a row with one card left over. */
+  @media (min-width: 30rem) {
+    .cards[data-cards='4'] {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (min-width: 44rem) {
+    .cards[data-cards='3'] {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  @media (min-width: 60rem) {
+    .cards[data-cards='4'] {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+  .line {
+    color: var(--ink-soft);
+    font-size: var(--size-small);
+    line-height: 1.35;
+  }
+</style>

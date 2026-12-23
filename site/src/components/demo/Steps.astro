@@ -1,0 +1,179 @@
+---
+/**
+ * The five steps of the demo as buttons, with the keys and the sentence of the
+ * current one below them. Without JavaScript it is a plain numbered list.
+ */
+import { STEPS } from '../../lib/demo'
+import Button from '../Button.astro'
+import Chord from '../Chord.astro'
+import Icon from '../Icon.astro'
+---
+
+<ol class="steps">
+  {
+    STEPS.map((step, i) => (
+      <li>
+        <Button class="step" data-step={i} aria-current={i === 0 ? 'step' : undefined}>
+          <span class="n">{i + 1}</span>
+          <span class="name">{step.name}</span>
+          <span class="fill" aria-hidden="true" />
+        </Button>
+        <p class="detail">
+          <span class="how">
+            {step.keys && <Chord keys={step.keys} />}
+            {step.command && <code>{step.command}</code>}
+            {step.icon && <Icon name={step.icon} />}
+          </span>
+          <span class="say">{step.say}</span>
+        </p>
+      </li>
+    ))
+  }
+  <li class="free needs-js"><p class="detail" data-free></p></li>
+</ol>
+
+<style>
+  .steps {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, auto)) 1fr;
+    gap: 0.5rem;
+    min-width: 0;
+  }
+  li {
+    display: contents;
+  }
+  .steps :global(.step) {
+    position: relative;
+    gap: 0.5rem;
+    padding-inline: 0.875rem;
+    overflow: hidden;
+  }
+  .n {
+    font-variant-numeric: tabular-nums;
+    opacity: 0.7;
+  }
+  .steps :global(.step[aria-current]) {
+    border-color: var(--ink);
+    background: var(--ink);
+    color: var(--ground);
+  }
+  /* Progress: a step that is over keeps a full line, the current one fills while the demo plays. */
+  .fill {
+    position: absolute;
+    inset: auto 0 0;
+    height: 4px;
+    background: var(--ink-soft);
+    scale: 0 1;
+    transform-origin: left;
+  }
+  .steps :global(.step[data-done]) .fill,
+  .steps :global(.step[aria-current]) .fill {
+    scale: 1;
+  }
+  .steps :global(.step[aria-current]) .fill {
+    background: var(--here);
+  }
+  :global([data-playing]) .steps :global(.step[aria-current]) .fill {
+    /* As long as STEP_MS in src/scripts/demo.ts. */
+    animation: step-fill 4.8s linear;
+  }
+  @keyframes step-fill {
+    from {
+      scale: 0 1;
+    }
+  }
+
+  .detail {
+    display: flex;
+    grid-area: 2 / 1 / 3 / -1;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.875rem;
+    align-content: start;
+    max-width: none;
+    font-size: var(--size-lead);
+    font-weight: 600;
+    line-height: 1.35;
+    letter-spacing: -0.012em;
+  }
+  .how {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.625rem;
+  }
+  .how code {
+    padding: 0.3rem 0.625rem;
+    border-radius: 4px;
+    background: var(--screen);
+    color: var(--on-screen);
+    font-size: 0.875rem;
+    font-weight: 400;
+    letter-spacing: 0;
+  }
+  .how code:global(.down) {
+    background: var(--here);
+    color: var(--on-signal);
+  }
+  .how :global(.icon) {
+    width: 1.75rem;
+    height: 1.75rem;
+  }
+  .say {
+    flex: 1 1 16rem;
+  }
+  /* Every sentence lies in the same cell, so the tallest one sets the height and nothing below moves. */
+  :global(.js) li:not(:has([aria-current])) .detail,
+  :global(.js [data-exploring]) li:not(.free) .detail {
+    visibility: hidden;
+  }
+  :global(.js [data-exploring]) .free .detail {
+    visibility: visible;
+  }
+
+  /* Without JavaScript: a list to read. */
+  :global(html:not(.js)) .steps {
+    grid-template-columns: auto 1fr;
+    gap: 0.5rem 1rem;
+  }
+  :global(html:not(.js)) .detail {
+    grid-area: auto;
+    min-height: 0;
+  }
+  :global(html:not(.js)) .steps :global(.step) {
+    pointer-events: none;
+  }
+
+  @media (max-width: 43.75rem) {
+    /* On a phone only the current step shows its name; the others are numbers. */
+    :global(.js) .steps {
+      grid-template-columns: repeat(5, var(--control));
+    }
+    :global(.js .steps:has(li:nth-child(1) [aria-current])) {
+      grid-template-columns: 1fr repeat(4, var(--control));
+    }
+    :global(.js .steps:has(li:nth-child(2) [aria-current])) {
+      grid-template-columns: var(--control) 1fr repeat(3, var(--control));
+    }
+    :global(.js .steps:has(li:nth-child(3) [aria-current])) {
+      grid-template-columns: repeat(2, var(--control)) 1fr repeat(2, var(--control));
+    }
+    :global(.js .steps:has(li:nth-child(4) [aria-current])) {
+      grid-template-columns: repeat(3, var(--control)) 1fr var(--control);
+    }
+    :global(.js .steps:has(li:nth-child(5) [aria-current])) {
+      grid-template-columns: repeat(4, var(--control)) 1fr;
+    }
+    :global(.js) .steps :global(.step:not([aria-current])) {
+      padding-inline: 0;
+    }
+    :global(.js) .steps :global(.step:not([aria-current])) .name {
+      display: none;
+    }
+  }
+  /* From a tablet up the keys stand beside the sentence. */
+  @media (min-width: 44rem) {
+    .detail {
+      flex-wrap: nowrap;
+    }
+  }
+</style>

@@ -11,8 +11,10 @@ import '../styles/terminal.css'
 interface Props {
   title: string
   description: string
+  /** An internal page: search engines leave it out. */
+  noindex?: boolean
 }
-const { title, description } = Astro.props
+const { title, description, noindex = false } = Astro.props
 const canonical = new URL(Astro.url.pathname, Astro.site)
 const picture = new URL('/social.png', Astro.site)
 ---
@@ -24,6 +26,7 @@ const picture = new URL('/social.png', Astro.site)
     <meta name="viewport" content="width=device-width" />
     <title>{title}</title>
     <meta name="description" content={description} />
+    {noindex && <meta name="robots" content="noindex" />}
     <link rel="canonical" href={canonical} />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="sitemap" href="/sitemap.xml" />
@@ -41,7 +44,7 @@ const picture = new URL('/social.png', Astro.site)
     <meta property="og:image:height" content="640" />
     <meta
       property="og:image:alt"
-      content="pTTY: Ten consoles. One key each. Beside five steps from Connect to Come back, a terminal runs a system upgrade above a bar of ten numbered tabs. Tab 1 is cyan, tab 2 amber."
+      content="pTTY: SSH drops. Your programs keep running. A terminal window on a laptop runs a system upgrade above a bar of ten tabs, and a line joins it to a server."
     />
     <meta name="twitter:card" content="summary_large_image" />
     <!-- NOTE(intent): runs before the first paint, and the styles are inline above the body, so no theme and no unstyled page ever flashes. -->

@@ -1,11 +1,14 @@
 ---
-/** Keys pressed together, as small caps: <Chord keys={['Ctrl', 'F2']} />. */
-import Cap from './Cap.astro'
+/** Keys pressed together, side by side in a piece of keyboard: <Chord keys={['Ctrl', 'F2']} />. */
+import Key from './Key.astro'
 
 interface Props {
   keys: string[]
+  /** Sized for a sentence. */
+  small?: boolean
 }
+const { keys, small = true } = Astro.props
 const MODIFIERS = new Set(['Ctrl', 'Shift', 'Alt'])
 ---
 
-<span class="chord">{Astro.props.keys.map((key) => <Cap legend={key} mod={MODIFIERS.has(key)} small />)}</span>
+<span class:list={['chord', 'keyboard', { small }]}>{keys.map((key) => <Key legend={key} mod={MODIFIERS.has(key)} />)}</span>

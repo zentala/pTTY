@@ -1,15 +1,18 @@
 ---
 /**
- * A keycap: a lighter top on a darker body, the way old keyboards are moulded.
- * A plain cap is a picture of a key; `Keys.astro` makes the ones that work.
+ * A picture of a keyboard key. Only keys look like this; controls are Button.astro.
+ * The drawing is in src/styles/keys.css, shared with the keys that work on "Use".
  */
 interface Props {
   legend: string
+  /** Ctrl, Shift: a wider key with a darker top. */
   mod?: boolean
   /** Sized for a sentence or a table row. */
   small?: boolean
+  state?: 'here' | 'needs-you' | 'asleep'
+  class?: string
 }
-const { legend, mod = false, small = false } = Astro.props
+const { legend, mod = false, small = false, state, class: extra } = Astro.props
 ---
 
-<kbd class:list={['cap', { mod, small }]}><span class="top">{legend}</span></kbd>
+<kbd class:list={['key', { mod, small }, extra]} data-state={state}><span class="top">{legend}</span></kbd>

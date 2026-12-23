@@ -14,10 +14,10 @@ const what = (c: (typeof CONSOLES)[number]) =>
 
 <div class="deck" id="keys">
   <div class="keys" role="group" aria-label="Function keys. Each one switches the screen above.">
-    <span class="cap mod ctrl" data-ctrl aria-hidden="true"><span class="top">Ctrl</span></span>
+    <span class="key mod ctrl" data-ctrl aria-hidden="true"><span class="top">Ctrl</span></span>
     {
       CONSOLES.map((c) => (
-        <button class="cap" type="button" data-key={c.n} data-state={c.state} aria-pressed={String(c.n === 1)}>
+        <button class="key" type="button" data-key={c.n} data-state={c.state} aria-pressed={String(c.n === 1)}>
           <span class="top">
             <span class="legend">{`F${c.n}`}</span>
             <span class="hidden">{`, console ${c.n}: `}</span>
@@ -29,7 +29,7 @@ const what = (c: (typeof CONSOLES)[number]) =>
     }
     {
       TOOLS.map((t) => (
-        <button class="cap mod" type="button" data-key={t.n} aria-pressed="false">
+        <button class="key mod" type="button" data-key={t.n} aria-pressed="false">
           <span class="top">
             <span class="legend">{`F${t.n}`}</span>
             <span class="hidden">{`, ${t.says} `}</span>
@@ -63,18 +63,12 @@ const what = (c: (typeof CONSOLES)[number]) =>
   .keys :nth-child(10) {
     grid-column: 13;
   }
-  .cap {
-    min-height: 5.125rem;
-    padding-inline: 4px;
-    transition: transform 0.1s var(--ease);
+  .key {
+    --k: 5.125rem;
+    min-width: 0;
   }
-  button.cap:hover {
+  button.key:hover {
     filter: brightness(1.06);
-  }
-  .cap.down,
-  button.cap:active {
-    transform: translateY(5px);
-    padding-bottom: 10px;
   }
   .top {
     padding: 6px;
@@ -98,11 +92,11 @@ const what = (c: (typeof CONSOLES)[number]) =>
     text-align: center;
     color: light-dark(#000, #fff);
   }
-  .cap[data-state='here'] .front,
-  .cap[data-state='needs-you'] .front {
+  .key[data-state='here'] .front,
+  .key[data-state='needs-you'] .front {
     color: #000;
   }
-  :global(.offline) .cap[data-key] {
+  :global(.offline) .key[data-key] {
     --top: var(--case);
     --side: var(--case);
     --legend: var(--ink-soft);
@@ -118,8 +112,8 @@ const what = (c: (typeof CONSOLES)[number]) =>
     .keys > .ctrl {
       display: none;
     }
-    .cap {
-      min-height: 4rem;
+    .key {
+      --k: 4rem;
     }
   }
 </style>

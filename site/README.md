@@ -1,15 +1,16 @@
 # The pTTY website
 
-Five static Astro pages with one header and one footer. The site is not part of a
+Five static Astro pages with one header and one footer, and one page for the people who build them. The site is not part of a
 pTTY release: the installer never downloads anything from `site/`.
 
 | Page | What it is for |
 |---|---|
-| `/` | choosing: one sentence, a guided demo in five steps, install and star |
+| `/` | choosing: what pTTY gives you, install and star, then a demo in five steps: your laptop, the SSH connection and the server |
 | `/install/` | installing, connecting, settings, updating, removing |
 | `/use/` | the recorded consoles with their keys, the colours, the mouse, a phone |
 | `/agents/` | the pTTY skill for a coding agent, and two `ptty` commands |
 | `/compare/` | pTTY next to Herdr TUI |
+| `/kit/` | every part of the site in every state, on light and on dark; not in the menu, the sitemap or search engines |
 
 Node: the version in `.nvmrc`. First run `npm ci` here, then from the repository root:
 
@@ -35,12 +36,13 @@ After a change that a user can see on the screen, record again on Linux with tmu
 fzf, git and Python. It takes about a quarter of an hour:
 
 ```bash
-python3 site/capture/capture.py
+python3 site/capture/capture.py            # everything
+python3 site/capture/capture.py stage      # one part: remote, stage or use
 ```
 
 | File | Page | What it holds |
 |---|---|---|
-| `stage.json` | `/` | 48 columns, 8 rows: a new server with four consoles awake, the upgrade in console 1, the agent's question in console 2, console 5 just woken, the laptop before and after a lost connection |
+| `stage-120.json`, `stage-48.json` | `/` | 18 rows: a new server with four consoles awake, every console, the manager and the help, the upgrade in console 1, the agent's question in console 2, console 5 just woken, the laptop before and after a lost connection |
 | `screens-80.json`, `screens-48.json` | `/use/` | every console, the manager, the help, a lost connection, the note after `exit` |
 | `remote.json` | `/agents/` | what four `ptty` commands print |
 
