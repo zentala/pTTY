@@ -7,7 +7,7 @@ These tests press keys, click and read the screen, the way a user does. Run
 four supported tmux versions. They never touch your own tmux sessions.
 
 ```bash
-just e2e                         # everything, about 15 seconds
+just e2e                         # everything, about two minutes
 just e2e 09                      # one scenario
 just e2e reload                  # cases with "reload" in the name
 just e2e --src ../old-checkout   # another version of pTTY
@@ -69,6 +69,8 @@ just e2e --src /tmp/v0.2.1
 | 17 | Install and uninstall | passes | one known bug, see below |
 | 18 | Remote install | 1 of 3 fails | no word about a release being published |
 | 19 | Boot service | 1 of 2 fails | console 1 is skipped while console 10 runs |
+| 20 | Findings of the code review | not measured | they were bugs of a version that was never released |
+| 21 | The `ptty` command | skipped | new in this version |
 
 ## Known bugs
 

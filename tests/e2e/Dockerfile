@@ -5,7 +5,7 @@ FROM ${BASE}
 
 RUN apt-get update \
     && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-        ca-certificates curl fzf less tmux zsh \
+        ca-certificates curl fzf less procps python3 tmux zsh \
     && rm -rf /var/lib/apt/lists/*
 
 # gum is not packaged. Same version and checksum as install.sh, passed by matrix.sh.

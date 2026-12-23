@@ -67,7 +67,7 @@ pick_console() {
 }
 
 open_console() {
-    tmux has-session -t "=$1" 2>/dev/null || tmux new-session -d -s "$1" -n main
+    wake_session "$1"
     tmux switch-client -c "$CLIENT" -t "=$1"
 }
 

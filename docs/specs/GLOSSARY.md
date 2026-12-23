@@ -394,7 +394,7 @@ Users can create custom themes by copying `themes/default.sh` and modifying colo
 - **MANAGER-SPEC.md:** Manager (F11) complete specification
 - **HELP-SPEC.md:** Help (F12) content structure
 - **FUTURE-VISION.md:** v2/v3 feature roadmap
-- **CLI-ARCH.md:** CLI command architecture (v3)
+- **[agents.md](../agents.md):** The `ptty` command
 
 ---
 

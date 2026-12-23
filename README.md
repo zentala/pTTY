@@ -223,6 +223,21 @@ ssh user@server -t "tmux attach -t console-1 || tmux new -s console-1"
 
 But seriously — set up the alias. It's the difference between `ssh tmux.example.com` and 60 characters of muscle memory.
 
+## Use it from scripts and other machines
+
+`ptty` reads and drives the consoles over plain ssh, without staying connected:
+
+```bash
+ssh you@server ptty list            # what every console is doing
+ssh you@server ptty read 5 --new    # what console 5 printed since you last looked
+ssh you@server ptty send 5 npm test # type into console 5 and press Enter
+ssh you@server ptty wait 5          # until the command ends or the program rings the bell
+```
+
+Recipes for AI agents, and how to make each AI CLI ring the bell:
+[docs/agents.md](docs/agents.md). A skill your agent can install:
+[skills/ptty/SKILL.md](skills/ptty/SKILL.md).
+
 ## Who it's for
 
 ### AI CLI Users
@@ -334,6 +349,7 @@ full Claude Code and GitHub Copilot CLI examples.
 pTTY/
 ├── install.sh              # One-liner installer
 ├── src/
+│   ├── ptty                # Command for shells, scripts and other machines
 │   ├── setup.sh            # Creates 10 persistent sessions
 │   ├── connect.sh          # Interactive connection menu
 │   ├── tmux.conf           # Optimized tmux configuration
@@ -346,11 +362,13 @@ pTTY/
 │   ├── SPEC.md             # Product specification
 │   ├── ARCHITECTURE.md     # Technical architecture
 │   ├── NAMING.md           # Naming conventions
+│   ├── agents.md           # The ptty command for agents and scripts
 │   ├── ai-cli-workflow.md  # AI CLI integration guide
 │   ├── remote-access.md    # SSH and remote setup
 │   ├── windows-terminal.md # Windows Terminal configuration
 │   ├── troubleshooting.md  # Common issues and solutions
 │   └── specs/               # Sub-system specs (help, manager, status bar, ...)
+├── skills/ptty/            # Skill that teaches an AI agent the ptty command
 ├── tools/                  # Repo maintenance scripts (CI checks, link checker)
 ├── tests/                  # Test suite (local Docker + CI infra)
 ├── scripts/                # Misc dev scripts (doctor.sh)

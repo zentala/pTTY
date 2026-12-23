@@ -67,11 +67,28 @@ remove_rc_block() {
     fi
 }
 
+# Remove the PATH block install.sh puts at the top of .bashrc and .zshenv. The
+# file is written in place, because it may be a link. A file that held nothing
+# else came from install.sh and goes away.
+remove_path_block() {
+    local rc_file="$1" rest
+    grep -qF "# >>> pTTY path >>>" "$rc_file" 2>/dev/null || return 0
+    rest="$(sed '/^# >>> pTTY path >>>$/,/^# <<< pTTY path <<<$/d' "$rc_file"; echo x)"
+    rest="${rest%x}"
+    if [ -n "${rest//[[:space:]]/}" ]; then printf '%s' "$rest" > "$rc_file"; else rm -f "$rc_file"; fi
+    echo "   ✓ Removed pTTY PATH block from $rc_file"
+}
+
 echo "🗑️  Removing PATH/safe-exit hooks..."
 remove_rc_block ~/.bashrc
 remove_rc_block ~/.zshrc
+remove_path_block ~/.bashrc
+remove_path_block ~/.zshenv
 
-rm -f ~/bin/setup-console-sessions ~/bin/connect-console ~/bin/console-help ~/bin/ptty-doctor ~/bin/uninstall-console
+# What `ptty read --new` remembers holds terminal content.
+rm -rf "${XDG_STATE_HOME:-$HOME/.local/state}/ptty"
+
+rm -f ~/bin/ptty ~/bin/setup-console-sessions ~/bin/connect-console ~/bin/console-help ~/bin/ptty-doctor ~/bin/uninstall-console
 
 echo ""
 echo "✅ pTTY has been removed!"
