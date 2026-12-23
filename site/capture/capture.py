@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Record the screens the website replays, from the real program.
 
-usage: python3 site/capture/capture.py        (Linux: tmux 3.4+, fzf, gum)
+usage: python3 site/capture/capture.py        (Linux: tmux 3.4+, fzf)
 
 Starts this checkout on a private stage (stage.py), with the stand-in agents of
 tools/demo, attaches a real client inside a second tmux and reads that client's

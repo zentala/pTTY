@@ -3,7 +3,7 @@ export type TourStep = { after: number; caption: string } & ({ key: number } | {
 
 export const TOUR: TourStep[] = [
   { after: 2.2, key: 11, caption: 'Ctrl+F11 lists all ten. Console 2 is amber: it needs an answer.' },
-  { after: 3.2, key: 2, caption: 'Ctrl+F2 opens it. One key, no prefix.' },
+  { after: 3.2, key: 2, caption: 'Ctrl+F2 opens it. Nothing else to press.' },
   { after: 2.8, key: 1, caption: 'Ctrl+F1, and you are back. The agent went on without you.' },
   { after: 3, cut: true, caption: 'The connection drops.' },
   { after: 2.8, connect: true, caption: 'Connect again: same console, more files done.' },

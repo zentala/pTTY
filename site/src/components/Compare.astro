@@ -1,11 +1,13 @@
 ---
 /**
- * SOURCE: Herdr's public docs, read 2026-12-23. Read them again before an edit.
- * - From another machine: https://herdr.dev/docs/how-to-work/ (any ssh client;
+ * SOURCE: the public docs of Herdr TUI, read 2026-12-23. Read them again before an edit.
+ * Herdr is also a separate desktop and phone app (https://herdr.dev). It does not
+ * resume agents after a restart, so the rows below are about the TUI only.
+ * - From another machine: https://herdr.dev/tui/docs/how-to-work/ (any ssh client;
  *   Herdr on both sides only for `herdr --remote` and saved machines)
- * - Server restarts: https://herdr.dev/docs/session-state/ (processes end, the
+ * - Server restarts: https://herdr.dev/tui/docs/session-state/ (processes end, the
  *   layout returns, agents with an integration can resume their conversation)
- * - Agent state: https://herdr.dev/docs/agents/ (supported agents only)
+ * - Agent state: https://herdr.dev/tui/docs/agents/ (supported agents only)
  * - Index of all pages: https://herdr.dev/llms.txt
  */
 import { REPO } from '../lib/links'
@@ -18,17 +20,17 @@ const ROWS = [
   ['Server restarts', 'programs end, consoles 1 to 4 start again, empty', 'programs end, the layout returns, supported agents can resume'],
   ['Agent state', 'any program that rings the bell turns its tab amber', 'supported agents: idle, working, blocked, done'],
   ['Git worktrees', 'no', 'yes'],
-  ['On the server', 'tmux, fzf, gum, a systemd user service, readable Bash', 'the Herdr program'],
+  ['On the server', 'tmux, fzf (a small menu program), a start-up service, readable Bash', 'the Herdr program'],
   ['From another machine', 'any ssh client', 'any ssh client; herdr --remote needs Herdr on both machines'],
 ]
 ---
 
 <section class="section wide" id="herdr">
-  <h2>pTTY or Herdr?</h2>
+  <h2>pTTY or Herdr TUI?</h2>
   <div class="layout">
     <table>
       <thead>
-        <tr><td></td><th scope="col">pTTY</th><th scope="col">Herdr</th></tr>
+        <tr><td></td><th scope="col">pTTY</th><th scope="col">Herdr TUI</th></tr>
       </thead>
       <tbody>
         {
@@ -36,7 +38,7 @@ const ROWS = [
             <tr>
               <th scope="row">{what}</th>
               <td data-name="pTTY">{ptty}</td>
-              <td data-name="Herdr">{herdr}</td>
+              <td data-name="Herdr TUI">{herdr}</td>
             </tr>
           ))
         }
@@ -44,10 +46,11 @@ const ROWS = [
     </table>
     <div class="choose">
       <div>
-        <h3>Choose Herdr</h3>
+        <h3>Choose Herdr TUI</h3>
         <p>
           when ten consoles are too few, when you want panes side by side, or when you need the exact state of each agent it supports.
-          <a href="https://herdr.dev">herdr.dev</a>
+          It is a terminal app: <a href="https://herdr.dev/tui">herdr.dev/tui</a>. The Herdr desktop and phone app is a
+          separate, newer program.
         </p>
       </div>
       <div>

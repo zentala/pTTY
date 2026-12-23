@@ -1,7 +1,7 @@
 #!/bin/bash
 # Prove that the recorder leaves other people's sessions and files alone.
 # Usage, from the repository root. Only in a throwaway container:
-#   docker run --rm -v "$PWD:/ptty:ro" --entrypoint bash <image with tmux, fzf, gum, git> \
+#   docker run --rm --init -v "$PWD:/ptty:ro" --entrypoint bash <image with tmux, fzf, git> \
 #       /ptty/site/capture/check-safety.sh
 # RECORD=1 also makes a complete recording and prints it as a tar on stdout.
 set -u

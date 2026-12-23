@@ -18,8 +18,8 @@ const ALIAS = `Host dev
       <h3>On the server, install</h3>
       <Command text={INSTALL} label="Install command" />
       <p>
-        You need Linux, Bash and tmux 3.2 or newer. The installer adds tmux, fzf and gum when they are missing, which needs
-        sudo, and backs up your tmux config. To read it first, clone the repo and run <code>bash install.sh --dry-run</code>.
+        You need Linux, Bash and tmux 3.2 or newer. The installer adds tmux and fzf, a small menu program, when they are
+        missing, which needs sudo. It sets your own tmux config aside. To read it first, clone the repo and run <code>bash install.sh --dry-run</code>.
       </p>
     </li>
     <li>
@@ -40,8 +40,8 @@ const ALIAS = `Host dev
     </li>
   </ol>
   <p class="out">
-    <code>ptty-doctor</code> checks the setup. <code>uninstall-console</code> removes it and ends
-    everything that runs in the consoles.
+    <code>ptty-doctor</code> checks the setup. <code>uninstall-console</code> removes pTTY, puts
+    your own tmux config back and ends everything that runs in the consoles. tmux and fzf stay.
     <a href={doc('docs/troubleshooting.md')}>Troubleshooting</a>
   </p>
 </section>
