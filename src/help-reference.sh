@@ -57,16 +57,18 @@ render() {
     row "exit"        "asks you first"   "Right-click" "$menu"
     row "Lost SSH?"   "just reconnect"   "Wheel"      "scroll back"
     end_pair
-    local nl=""; [ "$COLS" -lt 76 ] && nl=$'\n'
-    printf ' %sTABS%s %s An asleep console starts when you open it.%s\n' "$CYAN" "$nl" "$DIM" "$OFF"
-    printf ' \033[1;38;5;16;48;5;39m F1 %s you are here  \033[1;38;5;114m F2 %s running  %s \033[1;38;5;16;48;5;214m F3 %s needs you  %s F4 %s idle  \033[38;5;239m F5 %s asleep\n' \
+    # Every line fits 37 columns on a narrow screen, so no word breaks there.
+    local nl="" more=" " sep=" · "
+    [ "$COLS" -lt 76 ] && { nl=$'\n'; more=$'\n      '; sep=$'\n '; }
+    printf ' %sTABS%s%s Asleep consoles start when opened.%s\n' "$CYAN" "${nl:- }" "$DIM" "$OFF"
+    printf ' \033[1;38;5;16;48;5;39m F1 %s you are here  \033[1;38;5;114m F2 %s running  %s \033[1;38;5;16;48;5;214m F3 %s needs you %s F4 %s idle \033[38;5;239m F5 %s asleep\n' \
         "$OFF" "$OFF" "$nl" "$OFF" "$DIM" "$OFF" "$OFF"
     echo
     printf ' %sWHAT SURVIVES%s\n' "$CYAN" "$OFF"
-    printf ' %sYes%s  lost SSH, closed laptop, new network:%s programs go on.\n' "$B" "$OFF" "${nl:+$nl    }"
-    printf ' %sNo%s   server reboot: the consoles start again, empty.\n' "$B" "$OFF"
+    printf ' %sYes%s  lost SSH, closed laptop,%snew network: programs go on.\n' "$B" "$OFF" "$more"
+    printf ' %sNo%s   server reboot: the consoles%sstart again, empty.\n' "$B" "$OFF" "$more"
     echo
-    printf ' %spTTY v%s · ptty-doctor checks the setup ·%s github.com/zentala/pTTY%s' "$DIM" "$VERSION" "$nl" "$OFF"
+    printf ' %spTTY v%s%sptty-doctor checks the setup%sgithub.com/zentala/pTTY%s' "$DIM" "$VERSION" "$sep" "$sep" "$OFF"
 }
 
 # Any key or click closes. Mouse tracking makes a click arrive as input.
