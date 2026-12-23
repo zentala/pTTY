@@ -60,7 +60,8 @@ const LABEL = 'Terminal, console 1: a system upgrade is running. The status bar 
     display: none;
   }
   .caption {
-    min-height: 2.7em;
+    /* Room for the longest caption, so the keys below never move. */
+    min-height: calc(3lh + 1.75rem);
     padding-block: 0.875rem;
     font-weight: 600;
   }
@@ -116,6 +117,9 @@ const LABEL = 'Terminal, console 1: a system upgrade is running. The status bar 
     padding-top: 0.75rem;
   }
   @media (min-width: 43.75rem) {
+    .caption {
+      min-height: calc(2lh + 1.75rem);
+    }
     .monitor > :global([data-cols='80']) {
       display: block;
     }

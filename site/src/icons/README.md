@@ -1,7 +1,8 @@
 # Icons that are not from Lucide
 
 The page's icons are [Lucide](https://lucide.dev) (ISC licence), read from the
-`lucide-static` package when the page is built. `src/lib/icons.ts` gives each one
+`lucide-static` package when the page is built; the site ships the licence as
+`/LICENSE-Lucide.txt`. `src/lib/icons.ts` gives each one
 a meaning. Two pictures come from elsewhere and live here as files:
 
 | File | What | From | Licence |

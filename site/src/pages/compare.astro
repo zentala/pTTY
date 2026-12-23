@@ -6,6 +6,10 @@
  * again before an edit. Herdr is also a separate desktop and phone app
  * (https://herdr.dev); the rows are about the TUI only.
  * - Keys: the default keymap starts with a prefix key (Ctrl+B), then 1 to 9 for a tab.
+ *   "You can bind Herdr actions to direct chords that need no prefix at all."
+ * - Calls: `herdr notification show` for scripts, `herdr pane report-agent` for a
+ *   program that reports its state. The docs do not mention the terminal bell.
+ * - Windows: "generally available", although the page's address says beta.
  * - State: blocked, working, done, idle, for the agents it recognises; other
  *   programs "show up as plain terminals".
  * - Server restart: processes end, the layout returns, agents with native session
@@ -17,7 +21,7 @@
  *   `apt-get install -y tmux` and `apt-get install -y fzf`, which is what install.sh
  *   runs. tmux added 2,436 KB (tmux, libevent-core, libjemalloc2), fzf 4,496 KB:
  *   6,932 KB together. Then `bash install.sh --no-systemd --icons off` from this
- *   checkout: ~/.tmux-persistent-console holds 32 files, about 85 KB of text, 168 KB
+ *   checkout: ~/.tmux-persistent-console holds 32 files, about 90 KB of text, 168 KB
  *   on a disk with 4 KB blocks. Sum: 7.1 MB. A server that already has tmux's
  *   libraries gets less.
  */
@@ -38,14 +42,14 @@ const GROUPS: { name: string; rows: [what: string, ptty: Cell, herdr: Cell][] }[
     rows: [
       ['Programs keep running when the connection drops', [true], [true]],
       ['Your laptop needs only an ssh client', [true], [true]],
-      ['You see which terminal waits for you', [true, 'any program that rings the bell'], [true, 'the agents it knows']],
+      ['You see which terminal waits for you', [true, 'any program that rings the bell'], [true, 'agents it knows or that report to it']],
     ],
   },
   {
     name: 'Only pTTY',
     rows: [
-      ['One key press opens a terminal', [true, 'Ctrl+F2'], [false, 'Ctrl+B first, then a digit']],
-      ['Any program can call you', [true, 'with the terminal bell'], [false, 'other programs are plain terminals']],
+      ['One key press per terminal, without setup', [true, 'Ctrl+F2'], [false, 'Ctrl+B, then a digit; you can set direct keys']],
+      ['The terminal bell marks the tab', [true, 'any program can ring it'], [false, 'not in its docs; a script can send a notification']],
     ],
   },
   {
@@ -56,7 +60,7 @@ const GROUPS: { name: string; rows: [what: string, ptty: Cell, herdr: Cell][] }[
       ['The state of each agent', [false, 'one signal: needs you'], [true, 'working, blocked, done, idle']],
       ['Git worktrees', [false], [true]],
       ['Your layout returns after a server restart', [false, 'consoles 1 to 4 start again, empty'], [true, 'agents can resume']],
-      ['The server can be macOS or Windows', [false, 'Linux'], [true, 'Windows is in beta']],
+      ['The server can be macOS or Windows', [false, 'Linux'], [true]],
     ],
   },
 ]
@@ -102,7 +106,7 @@ const PRODUCTS = ['pTTY', 'Herdr TUI']
         </tr>
         <tr role="row">
           <th role="rowheader" scope="row"><span class="with-icon"><Icon name="size" />Size on the server's disk</span></th>
-          <td role="cell"><span class="who">pTTY</span><strong>about 7 MB</strong><span class="note">tmux, fzf and 85 KB of scripts you can read</span></td>
+          <td role="cell"><span class="who">pTTY</span><strong>about 7 MB</strong><span class="note">tmux, fzf and 90 KB of scripts you can read</span></td>
           <td role="cell"><span class="who">Herdr TUI</span><strong>30 MB</strong><span class="note">one program</span></td>
         </tr>
       </tbody>
@@ -112,7 +116,7 @@ const PRODUCTS = ['pTTY', 'Herdr TUI']
   <section class="section wide choose">
     <div>
       <h2 class="with-icon"><Icon name="logo" />Choose pTTY</h2>
-      <p class="lead">One server, a few long jobs, one key for each. Little to install, all of it readable.</p>
+      <p class="lead">One server, a few long jobs, one key for each. Little to install, in scripts you can read.</p>
       <a class="button" href="/install/"><Icon name="install" />Install pTTY</a>
     </div>
     <div>
