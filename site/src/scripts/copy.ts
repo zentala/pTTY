@@ -22,10 +22,12 @@ async function copy(text: string) {
 }
 
 for (const button of document.querySelectorAll<HTMLButtonElement>('[data-copy]')) {
+  const label = button.querySelector('[data-label]')!
+  const usual = label.textContent
   button.addEventListener('click', async () => {
     const copied = await copy(button.dataset.copy!)
     button.focus()
-    button.textContent = copied ? 'Copied' : 'Select it'
-    window.setTimeout(() => (button.textContent = 'Copy'), SHOWN_MS)
+    label.textContent = copied ? 'Copied' : 'Select it'
+    window.setTimeout(() => (label.textContent = usual), SHOWN_MS)
   })
 }

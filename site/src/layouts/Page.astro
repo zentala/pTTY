@@ -1,8 +1,11 @@
 ---
+import Footer from '../components/Footer.astro'
+import Header from '../components/Header.astro'
 import archivo from '../fonts/archivo.woff2?url'
 import terminal from '../fonts/terminal.woff2?url'
 import '../styles/tokens.css'
 import '../styles/base.css'
+import '../styles/keys.css'
 import '../styles/terminal.css'
 
 interface Props {
@@ -23,6 +26,7 @@ const picture = new URL('/social.png', Astro.site)
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="sitemap" href="/sitemap.xml" />
     <link rel="preload" href={archivo} as="font" type="font/woff2" crossorigin />
     <link rel="preload" href={terminal} as="font" type="font/woff2" crossorigin />
     <meta name="theme-color" content="#d9d9d4" media="(prefers-color-scheme: light)" />
@@ -37,14 +41,25 @@ const picture = new URL('/social.png', Astro.site)
     <meta property="og:image:height" content="640" />
     <meta
       property="og:image:alt"
-      content="A terminal with ten numbered tabs above a row of function keys. The F1 key is lit cyan, F2 amber."
+      content="pTTY: Ten consoles. One key each. Beside five steps from Connect to Come back, a terminal runs a system upgrade above a bar of ten numbered tabs. Tab 1 is cyan, tab 2 amber."
     />
     <meta name="twitter:card" content="summary_large_image" />
+    <!-- NOTE(intent): runs before the first paint, and the styles are inline above the body, so no theme and no unstyled page ever flashes. -->
     <script is:inline>
       document.documentElement.classList.add('js')
+      try {
+        const theme = localStorage.getItem('theme')
+        if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme
+      } catch {}
     </script>
   </head>
   <body>
-    <slot />
+    <Header />
+    <main><slot /></main>
+    <Footer />
+    <script>
+      import '../scripts/theme'
+      import '../scripts/copy'
+    </script>
   </body>
 </html>

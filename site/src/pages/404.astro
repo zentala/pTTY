@@ -1,17 +1,12 @@
 ---
+import Icon from '../components/Icon.astro'
+import Intro from '../components/Intro.astro'
+import More from '../components/More.astro'
 import Page from '../layouts/Page.astro'
 ---
 
 <Page title="pTTY: no such page" description="This address holds nothing.">
-  <main class="section wide">
-    <h1>This console is asleep</h1>
-    <p class="lead">There is no page at this address. <a href="/">Open console 1</a></p>
-  </main>
+  <Intro title="This console is asleep">There is no page at this address.</Intro>
+  <p class="wide"><a class="button" href="/"><Icon name="logo" />Open the first page</a></p>
+  <More />
 </Page>
-
-<style>
-  h1 {
-    margin-bottom: 1.5rem;
-    font-size: var(--size-title);
-  }
-</style>

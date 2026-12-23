@@ -1,23 +1,21 @@
 ---
 /** pTTY's status bar, enlarged until it explains itself. */
-import { REPO } from '../lib/links'
+import type { IconName } from '../lib/icons'
+import { doc } from '../lib/links'
+import Icon from './Icon.astro'
 
-const TABS = [
-  { tab: 'F1 claude', state: 'here', name: 'You are here', text: 'The console on your screen.' },
-  { tab: 'F2 codex', state: 'needs-you', name: 'Needs you', text: 'The program rang the bell and nobody has looked yet.' },
-  { tab: 'F4 vite', state: 'running', name: 'Running', text: 'Any program other than a shell.' },
-  { tab: 'F3', state: 'idle', name: 'Idle', text: 'A shell is in front. A running shell script looks the same.' },
-  { tab: 'F5', state: 'asleep', name: 'Asleep', text: 'Its key starts it. On a new server, 5 to 10 are asleep.' },
+const TABS: { tab: string; state: IconName; name: string; text: string }[] = [
+  { tab: 'F1 apt', state: 'here', name: 'You are here', text: 'The console on your screen.' },
+  { tab: 'F2 codex', state: 'needs-you', name: 'Needs you', text: 'Its program rang the bell.' },
+  { tab: 'F4 vite', state: 'running', name: 'Running', text: 'A program works there.' },
+  { tab: 'F3', state: 'idle', name: 'Idle', text: 'A shell waits for a command.' },
+  { tab: 'F5', state: 'asleep', name: 'Asleep', text: 'It starts when you go to it.' },
 ]
 ---
 
-<section class="on-signal">
+<section class="on-signal" id="colours">
   <div class="wide head">
-    <h2>Amber means it waits for you</h2>
-    <p class="lead">
-      Set your agent to ring the terminal bell, the old beep signal, when it has a question. Its tab then turns amber, and you see it from every
-      other console.
-    </p>
+    <h2 class="with-icon"><Icon name="needs-you" />Amber means it waits for you</h2>
   </div>
   <dl>
     {
@@ -27,7 +25,7 @@ const TABS = [
             <span class="slot" aria-hidden="true">
               <span class="tab" data-state={state}>{tab}</span>
             </span>
-            <span class="name">{name}</span>
+            <span class="name"><Icon name={state} />{name}</span>
           </dt>
           <dd>{text}</dd>
         </div>
@@ -35,29 +33,17 @@ const TABS = [
     }
   </dl>
   <div class="wide foot">
-    <p>
-      pTTY has no plugin per agent. You turn the bell on in the agent's own settings:
-      <a href={`${REPO}#ai-agents`}>the lines for Claude Code, Codex and Gemini CLI</a>. Any other command can ring it too:
-      <code>npm test; printf '\a'</code>
-    </p>
-    <p>
-      The mouse works as well: click a tab to open it, right-click it for a menu, scroll back with the wheel. Clicking tabs
-      needs tmux 3.4 or newer.
+    <p class="lead">
+      Tell your agent to ring the terminal bell when it has a question:
+      <a href={doc('docs/agents.md') + '#make-the-ai-cli-ring-the-bell'}>settings for Claude Code, Codex and Gemini CLI</a>
     </p>
   </div>
 </section>
 
 <style>
   section {
-    padding-block: clamp(4rem, 7vw, 7rem);
+    padding-block: var(--section);
     background: var(--needs-you);
-  }
-  .head {
-    display: grid;
-    gap: 1.5rem;
-  }
-  .head p {
-    font-weight: 500;
   }
   dl {
     --pad: max(var(--edge), calc((100% - var(--wide)) / 2));
@@ -96,7 +82,10 @@ const TABS = [
     font-weight: 400;
   }
   .name {
+    display: flex;
+    align-items: center;
     align-self: end;
+    gap: 0.4rem;
     padding-top: 0.75rem;
     font-weight: 700;
   }
@@ -104,23 +93,11 @@ const TABS = [
     padding-bottom: 0.75rem;
     line-height: 1.35;
   }
-  .foot {
-    display: grid;
-    gap: 1.5rem 3rem;
-  }
-  .foot code {
-    display: table;
-    margin-top: 0.75rem;
-    padding: 0.625rem 1rem;
-    background: var(--screen);
-    color: var(--on-screen);
+  .foot p {
+    font-weight: 500;
   }
 
   @media (min-width: 60.0625rem) {
-    .head {
-      grid-template-columns: 8fr 5fr;
-      align-items: end;
-    }
     dl {
       grid-template-columns: var(--pad) repeat(5, minmax(0, 1fr)) var(--pad);
     }
@@ -170,16 +147,12 @@ const TABS = [
       font-size: clamp(1.25rem, 1.9vw, 2.125rem);
     }
     .name {
-      display: block;
       padding: 1.25rem 0 0.25rem 1rem;
       font-size: var(--size-lead);
       letter-spacing: -0.015em;
     }
     dd {
       padding-left: 1rem;
-    }
-    .foot {
-      grid-template-columns: 1fr 1fr;
     }
   }
 </style>

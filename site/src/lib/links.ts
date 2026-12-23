@@ -1,3 +1,18 @@
+import type { IconName } from './icons'
+
 export const REPO = 'https://github.com/zentala/pTTY'
 export const doc = (path: string) => `${REPO}/blob/main/${path}`
-export const INSTALL = 'curl -sSL https://raw.githubusercontent.com/zentala/pTTY/main/install.sh | bash'
+export const raw = (path: string) => `https://raw.githubusercontent.com/zentala/pTTY/main/${path}`
+export const INSTALL = `curl -sSL ${raw('install.sh')} | bash`
+export const UPDATE = `${INSTALL} -s -- --update`
+export const CONNECT = 'ssh -t server ptty'
+/** The line of the README that a person pastes into a coding agent. */
+export const AGENT_INSTALL = `Install pTTY on this server: read ${raw('docs/install-for-agents.md')}`
+
+/** The pages after the first one, in the order of the menu. `line` is what the tile on the first page says. */
+export const PAGES: { href: string; name: string; icon: IconName; line: string }[] = [
+  { href: '/install/', name: 'Install', icon: 'install', line: 'One command, then connect.' },
+  { href: '/use/', name: 'Use', icon: 'use', line: 'Keys, colours, mouse, phone.' },
+  { href: '/agents/', name: 'Agents', icon: 'agents', line: 'A skill for your coding agent.' },
+  { href: '/compare/', name: 'Compare', icon: 'compare', line: 'pTTY or Herdr TUI?' },
+]

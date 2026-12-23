@@ -1,37 +1,72 @@
 ---
-import Agents from '../components/Agents.astro'
-import Compare from '../components/Compare.astro'
-import Drop from '../components/Drop.astro'
-import Footer from '../components/Footer.astro'
-import Guards from '../components/Guards.astro'
-import Habit from '../components/Habit.astro'
-import Header from '../components/Header.astro'
-import Hero from '../components/Hero.astro'
-import Install from '../components/Install.astro'
-import States from '../components/States.astro'
+/** The first page is only for choosing: what it is, one calm demo, install or star. */
+import Command from '../components/Command.astro'
+import Icon from '../components/Icon.astro'
+import Ideas from '../components/Ideas.astro'
+import Tiles from '../components/Tiles.astro'
+import Tour from '../components/Tour.astro'
+import Words from '../components/Words.astro'
 import Page from '../layouts/Page.astro'
+import { INSTALL, REPO } from '../lib/links'
 
-const title = 'pTTY: the Linux console keys, over ssh'
+const title = 'pTTY: ten consoles on your server, one key each'
 const description =
-  'Ten consoles on your server, one key each: Ctrl+F1 to Ctrl+F10. They keep running when ssh drops. A tmux preset in plain Bash, MIT.'
+  'Ten consoles on your server, one key each: Ctrl+F1 to Ctrl+F10. Programs keep running when the connection drops. A tmux setup in plain Bash, MIT.'
 ---
 
 <Page title={title} description={description}>
-  <Header />
-  <main>
-    <Hero />
-    <Habit />
-    <States />
-    <Guards />
-    <Drop />
-    <Agents />
-    <Compare />
-    <Install />
-  </main>
-  <Footer />
+  <section class="hero wide">
+    <h1>Ten consoles. One&nbsp;key&nbsp;each.</h1>
+    <p class="lead pitch">Terminals on your server. Lose the connection, and every program keeps running.</p>
+    <div class="get">
+      <Command text={INSTALL} label="Install command, run it on the server" />
+      <a class="button" href={REPO} data-star><Icon name="star" />Star on GitHub</a>
+      <p class="small soft">Run it on your Linux server. <a href="/install/">All steps</a></p>
+    </div>
+    <h2 class="hidden">pTTY in five steps</h2>
+    <Tour />
+  </section>
+  <Ideas />
+  <section class="section wide">
+    <h2 class="hidden">More about pTTY</h2>
+    <Tiles />
+  </section>
+  <Words />
 </Page>
 
-<script>
-  import '../scripts/copy'
-  import '../scripts/player'
-</script>
+<style>
+  .hero {
+    display: grid;
+    gap: 1.25rem;
+    padding-block: clamp(1rem, 2.5vw, 2rem) var(--section);
+  }
+  .hero > :global(*) {
+    min-width: 0;
+  }
+  .get {
+    display: grid;
+    gap: 0.625rem 0.75rem;
+    order: 1;
+  }
+  .get .button {
+    min-height: 3.25rem;
+  }
+  @media (min-width: 60.0625rem) {
+    .hero {
+      gap: 1rem;
+    }
+    .pitch {
+      max-width: none;
+    }
+    .get {
+      grid-template-columns: minmax(0, max-content) auto 1fr;
+      align-items: stretch;
+      order: 0;
+      margin-bottom: 0.75rem;
+    }
+    .get p {
+      align-self: center;
+      padding-left: 0.5rem;
+    }
+  }
+</style>

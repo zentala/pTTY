@@ -1,0 +1,25 @@
+---
+/** How to operate pTTY: the working keyboard first, then one short section per thing to know. */
+import Intro from '../components/Intro.astro'
+import KeyList from '../components/KeyList.astro'
+import More from '../components/More.astro'
+import Phone from '../components/Phone.astro'
+import Player from '../components/Player.astro'
+import States from '../components/States.astro'
+import Survive from '../components/Survive.astro'
+import Page from '../layouts/Page.astro'
+
+const title = 'Use pTTY: keys, colours, mouse and phone'
+const description =
+  'Try the pTTY keys on a recorded screen. Ctrl+F1 to Ctrl+F10 open the consoles, amber means a program waits for you, and a sleeping console starts when you go to it.'
+---
+
+<Page title={title} description={description}>
+  <Intro title="Ten keys, ten consoles">Each key opens one console. Try them here.</Intro>
+  <Player />
+  <KeyList />
+  <States />
+  <Survive />
+  <Phone />
+  <More />
+</Page>

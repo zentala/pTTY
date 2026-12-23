@@ -6,8 +6,10 @@
 interface Props {
   legend: string
   mod?: boolean
+  /** Sized for a sentence or a table row. */
+  small?: boolean
 }
-const { legend, mod = false } = Astro.props
+const { legend, mod = false, small = false } = Astro.props
 ---
 
-<kbd class:list={['cap', { mod }]}><span class="top">{legend}</span></kbd>
+<kbd class:list={['cap', { mod, small }]}><span class="top">{legend}</span></kbd>

@@ -1,0 +1,120 @@
+---
+/** For people whose coding agent should use the consoles: the skill first, two examples after. */
+import Command from '../components/Command.astro'
+import Icon from '../components/Icon.astro'
+import Intro from '../components/Intro.astro'
+import More from '../components/More.astro'
+import Skill from '../components/Skill.astro'
+import remote from '../data/remote.json'
+import Page from '../layouts/Page.astro'
+import { AGENT_INSTALL, doc } from '../lib/links'
+
+const title = 'pTTY for agents: a skill and the ptty command'
+const description =
+  'Give your coding agent the pTTY skill. With the ptty command it reads a console, types into it and waits for it over plain ssh. Nothing stays connected.'
+
+/** Two of the recorded calls (src/data/remote.json): the list, and reading what is new. */
+const EXAMPLES = [
+  { step: remote[0]!, says: 'What every console is doing' },
+  { step: remote[3]!, says: 'What console 5 printed since the last look' },
+].map(({ step, says }) => ({
+  says,
+  command: `ssh server ptty ${step.args.join(' ')}`,
+  out: step.out.replace(/ +$/gm, '').trimEnd(),
+}))
+---
+
+<Page title={title} description={description}>
+  <Intro title="Your agent can use the consoles">It reads a console, types into it and waits for it, over plain ssh.</Intro>
+  <Skill />
+  <section class="wide by-agent" id="agent-install">
+    <h2 class="with-icon"><Icon name="install" />Let your agent install pTTY</h2>
+    <p class="lead">Paste this line into your agent. It installs pTTY in five steps, then tells you how to connect.</p>
+    <Command text={AGENT_INSTALL} label="Line to paste into your agent" />
+  </section>
+  <section class="section wide">
+    <h2 class="with-icon"><Icon name="agents" />Two of its commands</h2>
+    <ol>
+      {
+        EXAMPLES.map(({ says, command, out }) => (
+          <li>
+            <p class="lead">{says}</p>
+            <pre class:list={['on-black', { scrolls: out.includes('SESSION') }]} tabindex="0" aria-label={command}><code><b>{command}</b>{`\n${out}`}</code></pre>
+          </li>
+        ))
+      }
+    </ol>
+    <p class="lead">Each call connects, does one thing and leaves.</p>
+    <p class="guides">
+      <a class="with-icon" href={doc('docs/agents.md')}><Icon name="guide" />Guide for agents</a>
+      <a class="with-icon" href={doc('docs/agents.md') + '#make-the-ai-cli-ring-the-bell'}><Icon name="needs-you" />Make your agent ring the bell</a>
+    </p>
+  </section>
+  <More />
+</Page>
+
+<style>
+  .by-agent {
+    display: grid;
+    gap: 0.875rem;
+    padding-top: var(--section);
+  }
+  ol {
+    display: grid;
+    gap: 1.75rem;
+    margin-block: 1.75rem 2rem;
+  }
+  li {
+    display: grid;
+    gap: 0.625rem;
+    min-width: 0;
+  }
+  pre {
+    min-width: 0;
+    padding: 1rem 1.125rem;
+    border-radius: 6px;
+    font-size: 0.875rem;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  /* A light edge shows on the side where more text is hidden, and leaves at the end. */
+  .scrolls {
+    --glow: rgb(255 255 255 / 0.34);
+    overflow-x: auto;
+    white-space: pre;
+    background:
+      linear-gradient(90deg, var(--screen) 50%, transparent) 0 0 / 5rem 100% local,
+      linear-gradient(-90deg, var(--screen) 50%, transparent) 100% 0 / 5rem 100% local,
+      linear-gradient(90deg, var(--glow), transparent) 0 0 / 1.75rem 100% scroll,
+      linear-gradient(-90deg, var(--glow), transparent) 100% 0 / 1.75rem 100% scroll,
+      var(--screen);
+    background-repeat: no-repeat;
+  }
+  code {
+    font-size: inherit;
+  }
+  b {
+    color: var(--here);
+  }
+  .guides {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 2rem;
+    max-width: none;
+    margin-top: 1.25rem;
+    font-weight: 600;
+  }
+  .guides a {
+    min-height: var(--control);
+  }
+  @media (min-width: 60.0625rem) {
+    li {
+      grid-template-columns: 4fr 9fr;
+      gap: 2rem;
+    }
+    li p {
+      padding-top: 0.75rem;
+    }
+  }
+</style>

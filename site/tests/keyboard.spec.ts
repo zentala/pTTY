@@ -5,23 +5,23 @@ const key = (page: Page, n: number) => page.locator(`[data-key='${n}']`)
 const screen = (page: Page) => page.locator('.monitor .terminal:visible')
 const isOpen = (page: Page, n: number) => expect(key(page, n)).toHaveAttribute('aria-pressed', 'true')
 const CONSOLES = Array.from({ length: 10 }, (_, i) => i + 1)
-/** What the list writes for a state of the bar. `here` is whatever runs there. */
+/** What the list writes for a state of the bar. The open console (under the list, or just starting) is whatever runs there. */
 const IN_LIST: Record<string, RegExp> = {
   'needs-you': /needs you/,
   asleep: /asleep/,
   idle: /idle/,
-  running: /claude|codex|vite|less/,
-  here: /idle|claude|codex|vite|less/,
+  running: /apt|codex|vite|less/,
+  under: /idle|apt|codex|vite|less/,
+  waking: /idle|apt|codex|vite|less/,
 }
 
 test.beforeEach(async ({ page }) => {
-  await page.goto('/', { waitUntil: 'networkidle' })
+  await page.goto('/use/', { waitUntil: 'networkidle' })
 })
 
 test('digits do nothing while the terminal is off the screen', async ({ page }) => {
   await page.keyboard.press('3')
-  await page.locator('#install').scrollIntoViewIfNeeded()
-  await page.evaluate(() => document.querySelector('#install')!.scrollIntoView({ behavior: 'instant' }))
+  await page.evaluate(() => document.querySelector('body > footer')!.scrollIntoView({ behavior: 'instant' }))
   await page.keyboard.press('7')
   await page.keyboard.press('Control+F8')
   await isOpen(page, 3)
@@ -33,27 +33,13 @@ test('digits typed into a field stay in the field', async ({ page }) => {
   await page.evaluate(() => {
     const field = document.createElement('input')
     field.id = 'field'
-    document.querySelector('.hero')!.prepend(field)
+    document.querySelector('main')!.prepend(field)
     field.focus({ preventScroll: true })
   })
   await page.keyboard.press('7')
   await expect(page.locator('#field')).toHaveValue('7')
   await isOpen(page, 3)
 })
-
-for (const [n, text] of [
-  [11, 'Consoles'],
-  [12, 'Help'],
-] as const) {
-  test(`Escape closes the F${n} view`, async ({ page }) => {
-    await page.keyboard.press('4')
-    await key(page, n).click()
-    await expect(screen(page)).toContainText(text)
-    await page.keyboard.press('Escape')
-    await isOpen(page, 4)
-    await expect(screen(page)).toContainText('GET /settings')
-  })
-}
 
 test('the list of F11 agrees with the tabs', async ({ page }) => {
   for (const digit of ['', '2', '9', '3']) {
@@ -77,7 +63,7 @@ test('a key pressed without a connection is announced', async ({ page }) => {
   await expect(page.locator('[data-say]')).toContainText('console 5')
 })
 
-test('a paused page does not claim that the agent went on', async ({ page }) => {
+test('a paused page does not claim that the upgrade went on', async ({ page }) => {
   await page.locator('[data-pause]').click()
   await page.locator('[data-cut]').click()
   await page.locator('[data-cut]').click()

@@ -1,30 +1,58 @@
 # The pTTY website
 
-A static Astro page. It is not part of a pTTY release: the installer never
-downloads anything from `site/`.
+Five static Astro pages with one header and one footer. The site is not part of a
+pTTY release: the installer never downloads anything from `site/`.
+
+| Page | What it is for |
+|---|---|
+| `/` | choosing: one sentence, a guided demo in five steps, install and star |
+| `/install/` | installing, connecting, settings, updating, removing |
+| `/use/` | the recorded consoles with their keys, the colours, the mouse, a phone |
+| `/agents/` | the pTTY skill for a coding agent, and two `ptty` commands |
+| `/compare/` | pTTY next to Herdr TUI |
 
 Node: the version in `.nvmrc`. First run `npm ci` here, then from the repository root:
 
 | Command | What it does |
 |---|---|
-| `just site-dev` | serves the page and reloads it on a change |
-| `just site-build` | writes the page to `site/dist` |
-| `just site-check` | builds, tests at 390 and 1280 px in both themes, then runs Lighthouse; needs Chrome |
+| `just site-dev` | serves the site and reloads it on a change |
+| `just site-build` | writes the site to `site/dist` |
+| `just site-check` | builds, tests every page at 390 and 1280 px in both themes, then runs Lighthouse on every page; needs Chrome |
+
+To look at the pages yourself, build, serve `dist` and take the pictures. The
+script also prints how many words a visitor can read on each page:
+
+```bash
+cd site && npm run build && npx astro preview --host 127.0.0.1 --port 4354
+MSYS_NO_PATHCONV=1 node capture/shots.mjs http://127.0.0.1:4354 /tmp/shots 390,1280 light,dark / /install/ /use/ /agents/ /compare/
+```
 
 ## The screens are recordings
 
 `src/data/*.json` holds real terminal text, read with `tmux capture-pane -e` from
 the staged demo in [tools/demo](../tools/demo/README.md). Never edit it by hand.
-After a change that a user can see on the screen, record again on Linux:
+After a change that a user can see on the screen, record again on Linux with tmux,
+fzf, git and Python. It takes about a quarter of an hour:
 
 ```bash
 python3 site/capture/capture.py
 ```
 
-It works in `/tmp/dev` and `/tmp/ptty-site-demo` on two tmux sockets of its own,
-and removes all of it at the end. It stops if one of the folders exists and it did
-not make it. After a change to `capture/stage.py`, prove in a container that your
-sessions stay safe: the command is at the top of `capture/check-safety.sh`.
+| File | Page | What it holds |
+|---|---|---|
+| `stage.json` | `/` | 48 columns, 8 rows: a new server with four consoles awake, the upgrade in console 1, the agent's question in console 2, console 5 just woken, the laptop before and after a lost connection |
+| `screens-80.json`, `screens-48.json` | `/use/` | every console, the manager, the help, a lost connection, the note after `exit` |
+| `remote.json` | `/agents/` | what four `ptty` commands print |
+
+The upgrade, the agent and the dev server are scripts that print fixed text:
+`capture/programs/upgrade` and `tools/demo/agents`. The pages say so next to the
+screens; keep that sentence when you change them.
+
+The recorder works in `/tmp/dev` and `/tmp/ptty-site-demo` on two tmux sockets of
+its own, and removes all of it at the end. It stops if one of the folders exists
+and it did not make it. On a machine with sessions you care about, record in a
+container: `capture/check-safety.sh` first proves there that foreign sessions and
+files survive, and with `RECORD=1` it then records. Its first lines give the command.
 
 Then make the picture for shared links again. It lands in `site/public` and in
 `docs/images`:
@@ -34,11 +62,21 @@ cd site && npm run build && npm run social && npm run build
 ```
 
 `capture/fonts.py` cuts the fonts down to the characters in use. Run it when a
-recording brings a new character.
+recording or a page brings a new character.
+
+## Icons
+
+One set of line icons, built into the pages: `src/lib/icons.ts` gives every
+meaning one picture. Sources and licences: [src/icons/README.md](src/icons/README.md).
 
 ## Rules
 
 - No tracking, no cookies, no request to another host. A test checks this.
-- Everything except the console switcher works without JavaScript.
-- Never take a key the browser needs: `src/scripts/player.ts` lists the safe ones.
+- Every page reads without JavaScript. Only the keys, the demo, the copy buttons
+  and the colour switch need it.
+- Light, dark or the system's colours: the switch in the header keeps the choice
+  in `localStorage`, and a script in the `<head>` applies it before the first paint.
+- Never take a key the browser needs: `src/scripts/keyboard.ts` lists the safe ones.
 - Say what a server restart ends. Never promise more than the main README.
+- A link to a file in the repository must exist there. A file that reaches `main`
+  only with the next release goes on `AFTER_RELEASE` in `tests/pages.spec.ts`.

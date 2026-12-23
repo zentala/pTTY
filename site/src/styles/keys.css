@@ -32,11 +32,35 @@
 }
 .cap[data-state='here'] {
   --top: var(--here);
-  --side: #0077b0;
+  --side: var(--here-side);
   --legend: var(--on-signal);
 }
 .cap[data-state='needs-you'] {
   --top: var(--needs-you);
-  --side: #b06f00;
+  --side: var(--needs-you-side);
   --legend: var(--on-signal);
+}
+/* A sleeping console is dark, on the keys as in the status bar. */
+.cap[data-state='asleep'] {
+  --top: var(--case);
+  --side: var(--mod-side);
+  --legend: var(--ink-soft);
+}
+
+/* A small cap inside a sentence or a table: a picture of a key, not a control. */
+.cap.small {
+  --u: 0.55;
+  vertical-align: middle;
+  font-size: 0.875rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.cap.small .top {
+  padding-inline: 0.5em;
+}
+.chord {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  white-space: nowrap;
 }

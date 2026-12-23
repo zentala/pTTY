@@ -1,0 +1,11 @@
+---
+/** Keys pressed together, as small caps: <Chord keys={['Ctrl', 'F2']} />. */
+import Cap from './Cap.astro'
+
+interface Props {
+  keys: string[]
+}
+const MODIFIERS = new Set(['Ctrl', 'Shift', 'Alt'])
+---
+
+<span class="chord">{Astro.props.keys.map((key) => <Cap legend={key} mod={MODIFIERS.has(key)} small />)}</span>

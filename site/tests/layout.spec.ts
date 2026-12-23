@@ -1,70 +1,115 @@
-/** Geometry that broke once: order, cut text, colours that swallow each other. */
+/** Geometry that broke once: order, cut text, uneven rows, colours that swallow each other. */
 import { readFileSync } from 'node:fs'
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
+import { heights, overflow, PAGES } from './site'
 
 const WIDTHS = [390, 768, 1280, 1920]
 const SMALLEST_PX = 11
 const HASHED = /\.[\w-]{8}\.woff2$/
+/** The container: 76rem of content and an edge of at most 2rem on each side. */
+const WIDEST_REM = 76 + 2 * 2
+const ONE_LINE_FROM = 1280
 
-test.beforeEach(async ({ page }) => {
+const calm = async (page: Page, path: string) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  await page.goto('/', { waitUntil: 'networkidle' })
-})
+  await page.goto(path, { waitUntil: 'networkidle' })
+}
+/** Text of every word, inside `selector`, that the browser broke over two lines. */
+const brokenWords = (page: Page, selector: string) =>
+  page.locator(selector).evaluateAll((all) =>
+    all.flatMap((code) => {
+      const walker = document.createTreeWalker(code, NodeFilter.SHOW_TEXT)
+      const bad: string[] = []
+      while (walker.nextNode()) {
+        const text = walker.currentNode.textContent!
+        for (const match of text.matchAll(/\S+/g)) {
+          const range = document.createRange()
+          range.setStart(walker.currentNode, match.index)
+          range.setEnd(walker.currentNode, match.index + match[0].length)
+          if (range.getClientRects().length > 1) bad.push(match[0])
+        }
+      }
+      return bad
+    }),
+  )
+/** The lines of a command as the visitor sees them, top to bottom. */
+const visualLines = (page: Page, selector: string) =>
+  page.locator(selector).evaluate((pre) => {
+    const lines = new Map<number, string>()
+    for (const part of pre.querySelectorAll('.part')) {
+      const top = Math.round(part.getBoundingClientRect().top)
+      lines.set(top, (lines.get(top) ?? '') + part.textContent)
+    }
+    return [...lines.values()].map((line) => line.trim())
+  })
 
 for (const width of WIDTHS) {
   test.describe(`${width} px`, () => {
     test.use({ viewport: { width, height: 900 } })
 
+    for (const path of PAGES) {
+      test(`${path} fits, in one container, with no command cut`, async ({ page }) => {
+        await calm(page, path)
+        expect(await overflow(page)).toBeLessThanOrEqual(0)
+        const widest = await page.locator('.wide').evaluateAll((all) => Math.max(...all.map((e) => e.getBoundingClientRect().width)))
+        const rem = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize))
+        expect(widest).toBeLessThanOrEqual(WIDEST_REM * rem)
+        const cut = await page.locator('.command pre, main pre:not(.scrolls):not([role=img])').evaluateAll((all) =>
+          all.filter((pre) => pre.scrollWidth > pre.clientWidth).map((pre) => pre.textContent!.slice(0, 40)),
+        )
+        expect(cut).toEqual([])
+        expect(await brokenWords(page, '.command code')).toEqual([])
+        expect(await heights(page, 'body > header .tools > *')).toHaveLength(1)
+        const sizes = await page.locator('.terminal:visible pre').evaluateAll((all) => all.map((pre) => parseFloat(getComputedStyle(pre).fontSize)))
+        expect(Math.min(SMALLEST_PX, ...sizes)).toBeGreaterThanOrEqual(SMALLEST_PX)
+      })
+    }
+
+    for (const path of ['/', '/install/']) {
+      test(`${path}: the install command is one line, or breaks between its parts`, async ({ page }) => {
+        await calm(page, path)
+        const lines = await visualLines(page, '.command pre >> nth=0')
+        expect(lines.join(' ').replaceAll('/ ', '/')).toBe('curl -sSL https://raw.githubusercontent.com/zentala/pTTY/main/install.sh | bash')
+        if (width >= ONE_LINE_FROM) expect(lines).toHaveLength(1)
+        for (const line of lines) expect(line).not.toMatch(/^[/|]?$/)
+        expect(lines.at(-1)).toMatch(/bash$/)
+      })
+    }
+
     test('the install steps read from top to bottom', async ({ page }) => {
-      const tops = await page.locator('#install li').evaluateAll((all) => all.map((li) => li.getBoundingClientRect().top))
-      const bottoms = await page.locator('#install li').evaluateAll((all) => all.map((li) => li.getBoundingClientRect().bottom))
-      expect(tops[1]).toBeGreaterThanOrEqual(bottoms[0]!)
-      expect(tops[2]).toBeGreaterThanOrEqual(bottoms[1]!)
+      await calm(page, '/install/')
+      const boxes = await page.locator('.steps > li').evaluateAll((all) => all.map((li) => li.getBoundingClientRect()))
+      expect(boxes).toHaveLength(3)
+      expect(boxes[1]!.top).toBeGreaterThanOrEqual(boxes[0]!.bottom)
+      expect(boxes[2]!.top).toBeGreaterThanOrEqual(boxes[1]!.bottom)
     })
 
-    test('no command is cut, and wide output shows that it scrolls', async ({ page }) => {
-      const cut = await page.locator('.command pre, #agents pre:not(.scrolls)').evaluateAll((all) =>
-        all.filter((pre) => pre.scrollWidth > pre.clientWidth).map((pre) => pre.textContent!.slice(0, 40)),
-      )
-      expect(cut).toEqual([])
-      await expect(page.locator('#agents pre.scrolls')).toHaveCSS('background-attachment', /local, .*scroll/)
-    })
-
-    test('the address of the installer breaks only after a slash', async ({ page }) => {
-      const broken = await page.locator('.command code').evaluateAll((all) =>
-        all.flatMap((code) => {
-          const walker = document.createTreeWalker(code, NodeFilter.SHOW_TEXT)
-          const bad: string[] = []
-          while (walker.nextNode()) {
-            const text = walker.currentNode.textContent!
-            for (const match of text.matchAll(/\S+/g)) {
-              const range = document.createRange()
-              range.setStart(walker.currentNode, match.index)
-              range.setEnd(walker.currentNode, match.index + match[0].length)
-              if (range.getClientRects().length > 1) bad.push(match[0])
-            }
-          }
-          return bad
+    test('the control bar is one tidy row: equal heights, an icon in every button', async ({ page }) => {
+      await page.goto('/use/', { waitUntil: 'networkidle' })
+      expect(await heights(page, '.controls > .button')).toHaveLength(1)
+      const row = await page.locator('.controls > :visible').evaluateAll((all) =>
+        all.map((item) => {
+          const box = item.getBoundingClientRect()
+          return { middle: Math.round((box.top + box.bottom) / 2), height: Math.round(box.height) }
         }),
       )
-      expect(broken).toEqual([])
-    })
-
-    test('terminal text stays readable', async ({ page }) => {
-      const sizes = await page
-        .locator('.terminal:visible pre')
-        .evaluateAll((all) => all.map((pre) => parseFloat(getComputedStyle(pre).fontSize)))
-      expect(Math.min(...sizes)).toBeGreaterThanOrEqual(SMALLEST_PX)
+      // Items in one row share a middle line, whatever their height: that is how unequal ones are found.
+      for (const middle of new Set(row.map((item) => item.middle))) {
+        expect(new Set(row.filter((item) => item.middle === middle).map((item) => item.height)).size, `row at ${middle}`).toBe(1)
+      }
+      for (const button of await page.locator('.controls > .button').all()) {
+        await expect(button.locator('.icon:visible')).toHaveCount(1)
+        await expect(button).toHaveText(/\w/)
+      }
+      await expect(page.locator('.controls .hint .cap')).toHaveText(['Ctrl', 'F2'])
+      expect(await heights(page, '.keys button:nth-of-type(-n + 4)')).toHaveLength(1)
     })
 
     test('the amber tab stands on the dark bar', async ({ page }) => {
+      await calm(page, '/use/')
       const gaps = await page.locator(`dl [data-state='needs-you']`).evaluate((tab) => {
         const [inner, outer] = [tab.getBoundingClientRect(), tab.parentElement!.getBoundingClientRect()]
-        return {
-          top: inner.top - outer.top,
-          bottom: outer.bottom - inner.bottom,
-          colour: getComputedStyle(tab.parentElement!).backgroundColor,
-        }
+        return { top: inner.top - outer.top, bottom: outer.bottom - inner.bottom, colour: getComputedStyle(tab.parentElement!).backgroundColor }
       })
       expect(gaps.top).toBeGreaterThanOrEqual(6)
       expect(gaps.bottom).toBeGreaterThanOrEqual(6)
@@ -72,21 +117,39 @@ for (const width of WIDTHS) {
     })
 
     test('the phone ends below its status bar', async ({ page }) => {
+      await calm(page, '/use/')
       const spare = await page.locator('.glass').evaluate((glass) => {
         const bar = glass.querySelector('.bar')!
         return glass.getBoundingClientRect().bottom - bar.getBoundingClientRect().bottom
       })
       expect(spare).toBeLessThan(32)
     })
+
+    test('the comparison gives both columns the same marks', async ({ page }) => {
+      await calm(page, '/compare/')
+      const cells = page.locator('tbody [role=cell]')
+      expect(await cells.count()).toBeGreaterThan(20)
+      const marks = await cells.evaluateAll((all) => all.map((cell) => cell.querySelectorAll('svg.icon, strong').length))
+      expect(marks.filter((count) => count !== 1)).toEqual([])
+      const sameRows = page.locator('tbody >> nth=0').locator('tr:not(.group)')
+      await expect(sameRows.locator('td.has')).toHaveCount(2 * (await sameRows.count()))
+      await expect(page.locator('main')).toContainText('Size on the server')
+    })
   })
 }
 
-test('amber appears in the timeline nowhere', async ({ page }) => {
-  const fills = await page.locator('#drop svg text').evaluateAll((all) => all.map((text) => getComputedStyle(text).fill))
-  expect(fills).not.toContain('rgb(255, 175, 0)')
+test('every heading has an icon, or is the title of its page', async ({ page }) => {
+  for (const path of PAGES) {
+    await page.goto(path)
+    const bare = await page
+      .locator('main h2:not(.hidden)')
+      .evaluateAll((all) => all.filter((heading) => !heading.querySelector('svg.icon') && !heading.closest('.choose')).map((heading) => heading.textContent))
+    expect(bare, path).toEqual([])
+  }
 })
 
 test('a file that is cached for a year has a hash in its name', async ({ page }) => {
+  await page.goto('/use/', { waitUntil: 'networkidle' })
   const fonts = await page.evaluate(() => performance.getEntriesByType('resource').map((entry) => entry.name).filter((name) => name.endsWith('.woff2')))
   expect(fonts.length).toBeGreaterThan(0)
   for (const font of fonts) expect(font).toMatch(HASHED)

@@ -1,0 +1,61 @@
+---
+/** Every key pTTY takes, as pictures of keys. */
+import Chord from './Chord.astro'
+import Icon from './Icon.astro'
+---
+
+<section class="section wide" id="keys">
+  <h2 class="with-icon"><Icon name="use" />All the keys</h2>
+  <dl>
+    <div>
+      <dt><Chord keys={['Ctrl', 'F1']} /><span>to</span><Chord keys={['Ctrl', 'F10']} /></dt>
+      <dd>Open console 1 to 10.</dd>
+    </div>
+    <div>
+      <dt><Chord keys={['Ctrl', 'F11']} /></dt>
+      <dd>See all ten in one list.</dd>
+    </div>
+    <div>
+      <dt><Chord keys={['Ctrl', 'F12']} /></dt>
+      <dd>Help, on one page.</dd>
+    </div>
+    <div>
+      <dt><Chord keys={['Ctrl', 'Shift', '←']} /><Chord keys={['→']} /></dt>
+      <dd>Previous or next console that is awake.</dd>
+    </div>
+    <div>
+      <dt><Chord keys={['Ctrl', 'B']} /><span>then</span><Chord keys={['1']} /><span>to</span><Chord keys={['0']} /></dt>
+      <dd>Open console 1 to 10 when your terminal takes the F-keys.</dd>
+    </div>
+  </dl>
+</section>
+
+<style>
+  dl {
+    display: grid;
+    gap: 0.25rem;
+    margin-top: 1.75rem;
+  }
+  dl > div {
+    display: grid;
+    align-items: center;
+    gap: 0.25rem 1.5rem;
+    padding-block: 0.5rem;
+  }
+  dt {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--ink-soft);
+  }
+  dd {
+    font-size: var(--size-lead);
+    letter-spacing: -0.012em;
+  }
+  @media (min-width: 43.75rem) {
+    dl > div {
+      grid-template-columns: 19rem 1fr;
+    }
+  }
+</style>
