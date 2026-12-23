@@ -12,7 +12,10 @@ PROMPT = "PS1=$'\\e[38;5;246myou@laptop\\e[0m:~$ '"
 # ptty with the mark that login.sh and sshd leave, so leave.sh prints what it
 # prints over ssh.
 SSH = 'ssh() { shift 2; PTTY_FROM_LOGIN=1 env -u TMUX "$@"; }'
-BROKEN_PIPE = "client_loop: send disconnect: Broken pipe"
+CONNECT = "ssh -t server ptty"
+# NOTE(intent): there is no network on the stage to lose. This ssh prints the line
+# that OpenSSH prints when the connection is gone, and ends the way it ends then.
+LOST_SSH = "ssh() { echo 'client_loop: send disconnect: Broken pipe'; return 255; }"
 
 
 class Screen:
@@ -27,9 +30,9 @@ class Screen:
             outer("set", "-g", *option.split(" "))
         self.laptop()
 
-    def laptop(self, then="true"):
-        """A clean laptop prompt; `then` runs before the screen is shown."""
-        self.press(f"{PROMPT}; {SSH}; clear; {then}", "Enter")
+    def laptop(self):
+        """A clean laptop prompt."""
+        self.press(f"{PROMPT}; {SSH}; clear", "Enter")
 
     def press(self, *keys, wait=1.0):
         outer("send-keys", "-t", "view", *keys)
@@ -64,7 +67,10 @@ class Screen:
         os.kill(int(pid), 9)
         time.sleep(1)
         outer("respawn-pane", "-k", "-t", "view", "bash", "--norc")
-        self.laptop(f"echo '{BROKEN_PIPE}'")
+        # The laptop's own screen is back: the command that connected, what ssh said, the prompt.
+        self.laptop()
+        self.press(f"{LOST_SSH}; clear", "Enter")
+        self.press(CONNECT, "Enter")
         self.still("drop")
 
     def save(self, path):

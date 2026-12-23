@@ -9,7 +9,7 @@ Without a name it records everything. The machine must be called `server`: from
 Starts this checkout on a private stage (stage.py), with stand-in programs that
 print fixed text, attaches a real client inside a second tmux (screen.py) and
 reads that client's screen with `capture-pane -e`. Your own sessions are not touched.
-Writes site/src/data/screens-80.json, screens-48.json, stage-120.json, stage-48.json and remote.json.
+Writes site/src/data/screens-110.json, screens-48.json, stage-110.json, stage-48.json and remote.json.
 """
 import json
 import socket
@@ -17,7 +17,7 @@ import subprocess
 import sys
 import time
 
-from screen import Screen
+from screen import CONNECT, Screen
 from stage import APP, ENV, HOME, ROOT, clean_up, prepare, run, tmux
 
 DATA = ROOT / "site/src/data"
@@ -27,10 +27,13 @@ ASLEEP = (9, 10)
 UPGRADE = "sudo apt full-upgrade"
 # The meter of programs/upgrade takes about 151 seconds; the film ends on "480 of 480".
 UPGRADE_SECONDS = 154
-# The demo of the first page, for a desktop and for a phone: 18 rows is the lowest
-# screen on which the manager shows all ten consoles. It is a new server, where
-# setup starts four consoles and six sleep.
-STAGE_SIZES = ((120, 18), (48, 18))
+# Every screen is recorded for a desktop and for a phone. From 110 columns the bar
+# shows the logo, user@host and the names of F11 and F12.
+# The demo of the first page: 18 rows is the lowest screen on which the manager
+# shows all ten consoles. It is a new server, where setup starts four consoles and
+# six sleep.
+WIDE, NARROW = 110, 48
+STAGE_ROWS, USE_ROWS = 18, 24
 STAGE_ASLEEP = (5, 6, 7, 8, 9, 10)
 HOST = "server"
 
@@ -116,7 +119,7 @@ def record(cols, rows, name, asleep, fill):
     start_consoles(asleep)
     screen = Screen(cols, rows)
     screen.still("laptop")
-    screen.press("ssh -t server ptty", "Enter")
+    screen.press(CONNECT, "Enter")
     # A console takes the size of the client that looks at it.
     for number in [n for n in ALL_TEN if n not in asleep][1:] + [1]:
         screen.press(f"C-F{number}", wait=0.3)
@@ -158,8 +161,8 @@ def record_remote():
 
 JOBS = {
     "remote": [record_remote],
-    "stage": [lambda size=size: record(*size, "stage", STAGE_ASLEEP, fill_stage) for size in STAGE_SIZES],
-    "use": [lambda cols=cols: record(cols, 24, "screens", ASLEEP, fill_consoles) for cols in (80, 48)],
+    "stage": [lambda cols=cols: record(cols, STAGE_ROWS, "stage", STAGE_ASLEEP, fill_stage) for cols in (WIDE, NARROW)],
+    "use": [lambda cols=cols: record(cols, USE_ROWS, "screens", ASLEEP, fill_consoles) for cols in (WIDE, NARROW)],
 }
 if socket.gethostname() != HOST:
     raise SystemExit(f"This machine is not called {HOST}, and its name would show in the status bar. "
