@@ -8,18 +8,24 @@ default:
 check: syntax refs test test-release e2e-if-possible
 
 syntax:
-    @for f in install.sh $(git ls-files '*.sh'); do bash -n "$f" || exit 1; done
+    @for f in install.sh src/ptty $(git ls-files '*.sh'); do bash -n "$f" || exit 1; done
     @echo "syntax: OK"
 
 # files named in tmux.conf exist and are installed; links in the docs work
 refs:
     bash tools/check-tmux-references.sh
-    bash tools/check-markdown-links.sh README.md CLAUDE.md
+    bash tools/check-markdown-links.sh README.md CLAUDE.md docs/agents.md docs/specs/CLI-ARCH.md tools/demo/README.md
 
 test:
     bash tests/unit/test-session-list.sh
     bash tests/unit/test-safe-exit.sh
     bash tests/unit/test-sha256-verify.sh
+    bash tests/unit/test-ptty.sh
+    bash tests/unit/test-rc-files.sh
+
+# ptty over a real ssh connection to a fresh install; needs docker
+test-ssh:
+    bash tests/integration/test-ptty-ssh.sh
 
 # the release scripts, in a temporary repository
 test-release:
@@ -41,8 +47,12 @@ e2e-if-possible:
 
 # needs shellcheck
 lint:
-    shellcheck -S error install.sh $(git ls-files '*.sh')
+    shellcheck -S error install.sh src/ptty $(git ls-files '*.sh')
 
 # install this checkout for the current user and reload a running server
 deploy:
     ./install.sh
+
+# record the README animation and screenshots (Linux), see tools/demo/README.md
+demo:
+    tools/demo/record.sh

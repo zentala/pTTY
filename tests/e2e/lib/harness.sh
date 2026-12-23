@@ -6,7 +6,8 @@
 # bytes sent to that pane are keys and mouse clicks, and a capture of that pane
 # is what a user would see, status bar and popups included.
 #
-# Needs: $SRC (tree under test) and $WORK (private directory of this case).
+# Needs: $SRC (tree under test), $OLD (tree of an old release, may be empty) and
+# $WORK (private directory of this case).
 
 INNER=ptty-inner
 OUTER=ptty-outer
@@ -102,7 +103,17 @@ install_files() {
     echo '. ~/.bashrc' > "$HOME/.bash_profile"
 }
 
-# start_ptty [COLSxROWS]: ten consoles and one terminal attached to console-1.
+# install <tree> [option...]: run its install.sh. CI=1: no packages, no systemd. The
+# consoles are on the default socket, which lives in the private TMUX_TMPDIR.
+install() {
+    (cd "$1" && CI=1 bash install.sh "${@:2}") > "$WORK/install.log" 2>&1 && return
+    cat "$WORK/install.log"; fail "install.sh failed"
+}
+
+# awake <text>: what the user wrote behind PTTY_AWAKE= before the consoles start.
+awake() { mkdir -p "$HOME/.config/ptty"; echo "PTTY_AWAKE=$1" > "$HOME/.config/ptty/config"; }
+
+# start_ptty [COLSxROWS]: consoles 1-4 and one terminal attached to console-1.
 start_ptty() {
     install_files
     TMUX="$TMUX_TMPDIR/tmux-$(id -u)/$INNER,0,0" \
@@ -113,12 +124,17 @@ start_ptty() {
 
 # attach <client> COLSxROWS [console number]
 attach() {
+    open_terminal "$1" "$2" "tmux -u -L $INNER attach -t =console-${3:-1}"
+    expect "client '$1' attaches" attached
+}
+
+# open_terminal <client> COLSxROWS <command>
+open_terminal() {
     CLIENT="$1"
     printf 'set -g status off\nset -g remain-on-exit on\nset -g default-terminal xterm-256color\n' \
         > "$WORK/outer.conf"
     outer -f "$WORK/outer.conf" new-session -d -s "$1" -x "${2%x*}" -y "${2#*x}" \
-        "exec tmux -u -L $INNER attach -t =console-${3:-1}"
-    expect "client '$1' attaches" attached
+        "exec $3"
 }
 
 stop_all() {
@@ -209,7 +225,11 @@ manager_lists() { screen | sed '$d' | grep -qE "F$1 +[○●!·]|console-$1( |\$
 # tab_colour <tab text> <48;5;N background or 38;5;N text>
 tab_colour() { bar_colours | grep -qE "$2(;[0-9;]*)?m(.\[[0-9;]*m)* $1 "; }
 tab_current() { tab_colour "$1" '48;5;39'; }
-tab_asleep() { tab_colour "$1" '38;5;239'; }
+# Neighbours of one colour share one colour code: look for the last one before the tab.
+tab_asleep() {
+    local bar; bar="$(bar_colours)"
+    bar_has " $1 " && [ "$(grep -oE '38;5;[0-9]+' <<< "${bar%%" $1 "*}" | tail -n 1)" = '38;5;239' ]
+}
 tab_bell() { tab_colour "$1" '48;5;214'; }
 
 # --- what is really there ---------------------------------------------------

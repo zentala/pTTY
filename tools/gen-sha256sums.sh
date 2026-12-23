@@ -32,12 +32,19 @@ FILES=(
     src/popup.sh
     src/restart-confirm.sh
     src/restart-session.sh
+    src/ptty
     src/tui/tui-core.sh
     src/tui/tui-menu.sh
     src/tui/tui-dialogs.sh
     src/tui/tui-list.sh
     src/tui/tui-status.sh
     src/lib/session-list.sh
+    src/lib/ptty-common.sh
+    src/lib/ptty-list.sh
+    src/lib/ptty-read.sh
+    src/lib/ptty-send.sh
+    src/lib/ptty-wait.sh
+    src/lib/rc-files.sh
     scripts/doctor.sh
 )
 

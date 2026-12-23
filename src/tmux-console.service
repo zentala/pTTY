@@ -1,6 +1,10 @@
 [Unit]
-Description=Tmux persistent console sessions (creates console-1..10 on boot)
+Description=Tmux persistent console sessions (starts the awake ones on boot)
 After=default.target
+# `systemctl --user restart` or `stop` would end every program in the consoles, so
+# systemd refuses both. A shutdown still stops them in order. To start missing
+# consoles run setup-console-sessions.
+RefuseManualStop=yes
 
 [Service]
 Type=forking

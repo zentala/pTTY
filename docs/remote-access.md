@@ -3,7 +3,7 @@
 > Connect to your persistent console sessions from anywhere
 
 The recommended setup is the `~/.ssh/config` alias in the README's
-[Quick Start](../README.md#2-set-up-a-short-ssh-alias-recommended--this-is-the-real-devex-win) —
+[Quick Start](../README.md#connect-with-one-short-command) —
 `ssh tmux.example.com` and you land in `console-1`. This guide covers the
 long-form commands and extra client setups (Windows Terminal, macOS,
 mobile, multi-server) that build on the same idea.
@@ -29,9 +29,9 @@ ssh user@server -t "/home/user/.tmux-persistent-console/connect.sh"
 ## 🖥️ Windows Terminal Integration
 
 ### Create Server Profiles
-pTTY always creates 10 consoles (`console-1`...`console-10`). Add a
-profile per console you use often — this example covers the first four;
-duplicate the pattern for the rest:
+pTTY has 10 consoles (`console-1`...`console-10`); one that is asleep starts
+when you connect to it. Add a profile per console you use often — this example
+covers the first four; duplicate the pattern for the rest:
 
 ```json
 {
@@ -279,7 +279,7 @@ CONSOLE="console-1"
 
 while true; do
     echo "Connecting to $CONSOLE on $SERVER..."
-    ssh "$SERVER" -t "tmux attach -t $CONSOLE || tmux new -s $CONSOLE"
+    ssh "$SERVER" -t "tmux new-session -A -s $CONSOLE"
 
     echo "Connection lost. Reconnecting in 5 seconds..."
     sleep 5
@@ -385,7 +385,7 @@ set -g history-limit 5000
 
 ---
 
-**💡 Pro Tip**: The `tmux attach -t console-N || tmux new -s console-N` pattern
+**💡 Pro Tip**: The `tmux new-session -A -s console-N` command
 used throughout this guide is idempotent — it attaches if the session exists
 and creates it otherwise, so it is safe to run right after a fresh install or
 a server reboot.

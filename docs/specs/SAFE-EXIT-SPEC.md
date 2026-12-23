@@ -143,7 +143,7 @@ deliberate or programmatic kill of the session from outside.
 
 ### Usage example
 ```bash
-$ ssh zentala@164.68.104.13 -t "tmux new-session -A -s console-1"
+$ ssh you@your-server.example.com -t "tmux new-session -A -s console-1"
 zentala@vps:~$ exit
 
 ⚠️  WARNING: You are in a tmux session!
@@ -151,10 +151,10 @@ zentala@vps:~$ exit
 What do you want to do? [Enter/d/y/n]: ← press Enter
 
 👋 Detaching safely from session...
-Connection to 164.68.104.13 closed.
+Connection to your-server.example.com closed.
 
 # Later you can come back:
-$ ssh zentala@164.68.104.13 -t "tmux new-session -A -s console-1"
+$ ssh you@your-server.example.com -t "tmux new-session -A -s console-1"
 zentala@vps:~$ # History preserved!
 ```
 

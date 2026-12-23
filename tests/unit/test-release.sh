@@ -110,6 +110,7 @@ esac
 EOF
 chmod +x "$WORK/bin/"*
 mkdir "$WORK/releases"
+touch "$WORK/releases/v$OLD"
 export ORIGIN="$WORK/origin.git" RELEASES="$WORK/releases" PATH="$WORK/bin:$PATH" RETRY_SECONDS=0
 
 git checkout -q main
@@ -122,12 +123,27 @@ ok "the notes are the changelog section" same "- shiny & new" "$(cat "$RELEASES/
 
 rm "$RELEASES/v$NEW"
 ok "a second run finishes a broken one" says "Published v$NEW" scripts/publish-release.sh
-ok "a complete release is left alone" says "Published v$NEW" scripts/publish-release.sh
+ok "a complete release is left alone" says "nothing to do" scripts/publish-release.sh
 ok "it created the release twice, not three times" same 2 "$(wc -l < "$RELEASES/created" | tr -d ' ')"
 
+tagged="$(git rev-parse HEAD)"
 echo y >> README.md; git commit -q -m docs -- README.md
 ok "the next push to main does nothing" says "nothing to do" scripts/publish-release.sh
-ok "and moves no tag" same "$(git rev-parse HEAD~1)" "$(git ls-remote origin "refs/tags/v$NEW^{}" | cut -f1)"
+rm "$RELEASES/v$NEW"
+sed -i "s/^## \[$NEW\]/## [renamed]/" CHANGELOG.md
+ok "without a changelog section it fails" fails_with "add its changelog section" scripts/publish-release.sh
+ok "and publishes nothing" [ ! -e "$RELEASES/v$NEW" ]
+git checkout -q -- CHANGELOG.md
+ok "the next push finishes a broken one too" says "Published v$NEW" scripts/publish-release.sh
+ok "with the notes of that version" same "- shiny & new" "$(cat "$RELEASES/v$NEW")"
+ok "and moves no tag" same "$tagged" "$(git ls-remote origin "refs/tags/v$NEW^{}" | cut -f1)"
+
+echo "# newer" >> src/popup.sh
+bash tools/gen-sha256sums.sh > /dev/null
+sed -i "s/^MANIFEST_SHA256=.*/MANIFEST_SHA256=\"$(sha256sum SHA256SUMS | cut -d' ' -f1)\"/" install.sh
+save "other files under a released version"
+ok "main that differs from its tag is an error" \
+    fails_with "differ from the published v$NEW" scripts/publish-release.sh
 
 if [ "$FAILURES" -gt 0 ]; then
     echo "FAIL: $FAILURES/$CHECKS checks failed"

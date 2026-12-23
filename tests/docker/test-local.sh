@@ -110,19 +110,19 @@ case "$ACTION" in
         # (e.g. `help`) and gives a false failure/pass.
         echo -n "Test: Tmux sessions exist... "
         SESSION_COUNT=$(sshpass -p testpassword ssh -p 2222 -o StrictHostKeyChecking=no testuser@localhost "tmux list-sessions -F '#{session_name}' 2>/dev/null | grep -c '^console-'")
-        if [ "$SESSION_COUNT" -eq 10 ]; then
-            echo -e "${GREEN}✅ PASSED (10 sessions)${NC}"
+        if [ "$SESSION_COUNT" -eq 4 ]; then
+            echo -e "${GREEN}✅ PASSED (4 sessions)${NC}"
         else
             echo -e "${RED}❌ FAILED (found $SESSION_COUNT sessions)${NC}"
             exit 1
         fi
 
         # Keybinding smoke test. `switch-client` needs an attached client,
-        # which docker exec/ssh do not provide, so we assert the thing the
-        # F-key bindings actually depend on: every target session exists.
-        echo -n "Test: Console keybinding targets exist (console-1..10)... "
+        # which docker exec/ssh do not provide, so we assert that the
+        # consoles that start by themselves exist.
+        echo -n "Test: Console keybinding targets exist (console-1..4)... "
         BINDING_OK=true
-        for i in $(seq 1 10); do
+        for i in $(seq 1 4); do
             if ! sshpass -p testpassword ssh -p 2222 -o StrictHostKeyChecking=no testuser@localhost "tmux has-session -t console-$i" > /dev/null 2>&1; then
                 BINDING_OK=false
             fi
@@ -152,21 +152,21 @@ case "$ACTION" in
             echo -e "${RED}❌ FAILED (mywork=$MYWORK_ALIVE, consoles left=$CONSOLES_LEFT)${NC}"
             exit 1
         fi
-        # Recreate consoles so any later test steps see the normal 10-session layout.
+        # Recreate consoles so any later test steps see the normal layout.
         sshpass -p testpassword ssh -p 2222 -o StrictHostKeyChecking=no testuser@localhost "tmux kill-session -t mywork; bash ~/.tmux-persistent-console/setup.sh" > /dev/null 2>&1
 
         # Upgrade path (T12): simulate the old "5 consoles" layout, re-run
-        # setup.sh (idempotent: skips existing sessions, creates the rest),
-        # assert all 10 exist afterward. This is a setup.sh-level check
+        # setup.sh (idempotent: skips existing sessions), assert that all 5
+        # still run and no more were started. This is a setup.sh-level check
         # only — the container has no systemd, so re-registering/restarting
         # the systemd unit on upgrade is NOT covered here.
-        echo -n "Test: Upgrade from 5 to 10 consoles... "
+        echo -n "Test: Upgrade keeps 5 running consoles... "
         sshpass -p testpassword ssh -p 2222 -o StrictHostKeyChecking=no testuser@localhost \
             "bash -c 'for i in \$(seq 1 10); do tmux kill-session -t =console-\$i 2>/dev/null; done; for i in \$(seq 1 5); do tmux new-session -d -s console-\$i; done'" > /dev/null 2>&1
         sshpass -p testpassword ssh -p 2222 -o StrictHostKeyChecking=no testuser@localhost "bash ~/.tmux-persistent-console/setup.sh" > /dev/null 2>&1
         UPGRADED_COUNT=$(sshpass -p testpassword ssh -p 2222 -o StrictHostKeyChecking=no testuser@localhost "tmux list-sessions -F '#{session_name}' 2>/dev/null | grep -c '^console-'")
-        if [ "$UPGRADED_COUNT" -eq 10 ]; then
-            echo -e "${GREEN}✅ PASSED (10 sessions after upgrade)${NC}"
+        if [ "$UPGRADED_COUNT" -eq 5 ]; then
+            echo -e "${GREEN}✅ PASSED (5 sessions after upgrade)${NC}"
         else
             echo -e "${RED}❌ FAILED (found $UPGRADED_COUNT sessions after upgrade)${NC}"
             exit 1

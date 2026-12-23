@@ -5,7 +5,9 @@
 # True in the shell that owns the tmux pane. A shell started inside it (bash,
 # nix-shell, a container) can end without closing the console, so it is not guarded.
 _ptty_owns_pane() {
-    [ -n "$TMUX" ] && [ "${BASH_SUBSHELL:-${ZSH_SUBSHELL:-0}}" -eq 0 ] && [ "$$" = "$(tmux display-message -p -t "$TMUX_PANE" '#{pane_pid}' 2>/dev/null)" ]
+    local depth="${BASH_SUBSHELL:-0}"
+    [ -z "$ZSH_VERSION" ] || depth="$ZSH_SUBSHELL"
+    [ -n "$TMUX" ] && [ "$depth" -eq 0 ] && [ "$$" = "$(tmux display-message -p -t "$TMUX_PANE" '#{pane_pid}' 2>/dev/null)" ]
 }
 
 safe_exit() {

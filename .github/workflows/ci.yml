@@ -25,7 +25,7 @@ jobs:
     steps:
       - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
       - name: Shell syntax
-        run: for f in $(git ls-files '*.sh'); do bash -n "$f" || exit 1; done
+        run: for f in src/ptty $(git ls-files '*.sh'); do bash -n "$f" || exit 1; done
       - name: Files named in tmux.conf exist and are installed
         run: bash tools/check-tmux-references.sh
 
@@ -34,7 +34,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
-      - run: git ls-files -z '*.sh' | xargs -0 shellcheck -S error
+      - run: git ls-files -z src/ptty '*.sh' | xargs -0 shellcheck -S error
 
   unit:
     runs-on: ubuntu-latest
@@ -53,7 +53,17 @@ jobs:
         base: ["ubuntu:22.04", "debian:12", "ubuntu:24.04", "debian:13"]
     steps:
       - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          fetch-depth: 0 # the upgrade case installs the tag v0.2.1 first
       - run: tests/e2e/matrix.sh "${{ matrix.base }}"
+
+  # ptty from another machine: a fresh install behind a real sshd.
+  ssh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+      - run: bash tests/integration/test-ptty-ssh.sh
 
   # On the runner itself, because the containers of the e2e job have no systemd.
   installer:
@@ -79,7 +89,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
-      - run: bash tools/check-markdown-links.sh ./*.md docs/*.md tests/*.md tests/e2e/*.md
+      - run: bash tools/check-markdown-links.sh ./*.md docs/*.md docs/specs/CLI-ARCH.md tools/demo/README.md tests/*.md tests/e2e/*.md
 
   # Refuses changed installed files without a new version.
   release-ready:
@@ -103,17 +113,19 @@ jobs:
           base: ${{ github.event.pull_request.base.sha || github.event.before }}
           head: ${{ github.event.pull_request.head.sha || github.sha }}
           extra_args: --only-verified
+          # Without it the action runs the image tagged "latest".
+          version: 3.97.0@sha256:ff4c95e9df7d645daf2140e3ca1039031c63106268d5fbb25feb43ceca1bcc33
 
   workflows:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
-      - run: docker run --rm -v "$PWD:/repo:ro" -w /repo rhysd/actionlint:1.7.7 -color
+      - run: docker run --rm -v "$PWD:/repo:ro" -w /repo rhysd/actionlint:1.7.7@sha256:887a259a5a534f3c4f36cb02dca341673c6089431057242cdc931e9f133147e9 -color
 
   gate:
     if: always()
-    needs: [syntax, shellcheck, unit, e2e, installer, docs, release-ready, secrets, workflows]
+    needs: [syntax, shellcheck, unit, e2e, ssh, installer, docs, release-ready, secrets, workflows]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

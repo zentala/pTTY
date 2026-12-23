@@ -73,11 +73,11 @@ if [ "$DRY_RUN" -eq 1 ]; then
     echo "  2. Create directories:             $INSTALL_DIR, $BIN_DIR"
     echo "  3. Copy scripts:                   src/* → $INSTALL_DIR/"
     echo "  4. Install tmux.conf:              $INSTALL_DIR/tmux.conf → ~/.tmux.conf (backup made)"
-    echo "  5. Add PATH + safe-exit hooks to:  ~/.bashrc, ~/.zshrc"
+    echo "  5. Add PATH + safe-exit hooks to:  ~/.bashrc, ~/.zshrc, ~/.zshenv"
     echo "  6. Install systemd user service:   ~/.config/systemd/user/tmux-console.service"
     echo "  7. Enable user lingering:          loginctl enable-linger \$USER"
     echo "  8. Enable + start service:         systemctl --user enable --now tmux-console.service"
-    echo "  9. Verify service is active and console-1..console-10 exist"
+    echo "  9. Verify that the service is active and its consoles run"
     echo ""
     echo "With --no-systemd: skip steps 6-8 and create sessions directly."
     echo ""
@@ -355,7 +355,8 @@ else
     MANIFEST_FILE="$(mktemp)"
     if ! curl -fsSL "$REPO_URL_BASE/SHA256SUMS" -o "$MANIFEST_FILE"; then
         echo -e "${RED}❌ Failed to download SHA256SUMS from $REPO_URL_BASE/SHA256SUMS${NC}"
-        echo -e "${YELLOW}   A release is being published, try again in a minute.${NC}"
+        echo -e "${YELLOW}   Either the network is down, or a new release may be on its way.${NC}"
+        echo -e "${YELLOW}   Check your connection and try again in a few minutes.${NC}"
         echo -e "${RED}   If it still fails after that, please report it at:${NC}"
         echo -e "${RED}     https://github.com/zentala/pTTY/issues${NC}"
         echo -e "${YELLOW}   Workaround (dev install, tracks branch tip):${NC}"
@@ -395,7 +396,7 @@ else
         safe-exit.sh console-help.sh help-reference.sh \
         status-format-v4.tmux \
         theme-config.sh mission-control.sh popup.sh \
-        restart-confirm.sh restart-session.sh; do
+        restart-confirm.sh restart-session.sh ptty; do
         if ! curl -fsSL "$REPO_URL_BASE/src/$f" -o "$INSTALL_DIR/$f"; then
             echo -e "${RED}❌ Failed to download $f from $REPO_URL_BASE/src/$f${NC}"
             exit 1
@@ -413,7 +414,8 @@ else
     done
 
     mkdir -p "$INSTALL_DIR/lib"
-    for f in session-list.sh; do
+    for f in session-list.sh ptty-common.sh ptty-list.sh ptty-read.sh \
+        ptty-send.sh ptty-wait.sh rc-files.sh; do
         if ! curl -fsSL "$REPO_URL_BASE/src/lib/$f" -o "$INSTALL_DIR/lib/$f"; then
             echo -e "${RED}❌ Failed to download lib/$f${NC}"
             exit 1
@@ -463,7 +465,7 @@ restart-confirm.sh restart-session.sh doctor.sh install.sh "
 fi
 
 # Make scripts executable
-chmod +x "$INSTALL_DIR"/*.sh
+chmod +x "$INSTALL_DIR"/*.sh "$INSTALL_DIR/ptty"
 
 # Backup existing tmux config
 if [ -f "$HOME/.tmux.conf" ]; then
@@ -478,6 +480,19 @@ cat "$INSTALL_DIR/tmux.conf" >> "$HOME/.tmux.conf"
 
 # Create convenient commands
 echo -e "${YELLOW}🔗 Creating command aliases...${NC}"
+
+# Create ptty, the command for shells, scripts and other machines. Another
+# program of that name steps aside; uninstall-console puts it back.
+if [ -L "$BIN_DIR/ptty" ] || { [ -e "$BIN_DIR/ptty" ] && ! grep -qs tmux-persistent-console "$BIN_DIR/ptty"; }; then
+    OWN_PTTY="ptty.before-ptty"
+    [ ! -e "$BIN_DIR/$OWN_PTTY" ] || OWN_PTTY+="-$(date +%s)"
+    mv "$BIN_DIR/ptty" "$BIN_DIR/$OWN_PTTY"
+    echo -e "${YELLOW}   Your own ~/bin/ptty is now ~/bin/$OWN_PTTY${NC}"
+fi
+cat > "$BIN_DIR/ptty" << 'EOF'
+#!/bin/bash
+exec ~/.tmux-persistent-console/ptty "$@"
+EOF
 
 # Create setup command
 cat > "$BIN_DIR/setup-console-sessions" << 'EOF'
@@ -511,39 +526,19 @@ EOF
 
 chmod +x "$BIN_DIR"/*
 
-# Add PATH + safe-exit hooks to an rc file, idempotently. Guards on a marker
-# comment in the FILE (not the current process's $PATH) so a fresh curl|bash
-# re-run never duplicates the block. Also migrates the old unmarked block
-# (pre-marker installs), identified by its distinctive first comment line.
-RC_MARKER_START="# >>> pTTY >>>"
-RC_MARKER_END="# <<< pTTY <<<"
-
-append_rc_block() {
-    local rc_file="$1"
-    [ -f "$rc_file" ] || return 0
-
-    if grep -qF "$RC_MARKER_START" "$rc_file"; then
-        return 0
-    fi
-
-    # Migrate the old unmarked block left by installs before the marker existed.
-    if grep -qF "# tmux-persistent-console" "$rc_file"; then
-        sed -i '/^# tmux-persistent-console$/,+2d' "$rc_file"
-        sed -i '/^# Safe exit wrapper for tmux sessions$/,+1d' "$rc_file"
-    fi
-
-    {
-        echo ""
-        echo "$RC_MARKER_START"
-        echo "export PATH=\"\$HOME/bin:\$PATH\""
-        echo "[ -f ~/.tmux-persistent-console/safe-exit.sh ] && source ~/.tmux-persistent-console/safe-exit.sh"
-        echo "$RC_MARKER_END"
-    } >> "$rc_file"
-}
+# shellcheck source=src/lib/rc-files.sh
+source "$INSTALL_DIR/lib/rc-files.sh"
 
 echo -e "${YELLOW}🛤️  Ensuring $BIN_DIR is on PATH...${NC}"
-append_rc_block "$HOME/.bashrc"
-append_rc_block "$HOME/.zshrc"
+if [ -f "$HOME/.bashrc" ] || [[ "${SHELL:-}" == */bash ]]; then
+    add_to_rc_file "$HOME/.bashrc" top "$PTTY_PATH_BLOCK"
+fi
+if [ -f "$HOME/.zshrc" ] || [[ "${SHELL:-}" == */zsh ]]; then
+    add_to_rc_file "$HOME/.zshenv" top "$PTTY_PATH_BLOCK"
+fi
+for f in "$HOME/.bashrc" "$HOME/.zshrc"; do
+    [ ! -f "$f" ] || add_to_rc_file "$f" bottom "$PTTY_RC_BLOCK"
+done
 
 # Add to current session
 export PATH="$BIN_DIR:$PATH"
@@ -618,18 +613,15 @@ else
         exit 1
     fi
 
-    # And verify the sessions it claims to manage actually exist.
-    # Run setup.sh idempotently first: on upgrades from the old 5-session
-    # layout the service is already active but console-6..10 are missing.
-    bash "$INSTALL_DIR/setup.sh" >/dev/null 2>&1 || true
-    SESSION_COUNT=$(tmux ls 2>/dev/null | grep -cE '^console-([1-9]|10):')
-    if [ "$SESSION_COUNT" -ne 10 ]; then
-        echo -e "${RED}❌ Service active but found $SESSION_COUNT/10 console sessions${NC}"
+    # On an upgrade the service is active already and starts nothing. setup.sh
+    # starts what is missing and fails when it cannot.
+    if ! bash "$INSTALL_DIR/setup.sh"; then
+        echo -e "${RED}❌ Service active, but the consoles did not start${NC}"
         echo -e "${RED}   Check setup.sh:  bash -x $INSTALL_DIR/setup.sh${NC}"
         exit 1
     fi
 
-    echo -e "${GREEN}✅ Service active, 10 sessions verified${NC}"
+    echo -e "${GREEN}✅ Service active, consoles verified${NC}"
 fi
 
 # A live tmux server keeps serving the old key bindings and status bar until
@@ -638,8 +630,12 @@ fi
 # (`tmux ls`, not `tmux info` — info exits 1 without an attached client.)
 if tmux ls >/dev/null 2>&1; then
     # In 0.2.1 the help screen was a session of its own. Nothing opens it now.
-    if tmux list-panes -s -t =help -F '#{pane_start_command}' 2>/dev/null | grep -q help-reference.sh; then
-        tmux kill-session -t =help
+    # Whoever still looks at it goes to console 1. (=help: means that session only.)
+    if tmux list-panes -s -t '=help:' -F '#{pane_start_command}' 2>/dev/null | grep -q help-reference.sh; then
+        tmux list-clients -t '=help:' -F '#{client_name}' | while read -r client; do
+            tmux switch-client -c "$client" -t =console-1 || true
+        done
+        tmux kill-session -t '=help:'
     fi
     if tmux source-file "$HOME/.tmux.conf" 2>/dev/null; then
         echo -e "${GREEN}🔁 Reloaded config in the running tmux server (sessions untouched)${NC}"
@@ -659,10 +655,12 @@ echo ""
 echo -e "${BLUE}🚀 Quick Start:${NC}"
 echo -e "   ${YELLOW}connect-console${NC}           # Interactive session menu"
 echo -e "   ${YELLOW}tmux new-session -A -s console-1${NC}  # Direct to console-1"
+echo -e "   ${YELLOW}ptty help${NC}                # Read, send and wait from a shell or over ssh"
 echo -e "   ${YELLOW}ptty-doctor${NC}              # Health check for bug reports"
 echo ""
 echo -e "${BLUE}🔥 Function Keys (from within tmux):${NC}"
 echo -e "   ${YELLOW}Ctrl+F1-F10${NC} Jump to console 1-10"
+echo -e "               A dark tab is an asleep console: press its key and it starts"
 echo -e "   ${YELLOW}Ctrl+F11${NC}    Open manager menu"
 echo -e "   ${YELLOW}Ctrl+F12${NC}    Show keyboard help"
 echo ""
