@@ -8,7 +8,8 @@ versioning is [SemVer](https://semver.org/).
 
 ### Added
 - `ptty set login on`: `ssh HOST` opens the console you used last. Commands, scp, rsync,
-  git and VS Code work as before, and when tmux fails you get a normal shell.
+  git and VS Code work as before. When pTTY or tmux breaks you get a normal shell, and
+  `ssh -t HOST bash` always works: [if pTTY breaks](docs/remote-access.md#if-ptty-breaks).
 - `ptty set icons on|off`: with `off` the status bar has no character that needs a Nerd
   Font. A new install asks; `--icons on|off` answers for scripts. An upgrade keeps the icons.
 - `ptty set awake N`: how many consoles start by themselves, 1 to 10. `ptty set` shows all

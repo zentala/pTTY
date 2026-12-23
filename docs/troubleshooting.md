@@ -95,6 +95,9 @@ window and connect again.
 
 ## 🌐 The connection
 
+**You cannot get in, or no console appears.** `ssh -t HOST bash` opens a normal shell, whatever
+state pTTY is in. More: [if pTTY breaks](remote-access.md#if-ptty-breaks).
+
 **`ssh HOST` opens a shell although `ptty set login` says on.** The shell prints a line
 when tmux failed. Without that line your start file is not read to its end, or you have a
 new one: run `ptty set login on` again. mosh always opens a shell.

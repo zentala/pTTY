@@ -22,8 +22,17 @@ apply_login() { # <on|off>
     add_login_block
     file=$(login_file)
     grep -qsF "${PTTY_LOGIN_BLOCK%%$'\n'*}" "$file" || exit 1 # it has said what to do
+    [ -f "$INSTALL_DIR/login.sh" ] || die 1 "login.sh is missing, so \`ssh HOST\` still opens a shell. Get it back with: ptty doctor"
     echo "login is on. \`ssh HOST\` now opens the console you used last, and exit ends the connection."
     echo "For a normal shell: ssh -t HOST bash"
+}
+
+# A full disk still lets us delete a file. The start file does nothing without login.sh.
+login_off_without_writing() {
+    rm -f "$INSTALL_DIR/login.sh" 2> /dev/null ||
+        die 1 "cannot write $CONFIG. Nothing has changed." "For a normal shell: ssh -t HOST bash"
+    echo "login is off. $CONFIG could not be written, so login.sh is deleted."
+    echo "The next update brings it back. Run this again when the file can be written."
 }
 
 apply_icons() { # <on|off>
@@ -44,7 +53,10 @@ cmd_set() {
     [ $# -eq 2 ] && setting_accepts "$name" "$value" || usage_error "$name must be $values, not '${*:2}'."
     [ "$name=$value" != login=on ] || login_file > /dev/null ||
         die 1 "login works with bash and zsh, and your shell is ${SHELL:-unknown}." "Use this instead: ssh -t HOST bin/ptty"
-    write_setting "$name" "$value" 2> /dev/null || die 1 "cannot write $CONFIG. Nothing has changed."
+    if ! write_setting "$name" "$value" 2> /dev/null; then
+        [ "$name=$value" != login=off ] || { login_off_without_writing; return; }
+        die 1 "cannot write $CONFIG. Nothing has changed."
+    fi
     case "$name" in
         login) apply_login "$value" ;;
         icons) apply_icons "$value" ;;

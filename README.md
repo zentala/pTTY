@@ -44,7 +44,7 @@ This opens the console you used last. Leave with `exit`, or `Ctrl+B` then `D` in
 ptty set login on
 ```
 
-Now `ssh you@your-server.example.com` opens a console, from any laptop or phone. `ssh HOST COMMAND`, scp, rsync, git and VS Code work as before. If tmux fails, you get a normal shell. For a normal shell at any time: `ssh -t HOST bash`.
+Now `ssh you@your-server.example.com` opens a console, from any laptop or phone. `ssh HOST COMMAND`, scp, rsync, git and VS Code work as before. If pTTY or tmux fails, you get a normal shell. For a normal shell at any time: `ssh -t HOST bash`. More: [if pTTY breaks](docs/remote-access.md#if-ptty-breaks).
 
 **Or give the consoles a name of their own.** In `~/.ssh/config` on your computer:
 

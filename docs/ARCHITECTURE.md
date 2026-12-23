@@ -46,8 +46,10 @@ run every two seconds for every client, and the bar would flicker.
 **The settings reach the bar as an option.** `tmux.conf` reads the config once and sets
 `@ptty_icons`; `ptty set icons` sets it on the running server.
 
-**`login.sh` never uses `exec`.** It runs `ptty` and ends the shell only when that went
-well. Otherwise a broken tmux would lock people out of their server.
+**`login.sh` never uses `exec`.** It runs `ptty` and ends the shell only when `leave.sh` says
+with exit code 10 that the person has left. Everything else ends in this shell, or a broken
+tmux would lock people out of their server. A new way to fail gets a case in
+`tests/integration/broken-login.sh`.
 
 **A key creates or attaches.** Every console key is `new-session -A`. So a key works
 for an asleep console too, and nothing has to know which consoles exist.

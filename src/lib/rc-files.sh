@@ -14,9 +14,11 @@ PTTY_RC_BLOCK='# >>> pTTY >>>
 export PATH="$HOME/bin:$PATH"
 [ -f ~/.tmux-persistent-console/safe-exit.sh ] && source ~/.tmux-persistent-console/safe-exit.sh
 # <<< pTTY <<<'
-# For `ptty set login on`. sh reads .profile too, so this is not only for bash.
+# For `ptty set login on`. sh reads .profile too, so this is not only for bash. A desktop
+# login reads it with sh, which gives up when login.sh is damaged: hence the first test.
+# shellcheck disable=SC2016
 PTTY_LOGIN_BLOCK='# >>> pTTY login >>>
-[ ! -f ~/.tmux-persistent-console/login.sh ] || . ~/.tmux-persistent-console/login.sh
+case "$-" in *i*) [ ! -f ~/.tmux-persistent-console/login.sh ] || . ~/.tmux-persistent-console/login.sh ;; esac
 # <<< pTTY login <<<'
 PTTY_LOGIN_FILES=("$HOME/.bash_profile" "$HOME/.bash_login" "$HOME/.profile" "$HOME/.zprofile")
 

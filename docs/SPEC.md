@@ -84,14 +84,16 @@ You stay connected, and no other console changes. It asks first: `y` resets; `En
 console it prints its help. `ptty 3` opens console 3.
 
 With `ptty set login on`, a login over ssh does the same, in bash and zsh. Leaving the
-console ends the connection. These get no console:
+console with `exit` or `Ctrl+B D` ends the connection. These get no console:
 
 - a command (`ssh HOST CMD`, also with `-t`), scp, sftp, rsync, git
 - a terminal that ssh did not open: VS Code, screen, tmux, mosh, a login at the machine
 - a terminal of the type `dumb`, which is a program such as Emacs
 
-When tmux is missing, fails, does not answer for 5 seconds, or the console ends within 2
-seconds, the user gets a normal shell and a line that says so.
+In every other case the user gets a normal shell and a line that says so: a file of pTTY is
+missing or damaged, tmux is missing, fails or does not answer for 5 seconds, or the console
+closes. `ssh -t HOST bash`, `ssh HOST COMMAND` and `ssh HOST ptty set login off` work in all
+of them. The exceptions are in [if pTTY breaks](remote-access.md#if-ptty-breaks).
 
 ## Settings
 

@@ -60,7 +60,7 @@ gets_a_shell() { # <description> <what they saw>
     check "$1" "a shell outside tmux" "$(grep -q 'tmux=\[\]' <<< "$2" && echo "a shell outside tmux" || echo "$2")"
 }
 says_goodbye() { # <description>
-    check "$1: the note fits, no second shell" "1 1 0" "$(for text in "Console 3 keeps running" "the same ssh command" "could not keep"; do
+    check "$1: the note fits, no second shell" "1 1 0" "$(for text in "Console 3 keeps running" "the same ssh command" "normal shell"; do
         grep -ac "$text" "$WORK/said"; done | paste -sd' ')"
 }
 looks_at() { on_server "su - $1 -c \"tmux list-clients -F '#{client_session}'\""; }
@@ -101,7 +101,7 @@ login_checks() { # <user> <start file>
     on_server 'mv /usr/bin/tmux /usr/bin/tmux.real'
     said=$(person "$user" 2 "$ASK")
     gets_a_shell "$user: tmux is missing" "$said"
-    check "$user: it says why" 1 "$(grep -c 'pTTY could not keep a console open' <<< "$said")"
+    check "$user: it says why" 1 "$(grep -c 'No console is open, so this is a normal shell' <<< "$said")"
     echo "$said"
     printf '#!/bin/sh\nexit 1\n' | in_place_of_tmux
     gets_a_shell "$user: tmux fails" "$(person "$user" 2 "$ASK")"
@@ -129,9 +129,12 @@ copies() { # <user>
     check "$1: git" 1 "$(GIT_SSH="$WORK/ssh" git ls-remote "$1@127.0.0.1:repo" | grep -c HEAD)"
 }
 
+# shellcheck source=tests/integration/broken-login.sh
+source "$ROOT_DIR/tests/integration/broken-login.sh"
+
 echo "building the server image..."
 docker build -q -t "$IMAGE" -f "$ROOT_DIR/tests/integration/Dockerfile" "$ROOT_DIR" > /dev/null || exit 1
-docker run -d --name "$NAME" -p 127.0.0.1::22 "$IMAGE" > /dev/null || exit 1
+docker run -d --name "$NAME" -p 127.0.0.1::22 --tmpfs /full:size=8m,mode=1777,exec "$IMAGE" > /dev/null || exit 1
 PORT=$(docker port "$NAME" 22 | sed 's/.*://;q')
 # A program, because scp, sftp and git take no options for ssh.
 printf '#!/bin/sh\nexec ssh -F /dev/null -i "%s" -p %s -o BatchMode=yes -o LogLevel=ERROR -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null "$@"\n' "$WORK/key" "$PORT" > "$WORK/ssh"
@@ -176,6 +179,8 @@ as zshuser ptty send 5 'echo from-zsh'
 check "wait knows an idle zsh" idle "$(as zshuser ptty wait 5 --timeout 10)"
 login_checks testuser .profile
 login_checks zshuser .zprofile
+broken_login_checks
+for user in testuser zshuser; do as "$user" ptty set login off > /dev/null; done
 on_server "su - zshuser -c 'bash ~/.tmux-persistent-console/uninstall.sh'" > /dev/null
 check "uninstall removes the .zshenv it created" no "$(on_server '[ -e ~zshuser/.zshenv ] && echo yes || echo no')"
 
