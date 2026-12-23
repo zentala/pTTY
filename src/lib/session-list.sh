@@ -56,7 +56,7 @@ list_raw() {
         # A console that does not exist is asleep: listed, started on demand.
         grep -E "^([^|]*\|){5}console-$n\.$" <<< "$all" || echo "||asleep|||console-$n."
     done
-    grep -vE '^([^|]*\|){5}(console-([1-9]|10)|help|manager)\.$|^$' <<< "$all"
+    grep -vE '^([^|]*\|){5}console-([1-9]|10)\.$|^$' <<< "$all"
     return 0
 }
 

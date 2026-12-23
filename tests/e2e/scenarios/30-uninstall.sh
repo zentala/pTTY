@@ -1,23 +1,7 @@
 #!/bin/bash
 # 30. Uninstall gives the home directory back as it was
 
-INNER=default   # the socket install.sh uses, in the private TMUX_TMPDIR of this case
-DIR="$HOME/.tmux-persistent-console"
-
-uninstall() {
-    "$HOME/bin/uninstall-console" > "$WORK/uninstall.log" 2>&1 && return
-    cat "$WORK/uninstall.log"; fail "the uninstaller failed"
-}
-says() { grep -qF -- "$1" "$WORK/uninstall.log" || { cat "$WORK/uninstall.log"; fail "it does not say: $1"; }; }
-
-# Every path with its mode, its target when it is a link, and its content.
-snapshot() {
-    (cd "$HOME" && find . -printf '%p %M %l\n' | sort && find . -type f -exec sha256sum {} + | sort -k2)
-}
-same_as_before() {
-    diff "$WORK/before" <(snapshot) > "$WORK/diff" || { cat "$WORK/uninstall.log" "$WORK/diff"; fail "the home directory is not as it was, see above"; }
-}
-consoles() { inner list-sessions -F '#{session_name}' 2>/dev/null | grep -c '^console-'; }
+source "$HERE/home.sh"
 
 user_home() {
     printf 'alias ll="ls -l"\nexport EDITOR=vi\n' > "$HOME/.bashrc"
@@ -57,8 +41,7 @@ test_after_upgrades_from_v0_2_1() {
     mkdir "$HOME/.config"
     snapshot > "$WORK/before"
     install "$OLD"
-    local first; first=$(date +%s)
-    expect "the clock moves on" eval '[ "$(date +%s)" -gt '"$first"' ]'
+    wait_a_second
     install "$OLD"
     [ "$(ls -d "$HOME"/.tmux.conf.backup.* | wc -l)" = 2 ] || fail "0.2.1 left other backups than expected"
     install "$SRC" --update; uninstall
@@ -74,7 +57,7 @@ test_changes_to_the_ptty_config_are_kept() {
     uninstall
     grep -q "status-keys vi" "$HOME/.tmux.conf" || fail "the own config did not come back"
     grep -q "# my change" "$HOME"/.tmux.conf.backup.* || fail "the change is gone"
-    says "the tmux config of pTTY with your changes"
+    says "a tmux config of pTTY with your changes"
 }
 
 test_a_config_written_after_the_install_stays() {
@@ -84,7 +67,37 @@ test_a_config_written_after_the_install_stays() {
     uninstall
     [ "$(cat "$HOME/.tmux.conf")" = "# newer" ] || fail "it replaced a config that is not from pTTY"
     grep -q "status-keys vi" "$HOME"/.tmux.conf.backup.* || fail "the older config is gone"
-    says "an older tmux config of yours"
+    says "another tmux config of yours"
+}
+
+# What the user had when pTTY took its place, not the first config ever seen.
+test_the_newest_own_config_comes_back() {
+    user_home
+    install "$SRC"
+    echo "# newer" > "$HOME/.tmux.conf"
+    install "$SRC"; uninstall
+    [ "$(cat "$HOME/.tmux.conf")" = "# newer" ] || fail "it brought back: $(cat "$HOME/.tmux.conf")"
+    grep -q "status-keys vi" "$HOME"/.tmux.conf.backup.* || fail "the older config is gone"
+    says "another tmux config of yours"
+}
+
+test_the_newest_own_config_comes_back_after_v0_2_1() {
+    [ -n "$OLD" ] || skip "the tag v0.2.1 is missing, get it with: git fetch --tags"
+    user_home
+    install "$OLD"; uninstall
+    echo "# newer" > "$HOME/.tmux.conf"
+    wait_a_second
+    install "$OLD"; install "$SRC"; uninstall
+    [ "$(cat "$HOME/.tmux.conf")" = "# newer" ] || fail "it brought back: $(cat "$HOME/.tmux.conf")"
+    grep -q "status-keys vi" "$HOME"/.tmux.conf.backup.* || fail "the older config is gone"
+    says "another tmux config of yours"
+}
+
+test_an_old_backup_does_not_become_the_config() {
+    echo "# long ago" > "$HOME/.tmux.conf.backup.20250101_000000"
+    snapshot > "$WORK/before"
+    install "$SRC"; uninstall
+    same_as_before
 }
 
 test_files_and_settings_of_the_user_stay() {

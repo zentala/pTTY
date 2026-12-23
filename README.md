@@ -20,7 +20,7 @@ On the server:
 curl -sSL https://raw.githubusercontent.com/zentala/pTTY/main/install.sh | bash
 ```
 
-To read the script first, clone the repo and run `bash install.sh --dry-run`, then `bash install.sh`. The installer adds tmux and fzf when they are missing. `ptty-doctor` checks the result and prints a fix for each problem. `uninstall-console` removes pTTY, but not tmux and fzf, and puts your own tmux config back.
+To read the script first, clone the repo and run `bash install.sh --dry-run`, then `bash install.sh`. The installer adds tmux and fzf when they are missing, and lets your user services run without a login (`loginctl enable-linger`); both may use sudo. `ptty-doctor` checks the result and prints a fix for each problem. `uninstall-console` removes pTTY, but not tmux and fzf, and puts your own tmux config back.
 
 ### Connect with one short command
 

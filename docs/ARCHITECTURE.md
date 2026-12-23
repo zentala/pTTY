@@ -32,7 +32,7 @@ two-line scripts that start a file there.
 | `src/ptty`, `src/lib/ptty-*.sh` | the `ptty` command |
 | `src/lib/session-list.sh` | what each console is doing, for the manager and `ptty` |
 | `src/tmux-console.service` | the systemd user service |
-| `src/uninstall.sh`, `src/lib/{tmux-conf,commands,rc-files}.sh` | what install and uninstall share: the user's config, `~/bin`, shell start files |
+| `src/uninstall.sh`, `src/lib/{changed-files,tmux-conf,commands,rc-files}.sh` | what install and uninstall share: copies of what the user changed, the user's config, `~/bin`, shell start files |
 | `scripts/doctor.sh` | `ptty-doctor` |
 
 ## Decisions that are easy to break
@@ -71,12 +71,14 @@ It keeps notes in the install folder for the uninstaller and `ptty-doctor`:
 | Note | Holds |
 |---|---|
 | `.files` | the installed files with their hashes |
-| `.dirs` | the folders it had to make |
+| `.made` | the folders and shell start files it had to make |
+| `.own-conf` | the name of the user's tmux config that it set aside; empty when there was none |
 | `.linger` | it switched lingering on |
 | `.no-systemd` | installed without the service |
 
 `FILES` in `install.sh` lists what is installed and `RETIRED` what older versions left
-behind; an upgrade deletes those. A new file goes into `FILES` and into
+behind; an upgrade deletes those. A file whose hash is not the one in `.files` was changed by
+the user and is copied before it is replaced or deleted. A new file goes into `FILES` and into
 `tools/gen-sha256sums.sh`. How a release is made:
 [CONTRIBUTING.md](../CONTRIBUTING.md#dev-and-main).
 

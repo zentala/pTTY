@@ -6,10 +6,12 @@
 INSTALL_DIR="$HOME/.tmux-persistent-console"
 UNIT="$HOME/.config/systemd/user/tmux-console.service"
 # This script needs these until the end.
-OWN_FILES=(uninstall.sh lib/tmux-conf.sh lib/rc-files.sh lib/commands.sh)
+OWN_FILES=(uninstall.sh lib/changed-files.sh lib/tmux-conf.sh lib/rc-files.sh lib/commands.sh)
 KEPT=()
 
 LIB="$(dirname "${BASH_SOURCE[0]}")/lib"
+# shellcheck source=lib/changed-files.sh
+source "$LIB/changed-files.sh"
 # shellcheck source=lib/tmux-conf.sh
 source "$LIB/tmux-conf.sh"
 # shellcheck source=lib/rc-files.sh
@@ -30,21 +32,27 @@ remove_service() {
 # uninstaller with it.
 close_other_consoles() {
     local n
+    CLOSED=0
     OWN_CONSOLE=""
     [ -z "${TMUX_PANE:-}" ] || OWN_CONSOLE=$(tmux display-message -p -t "$TMUX_PANE" '#{session_name}' 2>/dev/null)
     [[ "$OWN_CONSOLE" =~ ^console-([1-9]|10)$ ]] || OWN_CONSOLE=""
     for n in {1..10}; do
-        [ "console-$n" = "$OWN_CONSOLE" ] || tmux kill-session -t "=console-$n" 2>/dev/null
+        [ "console-$n" != "$OWN_CONSOLE" ] || continue
+        ! tmux kill-session -t "=console-$n" 2>/dev/null || CLOSED=$((CLOSED + 1))
     done
-    echo "   ✓ Closed the consoles"
+    [ "$CLOSED" -eq 0 ] || echo "   ✓ Consoles closed: $CLOSED"
+    [ -z "$OWN_CONSOLE" ] || echo "   ✓ The console you are in closes at the end"
+    [ "$CLOSED" -eq 0 ] && [ -z "$OWN_CONSOLE" ] || return 0
+    echo "   ! No console runs on this tmux server. If you run this inside another tmux, or with"
+    echo "     another TMUX_TMPDIR, consoles may still run. Close them there: tmux kill-session -t =console-1"
 }
 
 other_sessions() { tmux list-sessions -F '#{session_name}' 2>/dev/null | grep -vxF -- "$OWN_CONSOLE"; }
 
 # Without lingering, services, containers and tmux end when the user logs out. So
-# it stays on when the user has any.
+# it stays on when the user has any, or when consoles may run on another tmux server.
 needs_lingering() {
-    compgen -G "$HOME/.config/systemd/user/*.wants/*" > /dev/null ||
+    { [ "$CLOSED" -eq 0 ] && [ -z "$OWN_CONSOLE" ]; } || compgen -G "$HOME/.config/systemd/user/*.wants/*" > /dev/null ||
         [ -d "$HOME/.config/containers/systemd" ] || [ -n "$(other_sessions)" ]
 }
 
@@ -60,10 +68,9 @@ restore_lingering() {
 # Only files that the installer has listed. What else is there may be the user's.
 remove_files() {
     local file
-    [ -f "$INSTALL_DIR/.files" ] || return 0
-    while read -r _ file; do
-        [[ " ${OWN_FILES[*]} " == *" $file "* || "$file" == /* || "$file" == *..* ]] || rm -f "$INSTALL_DIR/$file"
-    done < "$INSTALL_DIR/.files"
+    while read -r file; do
+        [[ " ${OWN_FILES[*]} " == *" $file "* ]] || rm -f "$INSTALL_DIR/$file"
+    done < <(installed_files)
     rm -f "$INSTALL_DIR/.no-systemd" "$INSTALL_DIR/.linger"
 }
 
@@ -74,32 +81,38 @@ remove_empty_folders() {
     rmdir "$INSTALL_DIR/lib" "$INSTALL_DIR" 2>/dev/null
     [ -d "$INSTALL_DIR" ] || return 0
     if [ -d "$INSTALL_DIR/.git" ]; then KEPT+=("~/${INSTALL_DIR##*/}   a git clone. Delete it when you no longer need it")
-    else KEPT+=("~/${INSTALL_DIR##*/}   it holds files that the installer did not put there: $(ls -A "$INSTALL_DIR" | paste -sd' ')"); fi
+    else KEPT+=("~/${INSTALL_DIR##*/}   it holds files that the installer did not put there: $(ls -A "$INSTALL_DIR" | paste -sd' ' -)"); fi
 }
 
 main() {
-    local entry f folders last
+    local entry f made last
     trap '' HUP # goes on when the terminal closes
     echo "Removing pTTY. Programs in the consoles will end."
+    if ! keep_changed_files || ! keep_changed_commands; then
+        echo "No copy of your changes could be made. Nothing is removed. Is the disk full?"
+        exit 1
+    fi
+    made=$(cat "$INSTALL_DIR/.made" 2>/dev/null)
+    close_other_consoles
     remove_service
     restore_tmux_conf || KEPT+=("~/.tmux.conf   could not change it, see above")
-    for f in ~/.bashrc ~/.zshrc ~/.zshenv; do clean_rc_file "$f"; done
+    for f in ~/.bashrc ~/.zshrc ~/.zshenv; do
+        if grep -qxF -- "$f" <<< "$made"; then clean_rc_file "$f" made; else clean_rc_file "$f"; fi
+    done
     for entry in $PTTY_COMMANDS; do
         [ "${entry%:*}" = uninstall-console ] || remove_command "${entry%:*}"
     done
     echo "   ✓ Removed the commands from ~/bin"
     # What `ptty read --new` remembers holds terminal content.
     rm -rf "${XDG_STATE_HOME:-$HOME/.local/state}/ptty"
-    close_other_consoles
     restore_lingering
 
     remove_files
-    folders=$(cat "$INSTALL_DIR/.dirs" 2>/dev/null)
-    last=("${OWN_FILES[@]/#/$INSTALL_DIR/}" "$INSTALL_DIR/.files" "$INSTALL_DIR/.dirs")
+    last=("${OWN_FILES[@]/#/$INSTALL_DIR/}" "$INSTALL_DIR"/.{files,made,own-conf})
     ! is_ptty_command ~/bin/uninstall-console || last+=(~/bin/uninstall-console)
     rm -f "${last[@]}"
     remove_command uninstall-console
-    remove_empty_folders "$folders"
+    remove_empty_folders "$made"
 
     [ ! -e ~/.config/ptty/config ] || KEPT+=("~/.config/ptty/config   your settings, for the next install")
     KEPT+=("tmux and fzf   other programs may use them")

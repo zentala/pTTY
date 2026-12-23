@@ -61,4 +61,12 @@ bash "$HOME/bin/uninstall-console" || fail "the uninstaller failed"
 ! systemctl --user is-enabled "$UNIT" 2>/dev/null || fail "the service is still enabled"
 [ "$(consoles)" -eq 0 ] || fail "$(consoles) consoles are still there"
 diff <(echo "$before") <(snapshot) || fail "the home directory is not as it was, see above"
+
+# Who chose no service keeps none after an update.
+bash install.sh --no-systemd || fail "install.sh --no-systemd failed"
+bash install.sh --update || fail "the update failed"
+[ ! -e "$UNITS/$UNIT" ] || fail "the update installed the service"
+[ "lingering: $(lingers)" = "$(tail -n 1 <<< "$before")" ] || fail "the update switched lingering on"
+bash "$HOME/bin/uninstall-console" || fail "the second uninstall failed"
+diff <(echo "$before") <(snapshot) || fail "the second uninstall left something, see above"
 echo "PASS: installed, ran as a service, uninstalled"

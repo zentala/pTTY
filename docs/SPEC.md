@@ -86,8 +86,14 @@ You stay connected, and no other console changes. It asks first: `y` resets; `En
 
 ## Install and uninstall
 
-- Your own `~/.tmux.conf` is set aside and comes back when you uninstall. So does a
-  command of yours in `~/bin` that has the name of one of ours.
+- Your own `~/.tmux.conf` is set aside and comes back when you uninstall. When you had
+  several, the one that pTTY replaced last comes back and the others stay as backups.
+  A command of yours in `~/bin` that has the name of one of ours comes back too.
+- Files of pTTY that you changed are copied to `<file>.changed-<date>` before an
+  upgrade replaces or uninstall deletes them.
+- Setup switches on lingering, with sudo if it must, so that the service starts without
+  a login. Uninstall switches it off again unless something else needs it.
+- `--update` keeps your choice of `--no-systemd`. A plain install sets up the service.
 - `uninstall-console` removes what the installer made and lists what it kept. It does
   not remove tmux, fzf or `~/.config/ptty/config`.
 - `ptty-doctor` checks the install and prints a command for each problem.

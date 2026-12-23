@@ -44,7 +44,8 @@ Usage: install.sh [--dry-run] [--update] [--no-systemd] [--version] [--help]
   --dry-run     Show what would happen without changing anything
   --update      Refresh an existing install: do not install fzf, replace the
                 installed files, delete those of older versions, reload the
-                live tmux config (sessions keep running)
+                live tmux config (sessions keep running). An install without
+                the systemd service stays without it.
   --no-systemd  Skip systemd user service setup and create sessions directly
   --version     Print version and exit
   --help        This help
@@ -61,6 +62,7 @@ done
 INSTALL_DIR="$HOME/.tmux-persistent-console"
 BIN_DIR="$HOME/bin"
 UNIT="$HOME/.config/systemd/user/tmux-console.service"
+[ "$UPDATE_MODE" -eq 0 ] || [ ! -f "$INSTALL_DIR/.no-systemd" ] || NO_SYSTEMD=1
 
 # What goes into $INSTALL_DIR. Keep tools/gen-sha256sums.sh in step.
 FILES=(
@@ -68,7 +70,7 @@ FILES=(
     help-reference.sh status-format-v4.tmux mission-control.sh popup.sh
     restart-confirm.sh restart-session.sh ptty doctor.sh
     lib/session-list.sh lib/ptty-common.sh lib/ptty-list.sh lib/ptty-read.sh
-    lib/ptty-send.sh lib/ptty-wait.sh lib/rc-files.sh lib/tmux-conf.sh lib/commands.sh
+    lib/ptty-send.sh lib/ptty-wait.sh lib/rc-files.sh lib/changed-files.sh lib/tmux-conf.sh lib/commands.sh
 )
 # What earlier versions put there. An upgrade deletes these.
 RETIRED=(
@@ -92,7 +94,7 @@ if [ "$DRY_RUN" -eq 1 ]; then
     echo "  4. Install tmux.conf:              $INSTALL_DIR/tmux.conf → ~/.tmux.conf (your own is kept)"
     echo "  5. Add PATH + safe-exit hooks to:  ~/.bashrc, ~/.zshrc, ~/.zshenv"
     echo "  6. Install systemd user service:   ~/.config/systemd/user/tmux-console.service"
-    echo "  7. Enable user lingering:          loginctl enable-linger \$USER"
+    echo "  7. Enable user lingering:          loginctl enable-linger \$USER, with sudo if it must be"
     echo "  8. Enable + start service:         systemctl --user enable --now tmux-console.service"
     echo "  9. Verify that the service is active and its consoles run"
     echo ""
@@ -172,6 +174,8 @@ tmux_version_ge() {
     local required="$2"
     local actual_major actual_minor required_major required_minor
 
+    # A build from source calls itself "tmux master", "next-3.6" or "openbsd-7.8".
+    [[ ! "$actual" =~ ^tmux\ [a-z] ]] || return 0
     actual="${actual#tmux }"
     actual="${actual%%[!0-9.]*}"
     required="${required%%[!0-9.]*}"
@@ -295,6 +299,9 @@ for f in "${FILES[@]}"; do
 done
 chmod +x "$STAGE"/*.sh "$STAGE/ptty"
 
+KEPT=() # the libraries fill it for the uninstaller
+# shellcheck source=src/lib/changed-files.sh
+source "$STAGE/lib/changed-files.sh"
 # shellcheck source=src/lib/tmux-conf.sh
 source "$STAGE/lib/tmux-conf.sh"
 # shellcheck source=src/lib/commands.sh
@@ -302,12 +309,15 @@ source "$STAGE/lib/commands.sh"
 # shellcheck source=src/lib/rc-files.sh
 source "$STAGE/lib/rc-files.sh"
 
-# Makes a folder and its parents, and notes the new ones for the uninstaller.
+# Notes for the uninstaller what was not there before.
+note_new() { [ -e "$1" ] || echo "$1" >> "$INSTALL_DIR/.made"; }
+
+# Makes a folder and its parents.
 make_folder() {
     [ ! -d "$1" ] || return 0
     make_folder "$(dirname "$1")"
+    note_new "$1"
     mkdir "$1"
-    echo "$1" >> "$INSTALL_DIR/.dirs"
 }
 
 # The first versions ran from ~/.vps/sessions. Links and a service that still point
@@ -340,29 +350,40 @@ echo -e "${YELLOW}📁 Installing to $INSTALL_DIR${NC}"
 mkdir -p "$INSTALL_DIR/lib"
 make_folder "$BIN_DIR"
 if [ -f "$INSTALL_DIR/setup.sh" ] && [ ! -f "$INSTALL_DIR/.files" ]; then
-    # Installed by 0.2.1 or older, which made these folders and kept no note of it.
-    printf '%s\n' "$BIN_DIR" "$(dirname "$UNIT")" >> "$INSTALL_DIR/.dirs"
+    # 0.2.1 and older made these folders and kept no notes. Nobody can tell what the
+    # user has changed in its files.
+    printf '%s\n' "$BIN_DIR" "$(dirname "$UNIT")" >> "$INSTALL_DIR/.made"
+    (cd "$INSTALL_DIR" && for f in "${FILES[@]}" "${RETIRED[@]}"; do [ ! -f "$f" ] || sha256sum "$f"; done) > "$STAGE/.old"
+    cp "$STAGE/.old" "$INSTALL_DIR/.files"
 fi
 repair_old_install
+keep_changed_files
 
 echo -e "${YELLOW}⚙️  Installing tmux configuration...${NC}"
 set_tmux_conf_aside
-(cd "$STAGE" && sha256sum "${FILES[@]}") > "$INSTALL_DIR/.files"
+# While files are replaced the list holds both versions.
+(cd "$STAGE" && sha256sum "${FILES[@]}") > "$STAGE/.new"
+cat "$STAGE/.new" >> "$INSTALL_DIR/.files"
 for f in "${FILES[@]}"; do
     rm -f "$INSTALL_DIR/$f" # a script that runs right now keeps its old text
     cp "$STAGE/$f" "$INSTALL_DIR/$f"
 done
 delete_retired_files
-write_tmux_conf
+cp "$STAGE/.new" "$INSTALL_DIR/.files"
+{ echo "$TMUX_CONF_MARK" && cat "$INSTALL_DIR/tmux.conf"; } > "$STAGE/.tmux.conf"
+rm -f "$TMUX_CONF" # it may be read-only
+cp "$STAGE/.tmux.conf" "$TMUX_CONF"
 
 echo -e "${YELLOW}🔗 Creating the commands in $BIN_DIR...${NC}"
 install_commands
 
 echo -e "${YELLOW}🛤️  Ensuring $BIN_DIR is on PATH...${NC}"
 if [ -f "$HOME/.bashrc" ] || [[ "${SHELL:-}" == */bash ]]; then
+    note_new "$HOME/.bashrc"
     add_to_rc_file "$HOME/.bashrc" top "$PTTY_PATH_BLOCK"
 fi
 if [ -f "$HOME/.zshrc" ] || [[ "${SHELL:-}" == */zsh ]]; then
+    note_new "$HOME/.zshenv"
     add_to_rc_file "$HOME/.zshenv" top "$PTTY_PATH_BLOCK"
 fi
 for f in "$HOME/.bashrc" "$HOME/.zshrc"; do
@@ -446,20 +467,28 @@ else
     echo -e "${GREEN}✅ Service active, consoles verified${NC}"
 fi
 
+# In 0.2.1 the help was a session of its own. Nothing opens it now, so its pane goes.
+# A window that the user opened there stays. When nothing is left, whoever looks at it
+# moves to console 1. (=help: means that session only.)
+close_old_help() {
+    local old='~/\.(tmux-persistent-console|vps/sessions/src)/help-reference\.sh' all pane client
+    all=$(tmux list-panes -s -t '=help:' -F '#{pane_id} #{pane_start_command}' 2>/dev/null) || return 0
+    all=$(tr -d '"\\' <<< "$all") # tmux 3.3 and newer put quotes or a \ around it
+    if ! grep -qvE "^%[0-9]+ $old\$" <<< "$all"; then
+        tmux list-clients -t '=help:' -F '#{client_name}' | while read -r client; do
+            tmux switch-client -c "$client" -t =console-1 || true
+        done
+    fi
+    grep -E "^%[0-9]+ $old\$" <<< "$all" | while read -r pane _; do tmux kill-pane -t "$pane" || true; done
+}
+
 # A live tmux server keeps serving the old key bindings and status bar until
 # the config is re-sourced — reload it so the update is visible immediately.
 # Safe for running sessions: source-file only re-applies configuration.
 # (`tmux ls`, not `tmux info` — info exits 1 without an attached client.)
 if tmux ls >/dev/null 2>&1; then
     tmux set-option -gqu @force_truecolor  # 0.2.1 set it, and nothing read it
-    # In 0.2.1 the help screen was a session of its own. Nothing opens it now.
-    # Whoever still looks at it goes to console 1. (=help: means that session only.)
-    if tmux list-panes -s -t '=help:' -F '#{pane_start_command}' 2>/dev/null | grep -q help-reference.sh; then
-        tmux list-clients -t '=help:' -F '#{client_name}' | while read -r client; do
-            tmux switch-client -c "$client" -t =console-1 || true
-        done
-        tmux kill-session -t '=help:'
-    fi
+    close_old_help
     if tmux source-file "$HOME/.tmux.conf" 2>/dev/null; then
         echo -e "${GREEN}🔁 Reloaded config in the running tmux server (sessions untouched)${NC}"
     else

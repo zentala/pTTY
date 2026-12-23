@@ -38,6 +38,7 @@ FILES=(
     src/lib/ptty-send.sh
     src/lib/ptty-wait.sh
     src/lib/rc-files.sh
+    src/lib/changed-files.sh
     src/lib/tmux-conf.sh
     src/lib/commands.sh
     scripts/doctor.sh

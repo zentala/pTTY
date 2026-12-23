@@ -30,7 +30,7 @@ test_again_over_itself() {
 test_upgrade_moves_a_terminal_off_the_old_help() {
     user_home
     install "$SRC"
-    tmux new-session -d -s help 'sleep 300 # help-reference.sh'
+    tmux new-session -d -s help '~/.tmux-persistent-console/help-reference.sh'
     outer -f /dev/null new-session -d -s a 'tmux -L default attach -t =help'
     expect "a terminal shows the old help" eval '[ "$(tmux list-clients -F "#{client_session}")" = help ]'
     install "$SRC"
@@ -41,9 +41,29 @@ test_upgrade_moves_a_terminal_off_the_old_help() {
 test_upgrade_keeps_a_session_with_a_similar_name() {
     user_home
     install "$SRC"
-    tmux new-session -d -s helpdesk 'sleep 300 # help-reference.sh'
+    tmux new-session -d -s helpdesk '~/.tmux-persistent-console/help-reference.sh'
     install "$SRC"
     tmux has-session -t =helpdesk || fail "the installer stopped the user's session"
+}
+
+# The user opened a window there with Ctrl+B C and started a program.
+test_upgrade_keeps_programs_in_the_old_help() {
+    install "$SRC"
+    tmux new-session -d -s help '~/.tmux-persistent-console/help-reference.sh'
+    outer -f /dev/null new-session -d -s a 'tmux -L default attach -t =help'
+    expect "a terminal shows the old help" eval '[ "$(tmux list-clients -F "#{client_session}")" = help ]'
+    tmux new-window -t =help: 'sleep 1000'
+    tmux split-window -d -t =help:1 'sleep 1001'
+    install "$SRC"
+    [ "$(tmux list-panes -s -t =help: -F '#{pane_start_command}' | tr -d '"' | sort | paste -sd' ')" = "sleep 1000 sleep 1001" ] ||
+        fail "left in the session: $(tmux list-panes -s -t =help: -F '#{pane_start_command}')"
+    [ "$(tmux list-clients -F '#{client_session}')" = help ] || fail "the terminal was moved or disconnected"
+}
+test_upgrade_keeps_a_session_named_help() {
+    install "$SRC"
+    tmux new-session -d -s help 'sleep 1000 # vim help-reference.sh'
+    install "$SRC"
+    tmux has-session -t =help || fail "the installer stopped the user's session"
 }
 
 test_the_modes_of_other_commands_stay() {

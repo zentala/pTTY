@@ -26,14 +26,15 @@ test_update_replaces_the_files() {
     echo "# an old version" > "$DIR/popup.sh"
     mkdir -p "$DIR/tui" "$DIR/.trash-20260817_120000"
     echo "# of an older version" | tee "$DIR/status-bar-legacy.sh" "$DIR/tui/tui-core.sh" > "$DIR/.trash-20260817_120000/theme-config.sh"
-    echo "# the user's" > "$DIR/mine.sh"
+    mkdir "$DIR/.trash-20260818_120000"
+    echo "# the user's" | tee "$DIR/mine.sh" > "$DIR/.trash-20260818_120000/mine.sh"
     inner unbind-key -n C-F11
     install "$SRC" --update
     grep -q "Update complete" "$WORK/install.log" || fail "it does not call itself an update"
     cmp "$SRC/src/popup.sh" "$DIR/popup.sh" || fail "popup.sh is still the old one"
     [ ! -e "$DIR/status-bar-legacy.sh" ] && [ ! -e "$DIR/tui" ] || fail "a script of an older release is still there"
-    not compgen -G "$DIR/.trash-*" > /dev/null || fail "the folder with old scripts is still there"
-    [ -e "$DIR/mine.sh" ] || fail "it took a file that is not from pTTY"
+    [ ! -e "$DIR/.trash-20260817_120000" ] || fail "the folder with old scripts is still there"
+    [ -e "$DIR/mine.sh" ] && [ -e "$DIR/.trash-20260818_120000/mine.sh" ] || fail "it took a file that is not from pTTY"
     manager_key_works || fail "the running server still has the old keys"
     keeps console- "$before"
 }
@@ -53,6 +54,36 @@ test_a_linked_config_is_not_written_through() {
     ln -s dotfiles/tmux.conf "$HOME/.tmux.conf"
     install "$SRC"
     [ "$(cat "$HOME/dotfiles/tmux.conf")" = "# mine" ] || fail "the file in the dotfiles folder was overwritten"
+}
+
+test_a_link_whose_file_names_ptty_is_not_written_through() {
+    mkdir "$HOME/dotfiles"
+    echo "source-file ~/.tmux-persistent-console/status-format-v4.tmux" > "$HOME/dotfiles/tmux.conf"
+    ln -s dotfiles/tmux.conf "$HOME/.tmux.conf"
+    cp "$HOME/dotfiles/tmux.conf" "$WORK/mine"
+    install "$SRC"; install "$SRC" --update
+    cmp "$WORK/mine" "$HOME/dotfiles/tmux.conf" || fail "the file in the dotfiles folder was overwritten"
+}
+
+test_a_read_only_config() {
+    install "$SRC"
+    echo "# old" >> "$HOME/.tmux.conf"; chmod 400 "$HOME/.tmux.conf"
+    install "$SRC" --update
+    tail -n +2 "$HOME/.tmux.conf" | cmp - "$SRC/src/tmux.conf" || fail "the config is still the old one"
+}
+
+test_changes_to_the_files_of_ptty_are_kept() {
+    local unit="$HOME/.config/systemd/user/tmux-console.service" file
+    install "$SRC"
+    mkdir -p "${unit%/*}"; cp "$DIR/tmux-console.service" "$unit"
+    for file in "$DIR/popup.sh" "$DIR/lib/rc-files.sh" "$HOME/bin/ptty" "$unit"; do echo "# mine" >> "$file"; done
+    install "$SRC" --update
+    for file in "$DIR/popup.sh" "$DIR/lib/rc-files.sh" "$HOME/bin/ptty" "$unit"; do
+        [ "$(tail -n 1 "$file".changed-*)" = "# mine" ] || fail "no copy of $file"
+        grep -qF "You have changed ~${file#"$HOME"}. " "$WORK/install.log" || fail "it does not name $file"
+    done
+    cmp "$SRC/src/popup.sh" "$DIR/popup.sh" || fail "popup.sh is not the one of this version"
+    [ "$(find "$HOME" -name '*.changed-*' | wc -l)" = 4 ] || fail "copies: $(find "$HOME" -name '*.changed-*')"
 }
 
 test_changes_to_the_ptty_config_are_kept() {

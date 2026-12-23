@@ -37,7 +37,11 @@ versioning is [SemVer](https://semver.org/).
 - `uninstall-console` gives your home directory back as it was: your own tmux config
   returns, and the files, folders and commands of pTTY are gone. It lists what it
   kept: your `~/.config/ptty/config`, tmux, fzf, and files it does not know. You can
-  run it again when it was interrupted.
+  run it again when it was interrupted. It says how many consoles it closed, and when
+  consoles may still run on another tmux server.
+- Files of pTTY that you changed are no longer lost on an upgrade or uninstall: a copy
+  is kept as `<file>.changed-<date>`, and you are told its name.
+- `install.sh --update` leaves the service off when you installed with `--no-systemd`.
 - An upgrade makes no more backups of the config that pTTY itself wrote. Backups of
   0.2.1 that hold nothing of yours are deleted when you uninstall.
 - pTTY does not need gum any more. If nothing else on your server uses it, you can
@@ -87,6 +91,11 @@ versioning is [SemVer](https://semver.org/).
 - Every reload of the config added the same terminal settings once more.
 - When the installer cannot download its file list, it names the two causes: no
   network, or a new release that may be on its way.
+
+- An upgrade ended the whole old help session, with every program you had started in
+  it. Only the help itself is closed now.
+- A read-only `~/.tmux.conf` of pTTY stopped an upgrade half way.
+- `ptty-doctor` called a tmux built from source too old.
 
 ### Development
 - End-to-end tests drive a real tmux with keys and mouse, on tmux 3.2a to 3.5a.

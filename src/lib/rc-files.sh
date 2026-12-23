@@ -92,14 +92,14 @@ remove_finished_copy() { # <file>
     [ "$text" != "$CLEAN_TEXT" ] || rm -f "$1.before-ptty"
 }
 
-# A file that holds nothing else came from install.sh and goes away.
-clean_rc_file() { # <file>
+# A file that install.sh made goes away when it holds nothing else.
+clean_rc_file() { # <file> [made]
     [ -f "$1" ] || return 0
     remove_finished_copy "$1"
     if read_rc_file "$1" && ! has_open_block <<< "$RC_TEXT"; then
         clean_text "$RC_TEXT"
         [ "$CLEAN_TEXT" != "$RC_TEXT" ] || return 0
-        if [ -z "${CLEAN_TEXT//[[:space:]]/}" ] && [ ! -L "$1" ]; then rm -f "$1"
+        if [ -n "${2:-}" ] && [ -z "${CLEAN_TEXT//[[:space:]]/}" ] && [ ! -L "$1" ]; then rm -f "$1"
         else write_rc_file "$1" "$CLEAN_TEXT"; fi && echo "   ✓ Removed the pTTY lines from $1" && return
     fi
     echo "   ⚠ Could not change $1. Remove the pTTY lines yourself."
