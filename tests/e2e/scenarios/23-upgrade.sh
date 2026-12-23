@@ -113,7 +113,7 @@ test_from_v0_2_1_with_programs_running() {
     keeps console- "$before"   # all ten, although a new install starts four
     pane_has 4 "half a prompt" || fail "the text in console-4 is gone"
     expect "the terminal is back in console-1" on_console 1
-    expect "the new bar marks F1" tab_current F1
+    expect "the new bar marks F1" tab_current "󰢩 F1"   # an upgrade keeps the icons
     key C-F3
     expect "Ctrl+F3 opens console-3" on_console 3
     key C-F11
