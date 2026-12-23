@@ -61,7 +61,8 @@ wheel() {
 test_wheel_scrolls_back_and_returns() {
     start_ptty 120x30
     run_here "seq 1001 1200"
-    expect "the output arrived" sees 1200
+    # Not 1200: the command itself has that number.
+    expect "the output arrived" sees 1199
     not sees 1130 || fail "all output fits, so this case tests nothing"
     wheel up 12
     expect "the wheel brings back older output" sees 1130
