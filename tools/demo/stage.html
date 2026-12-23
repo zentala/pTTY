@@ -2,42 +2,67 @@
 <meta charset="utf-8">
 <link rel="stylesheet" href="node_modules/@xterm/xterm/css/xterm.css">
 <style>
+  /* Colours and type: the website's tokens. Cyan is "here", amber only occurs in the terminal. */
   @font-face { font-family: Term; src: url(fonts/regular.ttf) }
   @font-face { font-family: Term; font-weight: bold; src: url(fonts/bold.ttf) }
-  body { margin: 0; background: transparent }
+  @font-face { font-family: Archivo; font-weight: 100 900; font-stretch: 62% 125%; src: url(../../site/src/fonts/archivo.woff2) }
+  body { margin: 0; background: transparent; font-family: Archivo, sans-serif; color: #17181a }
   #stage { display: inline-block; position: relative; background: #0c0c0c }
   #term { padding: 10px 10px 6px }
-  #strip {
-    display: none; height: 64px; padding: 0 22px; align-items: center;
-    justify-content: space-between; background: #17191d;
-    font: 500 19px/1 "Segoe UI", system-ui, sans-serif; color: #e8eaed;
+  #guide { display: none }
+  #screen { position: relative }
+
+  .tour #stage { background: #d9d9d4; padding: 0 12px 12px }
+  .tour #guide { display: block }
+  .tour #screen { background: #0c0c0c }
+
+  #steps { display: flex; gap: 4px; margin: 0 -12px; padding: 10px 12px; background: #c6c6bf; list-style: none }
+  #steps li {
+    flex: 1 1 auto; padding: 9px 0 10px; text-align: center; white-space: nowrap;
+    font: 600 20px/1 Archivo; color: #45474a;
   }
-  .tour #strip { display: flex }
-  .tour #stage { border-radius: 10px; overflow: hidden }
-  #keys { display: flex; gap: 8px; align-items: center }
+  #steps li.here { background: #00afff; color: #0c0c0c; font-weight: 700 }
+  #steps svg { width: 15px; height: 14px; margin-right: 6px }
+
+  #says { display: flex; align-items: center; justify-content: space-between; gap: 20px; height: 84px; padding: 0 8px }
+  #caption { font: 700 29px/1.12 Archivo; letter-spacing: -.02em; text-wrap: balance }
+  #keys { display: flex; gap: 8px }
   kbd {
-    font: 600 17px/1 "Segoe UI", system-ui, sans-serif; color: #17191d; background: #f1f3f5;
-    padding: 9px 13px 10px; border-radius: 7px; box-shadow: 0 4px 0 #9aa0a8;
+    font: 650 23px/1 Archivo; color: #17181a; background: #f4f4f0;
+    padding: 11px 14px 12px; border-radius: 6px; box-shadow: 0 5px 0 #92928a;
   }
-  #keys.down kbd { transform: translateY(3px); box-shadow: 0 1px 0 #9aa0a8; background: #00afff }
-  #pointer { position: absolute; display: none; width: 30px; height: 30px }
-  #pointer.down { transform: scale(.8); transform-origin: 0 0 }
+  #keys.down kbd { transform: translateY(4px); box-shadow: 0 1px 0 #92928a; background: #17181a; color: #f4f4f0 }
+
+  #cover { display: none; position: absolute; inset: 0; color: #ecece7; text-align: center; align-content: center }
+  #cover b { display: block; font: 700 46px/1.1 Archivo; letter-spacing: -.03em }
+  #cover span { display: block; margin-top: 14px; font: 500 27px/1.25 Archivo }
+  .lost #term { filter: grayscale(1) opacity(.35) }
+  /* Exactly five terminal rows high, so it cuts no line of text in half. */
+  .lost #cover b { position: absolute; top: 150px; left: 0; right: 0; height: 100px; line-height: 96px; background: #0c0c0c }
+  .lost #cover, .card #cover { display: block }
+  /* The card leaves the last row free: the ten tabs of the status bar. */
+  .card #cover { bottom: 27px; background: #0c0c0c }
+  .card #cover b { font-size: 84px }
 </style>
 <div id="stage">
-  <div id="term"></div>
-  <div id="strip"><span id="caption"></span><span id="keys"></span></div>
-  <svg id="pointer" viewBox="0 0 22 22"><path d="M2 1l16 9-7 2-3 7z" fill="#fff" stroke="#000" stroke-width="1.5"/></svg>
+  <div id="guide">
+    <ol id="steps"></ol>
+    <div id="says"><span id="caption"></span><span id="keys"></span></div>
+  </div>
+  <div id="screen"><div id="term"></div><div id="cover"></div></div>
 </div>
 <script src="node_modules/@xterm/xterm/lib/xterm.js"></script>
 <script src="node_modules/@xterm/addon-unicode11/lib/addon-unicode11.js"></script>
 <script>
   const el = id => document.getElementById(id)
-  let term
+  const STEPS = ['Connect', 'Switch', 'See all', 'Lose Wi-Fi', 'Come back']
+  const TICK = '<svg viewBox="0 0 15 14"><path d="M1.5 7.5l4 4 8-10" fill="none" stroke="currentColor" stroke-width="2.6"/></svg>'
+  let term, held, cut
 
   window.setup = async (cols, rows, tour) => {
     document.body.className = tour ? 'tour' : ''
     // xterm measures the font once, so it has to be loaded first.
-    await Promise.all([document.fonts.load('15px Term', 'F\u{F08A9}'), document.fonts.load('bold 15px Term')])
+    await Promise.all(['15px Term', 'bold 15px Term', '700 20px Archivo'].map(font => document.fonts.load(font, 'F\u{F08A9}')))
     term?.dispose()
     term = new Terminal({
       cols, rows, fontFamily: 'Term', fontSize: 15, scrollback: 0, allowProposedApi: true,
@@ -47,19 +72,43 @@
     term.unicode.activeVersion = '11'
     term.open(el('term'))
   }
-  window.feed = text => new Promise(done => term.write(text, done))
-  window.caption = text => { el('caption').textContent = text }
+  // A cut line freezes the screen; what the terminal prints then shows up later.
+  window.feed = text => held ? void held.push(text) : new Promise(done => term.write(text, done))
 
-  const names = { Up: '↑', Down: '↓' }
-  window.keys = (combo, down) => {
-    el('keys').innerHTML = combo.split('+').filter(Boolean).map(k => `<kbd>${names[k] ?? k}</kbd>`).join('')
-    el('keys').className = down ? 'down' : ''
+  /** The agent's "12 of 60 files", from the screen. */
+  const counter = () => {
+    const lines = Array.from({ length: term.rows }, (_, y) => term.buffer.active.getLine(y).translateToString())
+    return lines.join('\n').match(/(\d+) of 60 files/)?.[1]
   }
-  window.pointer = (col, row, down) => {
-    const p = el('pointer'), screen = document.querySelector('.xterm-screen').getBoundingClientRect()
-    p.style.display = col ? 'block' : 'none'
-    p.className.baseVal = down ? 'down' : ''
-    p.style.left = screen.left + (col - .5) * screen.width / term.cols + 'px'
-    p.style.top = screen.top + (row - .5) * screen.height / term.rows + 'px'
+  const press = down => { el('keys').className = down ? 'down' : '' }
+  const names = { Up: '↑' }
+
+  /** Marks step n as running and the earlier ones as done. 0: none started. */
+  window.step = async n => {
+    document.body.classList.remove('lost', 'card')
+    el('steps').innerHTML = STEPS.map((name, i) =>
+      `<li class="${i + 1 === n ? 'here' : ''}">${i + 1 < n ? TICK : `${i + 1} `}${name}</li>`).join('')
+    const late = held?.join('')
+    held = undefined
+    if (late) await window.feed(late)
+  }
+  window.cap = ([text, keys]) => {
+    el('caption').textContent = text.replace('{cut}', cut).replace('{now}', counter)
+    el('keys').innerHTML = keys.split('+').filter(Boolean).map(k => `<kbd>${names[k] ?? k}</kbd>`).join('')
+    press(false)
+  }
+  window.key = down => press(down)
+  window.lost = () => {
+    cut = counter()
+    held = []
+    el('cover').innerHTML = '<b>Connection lost</b>'
+    document.body.classList.add('lost')
+  }
+  /** The end card. finished: all steps ticked; otherwise it opens the film, with none started. */
+  window.card = async finished => {
+    await window.step(finished ? STEPS.length + 1 : 0)
+    window.cap(['Ten consoles on your server, one key each.', ''])
+    el('cover').innerHTML = '<b>pTTY</b><span>Your programs keep running<br>when ssh drops.</span>'
+    document.body.classList.add('card')
   }
 </script>
