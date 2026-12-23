@@ -27,9 +27,10 @@ ASLEEP = (9, 10)
 UPGRADE = "sudo apt full-upgrade"
 # The meter of programs/upgrade takes about 151 seconds; the film ends on "480 of 480".
 UPGRADE_SECONDS = 154
-# The demo of the first page: twelve rows and the bar, for a desktop and for a phone.
-# It shows a new server, where setup starts four consoles and six sleep.
-STAGE_SIZES = ((120, 13), (48, 13))
+# The demo of the first page, for a desktop and for a phone: 18 rows is the lowest
+# screen on which the manager shows all ten consoles. It is a new server, where
+# setup starts four consoles and six sleep.
+STAGE_SIZES = ((120, 18), (48, 18))
 STAGE_ASLEEP = (5, 6, 7, 8, 9, 10)
 HOST = "server"
 
