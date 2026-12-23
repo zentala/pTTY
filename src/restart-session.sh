@@ -17,4 +17,6 @@ tmux kill-window -a -t "=$session:" 2>/dev/null
 tmux clear-history -t "=$session:" 2>/dev/null
 # -C only clears the "needs you" mark; it kills nothing.
 tmux kill-session -C -t "=$session" 2>/dev/null
-tmux respawn-window -k -t "=$session:"
+# Without a command respawn-window repeats the one the window was opened with,
+# which may be a program and not a shell. -l: tmux starts login shells too.
+tmux respawn-window -k -t "=$session:" "exec '$(tmux show-options -gv default-shell)' -l"
