@@ -45,50 +45,18 @@ if [ -f ~/.tmux.conf ] && grep -q "# tmux-persistent-console config" ~/.tmux.con
     echo "   ✓ Removed ~/.tmux.conf"
 fi
 
-# Remove the PATH + safe-exit block install.sh appends to rc files. Matches
-# both the current marker format and the legacy unmarked block (installs from
-# before the marker existed), so old installs uninstall cleanly too.
-RC_MARKER_START="# >>> pTTY >>>"
-RC_MARKER_END="# <<< pTTY <<<"
-
-remove_rc_block() {
-    local rc_file="$1"
-    [ -f "$rc_file" ] || return 0
-
-    if grep -qF "$RC_MARKER_START" "$rc_file"; then
-        sed -i "/$RC_MARKER_START/,/$RC_MARKER_END/d" "$rc_file"
-        echo "   ✓ Removed pTTY block from $rc_file"
-    fi
-
-    if grep -qF "# tmux-persistent-console" "$rc_file"; then
-        sed -i '/^# tmux-persistent-console$/,+2d' "$rc_file"
-        sed -i '/^# Safe exit wrapper for tmux sessions$/,+1d' "$rc_file"
-        echo "   ✓ Removed legacy pTTY block from $rc_file"
-    fi
-}
-
-# Remove the PATH block install.sh puts at the top of .bashrc and .zshenv. The
-# file is written in place, because it may be a link. A file that held nothing
-# else came from install.sh and goes away.
-remove_path_block() {
-    local rc_file="$1" rest
-    grep -qF "# >>> pTTY path >>>" "$rc_file" 2>/dev/null || return 0
-    rest="$(sed '/^# >>> pTTY path >>>$/,/^# <<< pTTY path <<<$/d' "$rc_file"; echo x)"
-    rest="${rest%x}"
-    if [ -n "${rest//[[:space:]]/}" ]; then printf '%s' "$rest" > "$rc_file"; else rm -f "$rc_file"; fi
-    echo "   ✓ Removed pTTY PATH block from $rc_file"
-}
+# shellcheck source=lib/rc-files.sh
+source "$(dirname "${BASH_SOURCE[0]}")/lib/rc-files.sh"
 
 echo "🗑️  Removing PATH/safe-exit hooks..."
-remove_rc_block ~/.bashrc
-remove_rc_block ~/.zshrc
-remove_path_block ~/.bashrc
-remove_path_block ~/.zshenv
+for f in ~/.bashrc ~/.zshrc ~/.zshenv; do clean_rc_file "$f"; done
 
 # What `ptty read --new` remembers holds terminal content.
 rm -rf "${XDG_STATE_HOME:-$HOME/.local/state}/ptty"
 
-rm -f ~/bin/ptty ~/bin/setup-console-sessions ~/bin/connect-console ~/bin/console-help ~/bin/ptty-doctor ~/bin/uninstall-console
+if grep -qs tmux-persistent-console ~/bin/ptty; then rm -f ~/bin/ptty; fi
+[ ! -e ~/bin/ptty.before-ptty ] || mv ~/bin/ptty.before-ptty ~/bin/ptty
+rm -f ~/bin/setup-console-sessions ~/bin/connect-console ~/bin/console-help ~/bin/ptty-doctor ~/bin/uninstall-console
 
 echo ""
 echo "✅ pTTY has been removed!"

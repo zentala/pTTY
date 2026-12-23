@@ -20,6 +20,7 @@ printf '%s\n' "$*" >> "$TMUX_LOG"
 [ -z "${NO_SERVER:-}" ] || exit 1
 case "$1" in
     has-session)  case "$3" in "=console-1"|"=console-5"|"=work") exit 0 ;; *) exit 1 ;; esac ;;
+    list-sessions) printf 'console-1\nconsole-5\nwork\n' ;;
     list-panes)   cat "$TMUX_ROWS" ;;
     capture-pane) printf 'one\ntwo\nthree   \n\n\n' ;;
     display-message) echo 4242 ;;
@@ -65,7 +66,7 @@ for name in 5 f5 F5 console-5; do
 done
 run read work
 assert_eq "another session by its name" 1 "$(grep -c 'capture-pane .* =work:$' "$TMUX_LOG")"
-for name in 0 11 f11 05 nope console-1:2 console-1.1; do
+for name in 0 11 f11 05 nope console-1:2 console-1.1 '$1'; do
     rejects "no such console '$name'" 2 "ptty list" read "$name"
 done
 

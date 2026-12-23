@@ -23,19 +23,6 @@ mark_bells_answered() {
     tmux set-option -F -t "=$SESSION:" @ptty_answered '#{e|+:#{@ptty_bells},0}'
 }
 
-# True when the console's shell waits for a command. The name of the program is
-# not enough: `bash build.sh` is called bash too. The shell is back when it owns
-# the terminal, or when a shell started without a script does.
-shell_is_back() { # <command> <pid of the pane>
-    local front args
-    is_shell "$1" || return 1
-    front=$(ps -o tpgid= -p "$2" 2>/dev/null) || return 0 # no usable ps: trust the name
-    front="${front//[[:space:]]/}"
-    [ "$front" = "$2" ] && return 0
-    args=$(ps -o args= -p "$front" 2>/dev/null)
-    [[ "$args" =~ ^[^\ ]+(\ --(rcfile|init-file)\ [^\ ]+|\ --[^\ ]+|\ -[^-c\ ]+)*$ ]]
-}
-
 text_appeared() { # <text at the start> <regex>
     added_lines <(printf '%s\n' "$1") <(capture_text) | grep -qE -- "$2"
 }
@@ -47,16 +34,16 @@ forget_answered() {
 
 # Polls until one of the conditions holds and prints its name.
 wait_until() { # <conditions> <timeout> <quiet seconds> <regex>
-    local alerts bells active pid cmd answered start_bells="" start_text="" idle_polls=0 start=$SECONDS
+    local alerts bells active cmd answered start_bells="" start_text="" idle_polls=0 start=$SECONDS
     case " $1 " in *" text "*) start_text=$(capture_text) ;; esac
     while true; do
         require_awake
-        IFS='|' read -r alerts bells answered active pid cmd < <(tmux display-message -p -t "=$SESSION:" \
-            '#{session_alerts}|#{@ptty_bells}|#{@ptty_answered}|#{window_activity}|#{pane_pid}|#{pane_current_command}')
+        IFS='|' read -r alerts bells answered active cmd < <(tmux display-message -p -t "=$SESSION:" \
+            '#{session_alerts}|#{@ptty_bells}|#{@ptty_answered}|#{window_activity}|#{pane_current_command}')
         : "${start_bells:=${answered:-${bells:-0}}}"
         # Twice in a row: between a send and the start of its command, and
         # between two commands, the shell is in front for a moment.
-        if shell_is_back "$cmd" "$pid"; then idle_polls=$((idle_polls + 1)); else idle_polls=0; fi
+        if shell_is_back; then idle_polls=$((idle_polls + 1)); else idle_polls=0; fi
 
         case " $1 " in *" bell "*)
             if [ "$(console_state "$cmd" "$alerts")" = "needs-you" ] || [ "${bells:-0}" -gt "$start_bells" ]; then

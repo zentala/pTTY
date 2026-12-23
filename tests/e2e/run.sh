@@ -63,7 +63,7 @@ report() {
 
 echo "$(tmux -V), fzf $(fzf --version 2>/dev/null || echo missing), $(bash -c 'echo "bash $BASH_VERSION"')"
 list_cases | xargs -0 -r -n 2 -P "$JOBS" \
-    timeout -k 5 120 bash "$HERE/lib/run-case.sh" "$RESULTS" "$SRC"
+    timeout -k 5 240 bash "$HERE/lib/run-case.sh" "$RESULTS" "$SRC"
 
 passed=0 failed=0 skipped=0
 for file in "$HERE"/scenarios/*.sh; do report "$file"; done

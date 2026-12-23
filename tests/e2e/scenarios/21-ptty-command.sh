@@ -1,11 +1,12 @@
 #!/bin/bash
 # 21. The ptty command reads, drives and waits for consoles
 
-test_every_command_on_a_real_server() {
-    local suite="$SRC/tests/integration/test-ptty-tmux.sh"
-    [ -f "$suite" ] || skip "this tree has no ptty command"
-    bash "$suite" || fail "see the checks above"
+suite() {
+    [ -f "$SRC/tests/integration/$1" ] || skip "this tree has no ptty command"
+    bash "$SRC/tests/integration/$1" || fail "see the checks above"
 }
+test_read_send_list_and_reset() { suite test-ptty-tmux.sh; }
+test_wait() { suite test-ptty-wait.sh; }
 
 console_3_printed() { "$HOME/bin/ptty" read 3 | grep -qx "$1"; }
 

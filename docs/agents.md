@@ -19,6 +19,7 @@ page as a skill: [skills/ptty/SKILL.md](../skills/ptty/SKILL.md).
 
 ```bash
 ssh HOST ptty list --json                       # pick a console that is idle or asleep
+ssh HOST ptty wait 5 --for idle --timeout 2     # make sure that it is idle; skip this if asleep
 ssh HOST ptty send 5 "'cd ~/app && claude'"     # start an AI CLI there
 ssh HOST ptty wait 5 --for quiet                # until it stopped printing
 ssh HOST ptty send 5 - < task.md                # paste the task as one block
@@ -29,7 +30,11 @@ quotes away. Text with `;`, `&`, `$`, quotes or line breaks therefore needs a
 second pair of quotes, as above, or stdin with `-`, which needs none.
 
 `send` types into whatever runs in the console. Look at the state first: text
-sent to a `running` program goes to that program, not to a shell.
+sent to a `running` program goes to that program, not to a shell. `list` knows
+only the name of the program and calls a running shell script `idle` too. `wait`
+looks closer, so ask it before you type into a console you did not start.
+
+One sender per console: two that send at the same moment mix their text.
 
 ### Check on a console
 
@@ -39,19 +44,25 @@ ssh HOST ptty read 5 --new --as nightly # a second reader with its own place
 ssh HOST ptty read 5 --lines 200        # the last 200 lines, whatever you read before
 ```
 
-The first `--new` read prints the last 50 lines. After `ptty reset` it starts
-over. A program that redraws its screen, such as a progress bar, shows up as
-changed lines.
+The first `--new` read of a console prints only its last 50 lines. To get all of
+the output of a command, read once before you send it. After `ptty reset` the
+count starts over.
 
-`--new` compares the text of the console with the text of your last read. If the
-screen was cleared and then shows exactly the same lines again, they do not
-count as new.
+`--new` compares the text of the console with the text of your last read. So:
+
+- A program that redraws its screen, such as a progress bar, shows up as changed
+  lines. A full-screen program keeps no history: you see its screen, not what
+  scrolled out of it. When it ends, lines you know come back once more.
+- If the screen was cleared and then shows exactly the same lines again, they do
+  not count as new.
+- tmux keeps a limited history, `history-limit` lines. If more arrived since your last read, the
+  oldest are gone, and lines that repeat may be printed again.
 
 ### Wait until it is done or needs you
 
 ```bash
 ssh HOST ptty wait 5                                 # the shell is back, or the bell rang
-ssh HOST ptty wait 5 --for text --match 'Listening on'
+ssh HOST ptty wait 5 --for text --match "'Listening on'"
 ssh HOST ptty wait 5 --for quiet --seconds 20
 ```
 
@@ -59,9 +70,7 @@ ssh HOST ptty wait 5 --for quiet --seconds 20
 ends in `idle`. An AI CLI keeps running when it has finished its turn, so it has
 to ring the [bell](#make-the-ai-cli-ring-the-bell).
 
-- `idle`: the shell of the console waits for a command. `list` calls a running
-  `bash script.sh` idle too, because it knows only the name of the program;
-  `wait` looks closer and waits for the script.
+- `idle`: the shell of the console waits for a command.
 - `bell`: a bell counts from your last `send` on. Sending text answers it.
 - `text`: only output newer than the call counts. For a program that may answer
   before the call, use `read --new`.
@@ -71,6 +80,7 @@ to ring the [bell](#make-the-ai-cli-ring-the-bell).
 ### A full round
 
 ```bash
+ssh HOST ptty read 5 --new > /dev/null   # from here on, everything is new
 ssh HOST ptty send 5 - < task.md
 ssh HOST ptty wait 5 --timeout 3600 && ssh HOST ptty read 5 --new
 ```
@@ -109,6 +119,9 @@ The bell is how a console says "needs you" in the tab bar, in `ptty list` and to
 ```json
 { "preferredNotifChannel": "terminal_bell" }
 ```
+
+It rings about a minute after Claude has finished, or a few seconds after it asked
+for permission, and only while nobody seems to be at that console.
 
 **Codex CLI**, `~/.codex/config.toml`. Without `always` it stays silent while its
 terminal has the focus:

@@ -77,6 +77,7 @@ cmd_reset() {
         "reset stops everything in $SESSION and erases its output." \
         "To do it, run: ptty reset $(short_name) --yes"
     bash "$DIR/restart-session.sh" "$SESSION" || die 1 "could not reset $SESSION."
+    wait_for_prompt
 }
 
 main() {

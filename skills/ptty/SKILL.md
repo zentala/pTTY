@@ -23,13 +23,17 @@ States: `needs-you`, `running`, `idle`, `asleep`. Exit codes: 0 ok, 1 failure,
 
 ## Rules
 
-1. Run `ptty list` first. Use a console that is `idle` or `asleep`. Do not send
-   text to a console that is `running` unless you started that program or were
-   asked to: a person may be working there.
-2. The normal round is `send`, `wait`, `read --new`. Do not poll `read` in a loop.
+1. Run `ptty list` first. Use a console that is `asleep`, or one that is `idle`
+   and for which `ptty wait N --for idle --timeout 2` prints `idle`: `list` also
+   calls a running shell script idle. Do not send text to any other console
+   unless you started its program or were asked to: a person may be working there.
+2. The normal round is `read --new`, `send`, `wait`, `read --new`. The first read
+   marks your place; without it you get only the last 50 lines. Do not poll
+   `read` in a loop.
 3. Over ssh the remote shell takes one level of quotes away. Send anything with
    `;`, `&`, `$`, quotes or line breaks through stdin:
-   `printf '%s' "$text" | ssh HOST ptty send 5 -`.
+   `printf '%s' "$text" | ssh HOST ptty send 5 -`. A pattern needs a second pair:
+   `ssh HOST ptty wait 5 --for text --match "'Listening on'"`.
 4. After exit code 124 the program still runs. Read the console, then wait again.
 5. `ptty reset N --yes` stops everything in that console. Use it only on a
    console you own.

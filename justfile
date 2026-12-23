@@ -21,6 +21,7 @@ test:
     bash tests/unit/test-safe-exit.sh
     bash tests/unit/test-sha256-verify.sh
     bash tests/unit/test-ptty.sh
+    bash tests/unit/test-rc-files.sh
 
 # ptty over a real ssh connection to a fresh install; needs docker
 test-ssh:

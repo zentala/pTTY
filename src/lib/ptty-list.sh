@@ -35,7 +35,7 @@ each_console() { # <row printer> <separator>
         [ -n "$session" ] || continue
         number=""; idle=""
         state=$(console_state "$cmd" "$alerts")
-        [[ "$session" =~ ^console-([0-9]+)$ ]] && number="${BASH_REMATCH[1]}"
+        [[ "$session" =~ ^console-([1-9]|10)$ ]] && number="${BASH_REMATCH[1]}"
         [ "$state" = "asleep" ] && cmd=""
         [ -n "$active" ] && idle=$((now > active ? now - active : 0))
         # The host name is what a terminal shows when no program set a title.
