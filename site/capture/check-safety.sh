@@ -1,9 +1,10 @@
 #!/bin/bash
 # Prove that the recorder leaves other people's sessions and files alone.
 # Usage, from the repository root. Only in a throwaway container:
-#   docker run --rm --init -v "$PWD:/ptty:ro" --entrypoint bash <image with tmux, fzf, git> \
-#       /ptty/site/capture/check-safety.sh
+#   docker run --rm --init --hostname server -v "$PWD:/ptty:ro" --entrypoint bash \
+#       <image with tmux, fzf, git> /ptty/site/capture/check-safety.sh
 # RECORD=1 also makes a complete recording and prints it as a tar on stdout.
+# RECORD_PARTS="stage" records only those parts: remote, stage, use.
 set -u
 [ -e /.dockerenv ] || { echo "Run this in a container: it starts decoys in /tmp." >&2; exit 2; }
 
@@ -45,7 +46,8 @@ check "the session on the default socket survives that" decoy_lives
 
 # 4. A complete run.
 if [ "${RECORD:-}" = 1 ]; then
-    python3 "$COPY/site/capture/capture.py" >&2 || failed=1
+    # shellcheck disable=SC2086  # the parts are separate words
+    python3 "$COPY/site/capture/capture.py" ${RECORD_PARTS:-} >&2 || failed=1
     check "a complete run leaves nothing behind" nothing_left
     check "a complete run leaves the default server alone" decoy_lives
     check "only the default server is left" [ "$(pgrep -c '^tmux')" = 1 ]

@@ -1,15 +1,20 @@
 #!/usr/bin/env python3
 """Record the screens the website replays, from the real program.
 
-usage: python3 site/capture/capture.py        (Linux: tmux 3.4+, fzf, git)
+usage: python3 site/capture/capture.py [remote] [stage] [use]   (Linux: tmux 3.4+, fzf, git)
+
+Without a name it records everything. The machine must be called `server`: from
+110 columns the status bar shows user@host (docker run --hostname server).
 
 Starts this checkout on a private stage (stage.py), with stand-in programs that
 print fixed text, attaches a real client inside a second tmux (screen.py) and
 reads that client's screen with `capture-pane -e`. Your own sessions are not touched.
-Writes site/src/data/screens-80.json, screens-48.json, stage.json and remote.json.
+Writes site/src/data/screens-80.json, screens-48.json, stage-120.json, stage-48.json and remote.json.
 """
 import json
+import socket
 import subprocess
+import sys
 import time
 
 from screen import Screen
@@ -22,8 +27,9 @@ ASLEEP = (9, 10)
 UPGRADE = "sudo apt full-upgrade"
 # The meter of programs/upgrade takes about 151 seconds; the film ends on "480 of 480".
 UPGRADE_SECONDS = 154
-# The small screen of the first page: seven rows and the bar.
-STAGE_SIZE = (48, 8)
+# The demo of the first page: twelve rows and the bar, for a desktop and for a phone.
+STAGE_SIZES = ((120, 13), (48, 13))
+HOST = "server"
 
 
 def type_in(console, command, folder="~"):
@@ -119,11 +125,11 @@ def record(cols, rows):
     screen.save(DATA / f"screens-{cols}.json")
 
 
-def record_stage():
+def record_stage(cols, rows):
     """The first page: a new server. Four consoles run, six sleep, one of them has just woken."""
     prepare()
     run("bash", str(APP / "setup.sh"))
-    screen = Screen(*STAGE_SIZE)
+    screen = Screen(cols, rows)
     screen.still("laptop")
     screen.press("ssh -t server ptty", "Enter")
     for number in (2, 4, 1):
@@ -140,7 +146,7 @@ def record_stage():
     screen.press("C-F5", wait=1.5)
     screen.still("5")
     screen.drop()
-    screen.save(DATA / "stage.json")
+    screen.save(DATA / f"stage-{cols}.json")
 
 
 def record_remote():
@@ -162,12 +168,19 @@ def record_remote():
     (DATA / "remote.json").write_text(json.dumps(result, ensure_ascii=False, indent=1) + "\n")
 
 
+JOBS = {
+    "remote": [record_remote],
+    "stage": [lambda size=size: record_stage(*size) for size in STAGE_SIZES],
+    "use": [lambda cols=cols: record(cols, 24) for cols in (80, 48)],
+}
+if socket.gethostname() != HOST:
+    raise SystemExit(f"This machine is not called {HOST}, and its name would show in the status bar. "
+                     f"Record in a container: docker run --hostname {HOST} ..., see check-safety.sh.")
 DATA.mkdir(parents=True, exist_ok=True)
 try:
-    record_remote()
-    record_stage()
-    record(80, 24)
-    record(48, 24)
+    for name in sys.argv[1:] or JOBS:
+        for job in JOBS[name]:
+            job()
 finally:
     clean_up()
 print(f"Recorded to {DATA}")
