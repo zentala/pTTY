@@ -128,6 +128,15 @@ for (const width of WIDTHS) {
       })
     }
 
+    test('no command in a sentence leaves its card', async ({ page }) => {
+      await calm(page, '/install/')
+      const past = await page.locator('.card li code').evaluateAll((all) =>
+        all.map((code) => code.getBoundingClientRect().right - code.closest('li')!.getBoundingClientRect().right),
+      )
+      expect(past.length).toBeGreaterThan(3)
+      expect(Math.max(...past)).toBeLessThanOrEqual(0.5)
+    })
+
     test('the install steps read from top to bottom', async ({ page }) => {
       await calm(page, '/install/')
       const boxes = await page.locator('.steps > li').evaluateAll((all) => all.map((li) => li.getBoundingClientRect()))

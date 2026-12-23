@@ -8,7 +8,7 @@ import { CONNECT, doc } from '../../lib/links'
 <div class="login">
   <div class="what">
     <Command text="ptty set login on" label="Setting for a shorter connect command, run it on the server" />
-    <p>Run this once on the server. It changes how you connect:</p>
+    <p>Run this once on the server, in bash or zsh. It changes how you connect:</p>
     <dl>
       <div>
         <dt>Before</dt>
@@ -24,8 +24,8 @@ import { CONNECT, doc } from '../../lib/links'
     <h3 class="with-icon"><Icon name="privacy" />You cannot lock yourself out</h3>
     {/* SOURCE: docs/remote-access.md, "If pTTY breaks". `just test-ssh` breaks pTTY in each of these ways over a real connection. */}
     <ul>
-      <li><Icon name="yes" /><span>Only <code>exit</code> and Ctrl+B then D end the connection. If anything goes wrong, you get a normal shell.</span></li>
-      <li><Icon name="yes" /><span><code>ssh -t server bash</code> and <code>ssh server COMMAND</code> never start pTTY.</span></li>
+      <li><Icon name="yes" /><span>If pTTY or tmux fails, you get a normal shell.</span></li>
+      <li><Icon name="yes" /><span><code>ssh -t server bash</code> and <code>ssh server COMMAND</code> never start pTTY. Use the first one if the screen stays empty.</span></li>
       <li><Icon name="yes" /><span><code>ssh server ptty set login off</code> switches it off.</span></li>
       <li><Icon name="yes" /><span>If <code>ptty</code> itself is broken: <code class="long">ssh server rm .tmux-persistent-console/login.sh</code></span></li>
     </ul>
@@ -60,6 +60,12 @@ import { CONNECT, doc } from '../../lib/links'
   .long {
     display: block;
     white-space: normal;
+  }
+  /* A command keeps to one line, except on a narrow phone. */
+  @media (max-width: 24rem) {
+    .safe code {
+      white-space: normal;
+    }
   }
   .safe {
     gap: 0.625rem;

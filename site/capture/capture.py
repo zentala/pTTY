@@ -12,6 +12,7 @@ reads that client's screen with `capture-pane -e`. Your own sessions are not tou
 Writes site/src/data/screens-120.json, screens-48.json, stage-120.json, stage-48.json and remote.json.
 """
 import json
+import re
 import socket
 import subprocess
 import sys
@@ -27,6 +28,7 @@ ASLEEP = (9, 10)
 UPGRADE = "sudo apt full-upgrade"
 # The meter of programs/upgrade takes about 151 seconds; the film ends on "480 of 480".
 UPGRADE_SECONDS = 154
+METER = re.compile(r"\d+ of 480")
 # Every screen is recorded for a desktop and for a phone. With icons on, the bar
 # shows user@host from 120 columns, and an icon on every tab from 93.
 # The demo of the first page: 18 rows is the lowest screen on which the manager
@@ -81,6 +83,8 @@ def film_upgrade(screen):
     time.sleep(1)
     type_in(1, UPGRADE)
     screen.film("1", UPGRADE_SECONDS)
+    # A frame without the meter shows the program halfway through drawing.
+    screen.screens["1"] = [f for f in screen.screens["1"] if any(METER.search(screen.lines[row]) for row in f[1])]
 
 
 def record_list(screen):

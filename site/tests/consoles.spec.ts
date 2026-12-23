@@ -123,6 +123,13 @@ test('the work goes on while the line is cut, and the button says what it will d
   await expect(page.locator('[data-caption]')).toHaveText('Connected. The upgrade never stopped.')
 })
 
+test('connecting again opens the console you used last', async ({ page }) => {
+  await key(page, 3).click()
+  await page.locator('[data-cut]').click()
+  await page.locator('[data-cut]').click()
+  await isOpen(page, 3)
+})
+
 test.describe('copying', () => {
   test.beforeEach(async ({ page, context }) => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write'])

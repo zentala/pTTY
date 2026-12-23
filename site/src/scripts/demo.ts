@@ -150,6 +150,13 @@ root.addEventListener('keydown', (event) => {
   event.preventDefault()
   go(index + move)
 })
+/** Escape closes the manager or the help, as in the program. */
+document.addEventListener('keydown', (event) => {
+  const below = event.key === 'Escape' ? consoles.closePopup() : null
+  if (below === null) return
+  free.textContent = say.textContent = consoles.describe(below)
+  paintServer()
+})
 WIDE.addEventListener('change', load)
 
 prevButton.disabled = true

@@ -25,8 +25,9 @@ const description =
         <h2 class="with-icon"><Icon name="install" />Install on the server</h2>
         <Command text={INSTALL} label="Install command" />
         <p>
-          You need Linux with Bash. The installer adds tmux and fzf when they are missing, which may ask for sudo. To read it
-          first, clone the repository and run <code>bash install.sh --dry-run</code>.
+          You need Linux with Bash. The installer adds tmux and fzf when they are missing, which may ask for sudo. If you have
+          tmux, it must be 3.2 or newer. To read the installer first, clone the repository and run
+          <code>bash install.sh --dry-run</code>.
         </p>
         <AgentLine nested icon="agents" title="Or let your agent do it" text={AGENT_INSTALL} label="Line that makes your agent install pTTY">
           {/* SOURCE: docs/install-for-agents.md, steps 2 and 5, and "Tell the person". */}
@@ -89,7 +90,8 @@ const description =
       <p>Running programs are not touched. To only look for a new version: <code>ptty update --check</code>.</p>
       <p>
         The help (Ctrl+F12) tells you when a new version is out. For that pTTY downloads one public file from GitHub, once a day
-        at most, and sends nothing about you. <code>ptty set updates off</code> stops it.
+        at most, and sends nothing about you. <code>ptty-doctor</code> asks each time you run it.
+        <code>ptty set updates off</code> stops both.
       </p>
       <p class="older">An older pTTY does not have this command. Then use:</p>
       <Command text={UPDATE_BY_INSTALLER} label="Update command for an older pTTY" />

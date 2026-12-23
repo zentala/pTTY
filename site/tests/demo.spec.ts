@@ -56,6 +56,18 @@ test.describe('the demo', () => {
     await expect(page.locator('[data-free]')).toHaveText('Console 7: it was asleep, and you started it.')
   })
 
+  test('Escape closes the menu and the help, as their sentence says', async ({ page }) => {
+    await tab(page, 3).click()
+    for (const n of [11, 12]) {
+      await tab(page, n).click()
+      await expect(page.locator('[data-free]')).toContainText('Escape closes it.')
+      await page.keyboard.press('Escape')
+      await expect(tab(page, n)).toHaveAttribute('data-state', 'tool')
+      await expect(tab(page, 3)).toHaveAttribute('data-state', 'here')
+      await expect(page.locator('[data-free]')).toContainText('Console 3')
+    }
+  })
+
   test('Back and Next walk the steps, and so do the arrow keys', async ({ page }) => {
     await expect(page.locator('[data-prev]')).toBeDisabled()
     await page.locator('[data-next]').click()
@@ -178,6 +190,18 @@ test.describe('the demo', () => {
     await expect(demo(page).locator('a[href="/use/#try"]')).toBeVisible()
   })
 })
+
+for (const file of ['stage-48', 'stage-120', 'screens-48', 'screens-120']) {
+  test(`${file}: the upgrade has a number in every frame, and it never falls`, async ({ page }) => {
+    const { lines, screens } = await (await page.request.get(`/${file}.json`)).json()
+    const numbers = screens['1'].map(([, rows]: [number, number[]]) =>
+      // A frame without the number counts as a fall.
+      Number(/(\d+) of 480/.exec(rows.map((row) => lines[row].replace(/<[^>]+>/g, '')).join('\n'))?.[1] ?? -1),
+    )
+    expect(numbers.length).toBeGreaterThan(100)
+    expect(numbers).toEqual([...numbers].sort((a, b) => a - b))
+  })
+}
 
 test.describe('the demo in motion', () => {
   test.beforeEach(async ({ page }) => {

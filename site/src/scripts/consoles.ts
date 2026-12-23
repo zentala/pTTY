@@ -72,10 +72,10 @@ export class Consoles {
     this.paint()
   }
 
-  /** The ssh command of the page attaches console 1, as the alias in the README does. */
+  /** `ssh -t server ptty` opens the console used last, or console 1. */
   connect() {
     this.offline = false
-    this.open(1)
+    this.open(this.current)
   }
 
   /** Escape, as in the program. Returns the console below, or null if no popup was open. */

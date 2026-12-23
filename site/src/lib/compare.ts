@@ -22,7 +22,7 @@
  *   `apt-get install -y tmux` and `apt-get install -y fzf`, which is what install.sh
  *   runs. tmux added 2,436 KB (tmux, libevent-core, libjemalloc2), fzf 4,496 KB:
  *   6,932 KB together. Then `bash install.sh --no-systemd --icons off` from this
- *   checkout: ~/.tmux-persistent-console holds 32 files, about 90 KB of text, 168 KB
+ *   checkout: ~/.tmux-persistent-console holds 32 files, about 100 KB of text, 168 KB
  *   on a disk with 4 KB blocks. Sum: 7.1 MB. A server that already has tmux's
  *   libraries gets less.
  * NOTE(intent): pTTY still connects over SSH. The first column is SSH alone, so the
@@ -116,7 +116,7 @@ export const GROUPS: { name: string; rows: Row[] }[] = [
       [
         "Size on the server's disk",
         { value: 'Nothing to add' },
-        { value: 'about 7 MB', note: 'tmux, fzf and 90 KB of scripts you can read' },
+        { value: 'about 7 MB', note: 'tmux, fzf and 100 KB of scripts you can read' },
         { value: '30 MB', note: 'one program' },
       ],
     ],
