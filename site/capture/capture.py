@@ -28,7 +28,9 @@ UPGRADE = "sudo apt full-upgrade"
 # The meter of programs/upgrade takes about 151 seconds; the film ends on "480 of 480".
 UPGRADE_SECONDS = 154
 # The demo of the first page: twelve rows and the bar, for a desktop and for a phone.
+# It shows a new server, where setup starts four consoles and six sleep.
 STAGE_SIZES = ((120, 13), (48, 13))
+STAGE_ASLEEP = (5, 6, 7, 8, 9, 10)
 HOST = "server"
 
 
@@ -39,14 +41,14 @@ def type_in(console, command, folder="~"):
         time.sleep(0.5)
 
 
-def start_consoles():
+def start_consoles(asleep):
     run("bash", str(APP / "setup.sh"))
     there = tmux("list-sessions", "-F", "#{session_name}").split()
     for number in ALL_TEN:
         name = f"console-{number}"
-        if number in ASLEEP and name in there:
+        if number in asleep and name in there:
             tmux("kill-session", "-t", f"={name}")
-        elif number not in ASLEEP and name not in there:
+        elif number not in asleep and name not in there:
             tmux("new-session", "-d", "-s", name, "-n", "main")
 
 
@@ -54,6 +56,15 @@ def fill_consoles():
     type_in(3, "git log --oneline --no-merges -9 -- src", "~/pTTY")
     type_in(7, "bash tests/unit/test-session-list.sh", "~/pTTY")
     type_in(8, "less src/popup.sh", "~/pTTY")
+    type_in(2, "codex", "~/billing")
+    type_in(4, "vite")
+    type_in(1, UPGRADE)
+    time.sleep(4)
+    type_in(5, "ptty list")
+
+
+def fill_stage():
+    """A new server: an upgrade, an agent with a question, a dev server. Console 3 waits at its prompt."""
     type_in(2, "codex", "~/billing")
     type_in(4, "vite")
     type_in(1, UPGRADE)
@@ -98,17 +109,17 @@ def record_leave(screen):
     screen.still("leave")
 
 
-def record(cols, rows):
-    """The page "Use": every console, the manager, the help, a lost connection, exit."""
+def record(cols, rows, name, asleep, fill):
+    """The laptop, every console, the manager, the help, a lost connection, exit."""
     prepare()
-    start_consoles()
+    start_consoles(asleep)
     screen = Screen(cols, rows)
+    screen.still("laptop")
     screen.press("ssh -t server ptty", "Enter")
     # A console takes the size of the client that looks at it.
-    for number in (2, 3, 4, 5, 6, 7, 8, 1):
+    for number in [n for n in ALL_TEN if n not in asleep][1:] + [1]:
         screen.press(f"C-F{number}", wait=0.3)
-    fill_consoles()
-    type_in(5, "ptty list")
+    fill()
     record_list(screen)
     screen.press("C-F12", wait=1.5)
     screen.still("12")
@@ -122,31 +133,7 @@ def record(cols, rows):
         screen.still(number)
     screen.drop()
     record_leave(screen)
-    screen.save(DATA / f"screens-{cols}.json")
-
-
-def record_stage(cols, rows):
-    """The first page: a new server. Four consoles run, six sleep, one of them has just woken."""
-    prepare()
-    run("bash", str(APP / "setup.sh"))
-    screen = Screen(cols, rows)
-    screen.still("laptop")
-    screen.press("ssh -t server ptty", "Enter")
-    for number in (2, 4, 1):
-        screen.press(f"C-F{number}", wait=0.3)
-    type_in(2, "codex", "~/billing")
-    type_in(4, "vite")
-    type_in(1, UPGRADE)
-    screen.film("1", UPGRADE_SECONDS)
-    screen.press("C-F2", wait=1.5)
-    screen.still("2")
-    # NOTE(intent): a console that starts shows its prompt within a twentieth of
-    # a second. No film catches the empty screen before it every time, so the
-    # page draws that moment itself and this is the screen that follows.
-    screen.press("C-F5", wait=1.5)
-    screen.still("5")
-    screen.drop()
-    screen.save(DATA / f"stage-{cols}.json")
+    screen.save(DATA / f"{name}-{cols}.json")
 
 
 def record_remote():
@@ -158,7 +145,7 @@ def record_remote():
         ["read", "5", "--new"],
     ]
     prepare()
-    start_consoles()
+    start_consoles(ASLEEP)
     fill_consoles()
     run("ptty", "read", "5", "--new")
     result = []
@@ -170,8 +157,8 @@ def record_remote():
 
 JOBS = {
     "remote": [record_remote],
-    "stage": [lambda size=size: record_stage(*size) for size in STAGE_SIZES],
-    "use": [lambda cols=cols: record(cols, 24) for cols in (80, 48)],
+    "stage": [lambda size=size: record(*size, "stage", STAGE_ASLEEP, fill_stage) for size in STAGE_SIZES],
+    "use": [lambda cols=cols: record(cols, 24, "screens", ASLEEP, fill_consoles) for cols in (80, 48)],
 }
 if socket.gethostname() != HOST:
     raise SystemExit(f"This machine is not called {HOST}, and its name would show in the status bar. "
