@@ -41,12 +41,16 @@ close_other_consoles() {
 
 other_sessions() { tmux list-sessions -F '#{session_name}' 2>/dev/null | grep -vxF -- "$OWN_CONSOLE"; }
 
-# Without lingering, services and tmux end when the user logs out. So it stays on
-# when the user has either.
+# Without lingering, services, containers and tmux end when the user logs out. So
+# it stays on when the user has any.
+needs_lingering() {
+    compgen -G "$HOME/.config/systemd/user/*.wants/*" > /dev/null ||
+        [ -d "$HOME/.config/containers/systemd" ] || [ -n "$(other_sessions)" ]
+}
+
 restore_lingering() {
     [ -f "$INSTALL_DIR/.linger" ] || return 0
-    if ! compgen -G "$HOME/.config/systemd/user/*.wants/*" > /dev/null && [ -z "$(other_sessions)" ] &&
-        loginctl disable-linger 2>/dev/null; then
+    if ! needs_lingering && { loginctl disable-linger || sudo -n loginctl disable-linger "$(id -un)"; } 2>/dev/null; then
         echo "   ✓ Switched lingering off again"
     else
         KEPT+=("lingering   the installer switched it on. To switch it off: sudo loginctl disable-linger \$USER")

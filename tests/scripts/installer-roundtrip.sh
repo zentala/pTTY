@@ -7,6 +7,7 @@ set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 
 UNIT=tmux-console.service
+UNITS="$HOME/.config/systemd/user"
 
 fail() {
     echo "FAIL: $*" >&2
@@ -16,20 +17,38 @@ fail() {
 }
 consoles() { tmux ls 2>/dev/null | grep -c '^console-' || true; }
 
+lingers() { loginctl show-user "$(id -un)" 2>/dev/null | grep -q '^Linger=yes' && echo yes || echo no; }
+# Every place the installer writes to.
+snapshot() {
+    find "$HOME" -maxdepth 1 | sort
+    find "$HOME/bin" "$UNITS" -printf '%p %M %l\n' 2>/dev/null | sort
+    sha256sum "$HOME"/.{tmux.conf,bashrc,zshrc,zshenv} 2>/dev/null || true
+    echo "lingering: $(lingers)"
+}
+
 [ "${CI:-}" = true ] || { echo "refusing to run outside CI, see the header" >&2; exit 2; }
 
 # With CI set, install.sh skips the service, which is the part under test.
 unset CI CONTAINER
+mkdir -p "$UNITS"
+[ -e "$HOME/.tmux.conf" ] || echo "set -g status-keys vi" > "$HOME/.tmux.conf"
+before="$(snapshot)"
+# The service of the first versions, whose folder is gone.
+printf '[Service]\nExecStart=/bin/bash %%h/.vps/sessions/src/setup.sh\n[Install]\nWantedBy=default.target\n' > "$UNITS/$UNIT"
+mkdir -p "$UNITS/default.target.wants"
+ln -s "$UNITS/$UNIT" "$UNITS/default.target.wants/$UNIT"
+
 bash install.sh || fail "install.sh failed"
+"$HOME/bin/ptty-doctor" || fail "ptty-doctor finds a problem"
 systemctl --user is-enabled "$UNIT" || fail "the service is not enabled"
 systemctl --user is-active "$UNIT" || fail "the service does not run"
 [ "$(consoles)" -eq 4 ] || fail "expected 4 consoles, found $(consoles)"
 
 # Asking systemd to restart the service must not end what runs in the consoles.
-before="$(tmux list-panes -a -F '#{session_name} #{pane_pid}')"
+panes="$(tmux list-panes -a -F '#{session_name} #{pane_pid}')"
 ! systemctl --user restart "$UNIT" 2>/dev/null || fail "systemd restarted the service"
 ! systemctl --user stop "$UNIT" 2>/dev/null || fail "systemd stopped the service"
-[ "$(tmux list-panes -a -F '#{session_name} #{pane_pid}')" = "$before" ] || fail "a console was closed"
+[ "$(tmux list-panes -a -F '#{session_name} #{pane_pid}')" = "$panes" ] || fail "a console was closed"
 
 # After a reboot there is no tmux server and only the service starts one.
 # install.sh creates missing consoles itself, so the check above proves less.
@@ -40,9 +59,6 @@ for _ in {1..20}; do [ "$(consoles)" -ge 4 ] && break; sleep 0.5; done
 
 bash "$HOME/bin/uninstall-console" || fail "the uninstaller failed"
 ! systemctl --user is-enabled "$UNIT" 2>/dev/null || fail "the service is still enabled"
-[ ! -e "$HOME/.config/systemd/user/$UNIT" ] || fail "the unit file is still there"
 [ "$(consoles)" -eq 0 ] || fail "$(consoles) consoles are still there"
-for rc in "$HOME/.bashrc" "$HOME/.zshrc"; do
-    [ ! -f "$rc" ] || ! grep -qF "# >>> pTTY >>>" "$rc" || fail "$rc still has the pTTY block"
-done
+diff <(echo "$before") <(snapshot) || fail "the home directory is not as it was, see above"
 echo "PASS: installed, ran as a service, uninstalled"
