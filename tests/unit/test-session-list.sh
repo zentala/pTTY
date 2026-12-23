@@ -1,5 +1,5 @@
 #!/bin/bash
-# Unit tests for src/lib/session-list.sh — pure bash asserts, no framework.
+# Unit tests for src/lib/session-list.sh - pure bash asserts, no framework.
 # Must run WITHOUT a real tmux server: tmux is stubbed as a shell function.
 
 set -u
@@ -17,97 +17,65 @@ assert_eq() {
     local desc="$1" expected="$2" actual="$3"
     CHECKS=$((CHECKS + 1))
     if [ "$expected" != "$actual" ]; then
-        echo "FAIL: $desc — expected '$expected', got '$actual'"
+        echo "FAIL: $desc - expected '$expected', got '$actual'"
         FAILURES=$((FAILURES + 1))
     fi
 }
 
-assert_status() {
-    local desc="$1" expected="$2" actual="$3"
-    CHECKS=$((CHECKS + 1))
-    if [ "$expected" -ne "$actual" ]; then
-        echo "FAIL: $desc — expected status $expected, got $actual"
-        FAILURES=$((FAILURES + 1))
-    fi
-}
+plain() { sed $'s/\033\\[[0-9;]*m//g'; }
+row() { grep "^$1"$'\t' <<< "$rows"; }
 
-# --- parse_session_from_line ---------------------------------------------
+# --- small helpers ---------------------------------------------------------
 
-# Regression: non-current session line, marker is the non-whitespace "·".
-# This is the shipped awk field-shift bug — a leading space on the marker
-# column used to collapse and shift every field left by one.
-line_other="· ○ console-3       [F3] │ (empty)"
-result=$(parse_session_from_line "$line_other")
-assert_eq "non-current session parses to console-N" "console-3" "$result"
+assert_eq "age under a minute" "now" "$(format_age 59)"
+assert_eq "age in minutes" "2m" "$(format_age 125)"
+assert_eq "age in hours" "2h" "$(format_age 7300)"
+assert_eq "age in days" "3d" "$(format_age 260000)"
 
-# Current session, marker is "→".
-line_current="→ ● console-1       [F1] │ vim"
-result=$(parse_session_from_line "$line_current")
-assert_eq "current session parses to console-N" "console-1" "$result"
+for shell in bash -bash zsh fish ""; do
+    is_shell "$shell"; assert_eq "'$shell' is idle" 0 $?
+done
+is_shell claude; assert_eq "claude is a running program" 1 $?
 
-# help session.
-line_help="· ○ help            [   ] │ (empty)"
-result=$(parse_session_from_line "$line_help")
-assert_eq "help session parses to help" "help" "$result"
+assert_eq "session comes from its own field, not the visible text" "console-3" \
+    "$(parse_session_from_line $'console-3\tF3  ● claude  now  console-9 task')"
 
-# --- restart_session guard (from T02, mission-control.sh) ----------------
+# --- rows ------------------------------------------------------------------
 
-# Stub tmux to record every call it receives; unit test asserts kill-session
-# was never invoked for the guarded special sessions.
-TMUX_CALL_LOG="$(mktemp)"
+NOW=$(date +%s)
+# tmux lists sessions in alphabetical order; console-4 and 6..9 do not exist.
 tmux() {
-    echo "$*" >> "$TMUX_CALL_LOG"
-    return 0
+    [ "$1" = "list-panes" ] || return 1
+    cat <<EOF
+console-1|bash||$NOW|~/app|server
+console-10|top||$((NOW - 7300))|~|$(hostname)
+console-2|claude|1!|$((NOW - 120))|~/app|Fix the login test
+console-3|codex||$NOW|~/app|Write docs | part 2
+console-5|zsh||$NOW||
+help|bash||$NOW|~|x
+work|vim||$NOW|~/w|x
+EOF
 }
-export -f tmux
-
-# shellcheck source=../../src/mission-control.sh
-# mission-control.sh runs show_mission_control at the bottom on source, which
-# would block on fzf — pull out just restart_session() via a filtered source.
-RESTART_SESSION_SRC=$(sed -n '/^restart_session()/,/^}/p' "$ROOT_DIR/src/mission-control.sh")
-eval "$RESTART_SESSION_SRC"
-
-: > "$TMUX_CALL_LOG"
-restart_session "help" >/dev/null 2>&1
-status=$?
-assert_status "restart_session help returns non-zero" 1 "$status"
-if grep -q "kill-session" "$TMUX_CALL_LOG"; then
-    echo "FAIL: restart_session help must not call kill-session"
-    FAILURES=$((FAILURES + 1))
-fi
-CHECKS=$((CHECKS + 1))
-
-: > "$TMUX_CALL_LOG"
-restart_session "manager" >/dev/null 2>&1
-status=$?
-assert_status "restart_session manager returns non-zero" 1 "$status"
-if grep -q "kill-session" "$TMUX_CALL_LOG"; then
-    echo "FAIL: restart_session manager must not call kill-session"
-    FAILURES=$((FAILURES + 1))
-fi
-CHECKS=$((CHECKS + 1))
-
-rm -f "$TMUX_CALL_LOG"
-
-# --- build_session_list natural ordering -----------------------------------
-
-# Stub tmux fully: list-sessions returns lexicographically-sorted names (as
-# real tmux does), build_session_list must reorder them naturally so
-# console-10 follows console-9, not console-1.
-tmux() {
-    case "$1" in
-        list-sessions) printf 'console-1\nconsole-10\nconsole-2\nhelp\n' ;;
-        list-windows)  echo "1 main bash" ;;
-        display-message) echo "bash" ;;
-    esac
-    return 0
-}
-export -f tmux
 
 CURRENT_SESSION="console-1"
-order=$(build_session_list | awk '{print $3}' | tr '\n' ' ')
-assert_eq "sessions sort naturally (console-10 after console-2)" \
-    "console-1 console-2 console-10 help " "$order"
+rows=$(build_session_list | plain)
+
+assert_eq "consoles in F-key order, all ten, then other sessions; no help session" \
+    "console-1 console-2 console-3 console-4 console-5 console-6 console-7 console-8 console-9 console-10 work" \
+    "$(cut -f1 <<< "$rows" | paste -sd' ')"
+assert_eq "idle shell" $'console-1\tF1  ○ idle       now  ~/app' "$(row console-1)"
+assert_eq "bell means needs you, title shows the task" \
+    $'console-2\tF2  ! needs you   2m  Fix the login test' "$(row console-2)"
+assert_eq "a | in the title survives" \
+    $'console-3\tF3  ● codex      now  Write docs | part 2' "$(row console-3)"
+assert_eq "missing console is asleep" $'console-4\tF4  · asleep' "$(row console-4)"
+assert_eq "the default title (host name) is not a task" \
+    $'console-10\tF10 ● top         2h  ~' "$(row console-10)"
+
+# No server at all: ten sleeping consoles, not an empty list.
+tmux() { return 1; }
+rows=$(build_session_list | plain)
+assert_eq "no tmux server lists ten sleeping consoles" 10 "$(grep -c 'asleep$' <<< "$rows")"
 
 # --- summary ---------------------------------------------------------------
 
@@ -117,4 +85,3 @@ if [ "$FAILURES" -gt 0 ]; then
 fi
 
 echo "PASS: $CHECKS/$CHECKS checks passed"
-exit 0

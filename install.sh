@@ -394,8 +394,8 @@ else
         setup.sh connect.sh tmux.conf tmux-console.service uninstall.sh \
         safe-exit.sh console-help.sh help-reference.sh \
         status-format-v4.tmux \
-        theme-config.sh mission-control.sh shortcuts-popup.sh \
-        click-session.sh restart-confirm.sh restart-session.sh; do
+        theme-config.sh mission-control.sh popup.sh \
+        restart-confirm.sh restart-session.sh; do
         if ! curl -fsSL "$REPO_URL_BASE/src/$f" -o "$INSTALL_DIR/$f"; then
             echo -e "${RED}❌ Failed to download $f from $REPO_URL_BASE/src/$f${NC}"
             exit 1
@@ -445,7 +445,7 @@ fi
 if [ ! -d "$INSTALL_DIR/.git" ]; then
     KNOWN_ROOT_FILES=" setup.sh connect.sh tmux.conf tmux-console.service uninstall.sh \
 safe-exit.sh console-help.sh help-reference.sh status-format-v4.tmux \
-theme-config.sh mission-control.sh shortcuts-popup.sh click-session.sh \
+theme-config.sh mission-control.sh popup.sh \
 restart-confirm.sh restart-session.sh doctor.sh install.sh "
     TRASH_DIR="$INSTALL_DIR/.trash-$(date +%Y%m%d_%H%M%S)"
     for f in "$INSTALL_DIR"/*.sh "$INSTALL_DIR"/*.tmux; do

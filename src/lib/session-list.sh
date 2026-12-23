@@ -1,66 +1,67 @@
 #!/bin/bash
-# session-list.sh - build and parse the Mission Control (F11) session list.
-# Sourced by mission-control.sh. Kept dependency-free (only tmux) so it can
-# be sourced from unit tests with a stubbed tmux.
+# session-list.sh - rows for the manager (F11).
+# Sourced by mission-control.sh. Needs only tmux, so unit tests can stub it.
+#
+# Row format, tab separated:  session <TAB> visible text
+# The session name travels in its own field and is never parsed back out of the
+# text the user sees.
 
-# Build session list with status and details.
-# Reads: $CURRENT_SESSION (set by the caller before sourcing/calling).
-build_session_list() {
-    # sort -V: natural (version) order, so console-10 follows console-9
-    # instead of landing between console-1 and console-2.
-    local sessions=$(tmux list-sessions -F "#{session_name}" 2>/dev/null | sort -V)
+C_CYAN=$'\033[1;38;5;39m'; C_AMBER=$'\033[1;38;5;214m'; C_GREEN=$'\033[38;5;78m'
+C_DIM=$'\033[38;5;246m'; C_FAINT=$'\033[38;5;242m'; C_OFF=$'\033[0m'
 
-    if [ -z "$sessions" ]; then
-        echo "No sessions found"
-        return 1
-    fi
-
-    while IFS= read -r session; do
-        local status="○"  # foreground command is the login shell (idle)
-        local windows=$(tmux list-windows -t "$session" 2>/dev/null | wc -l)
-        local current_window=$(tmux list-windows -t "$session" -F "#{window_active} #{window_name} #{pane_current_command}" 2>/dev/null | grep "^1" | cut -d' ' -f2-)
-
-        # ● when the active pane runs something other than a login shell
-        # (bash/zsh/sh/fish); ○ when it's idle at the shell prompt.
-        local active_cmd=$(tmux display-message -p -t "$session" '#{pane_current_command}' 2>/dev/null)
-        case "$active_cmd" in
-            bash|zsh|sh|fish|"") ;;
-            *) status="●" ;;
-        esac
-
-        # Get F-key mapping
-        local fkey=""
-        case "$session" in
-            console-1) fkey="[F1]" ;;
-            console-2) fkey="[F2]" ;;
-            console-3) fkey="[F3]" ;;
-            console-4) fkey="[F4]" ;;
-            console-5) fkey="[F5]" ;;
-            console-6) fkey="[F6]" ;;
-            console-7) fkey="[F7]" ;;
-            console-8) fkey="[F8]" ;;
-            console-9) fkey="[F9]" ;;
-            console-10) fkey="[F10]" ;;
-            *) fkey="    " ;;
-        esac
-
-        # Format window info
-        local window_info="$current_window"
-        [ -z "$window_info" ] && window_info="(empty)"
-
-        # Mark current session. The marker must never be whitespace: the
-        # session name is parsed back out of this line as awk field 3, and a
-        # leading space would shift every field left by one.
-        local marker="·"
-        [ "$session" = "$CURRENT_SESSION" ] && marker="→"
-
-        # Output format: "marker status session fkey | window_info"
-        printf "%s %s %-15s %s │ %s\n" "$marker" "$status" "$session" "$fkey" "$window_info"
-    done <<< "$sessions"
+# True when the command is an interactive shell, i.e. the console is idle.
+is_shell() {
+    case "${1#-}" in bash|zsh|sh|fish|dash|ksh|ash|"") return 0 ;; *) return 1 ;; esac
 }
 
-# Parse the session name out of one build_session_list line.
-# Format: "marker status session fkey | window_info" -> field 3 is the name.
+# 95 -> "1m", 7300 -> "2h"
+format_age() {
+    local s="$1"
+    if   [ "$s" -lt 60 ];    then echo "now"
+    elif [ "$s" -lt 3600 ];  then echo "$((s / 60))m"
+    elif [ "$s" -lt 86400 ]; then echo "$((s / 3600))h"
+    else echo "$((s / 86400))d"; fi
+}
+
+# One line per console: session|command|alerts|last output (epoch)|home-relative path|pane title
+# Consoles first in F-key order, then any other session the user created.
+list_raw() {
+    local fmt='#{session_name}|#{pane_current_command}|#{session_alerts}|#{window_activity}|#{s|^'"$HOME"'|~|:pane_current_path}|#{pane_title}'
+    local all
+    all=$(tmux list-panes -a -f '#{&&:#{window_active},#{pane_active}}' -F "$fmt" 2>/dev/null | sort -V)
+    local n
+    for n in {1..10}; do
+        # A console that does not exist is asleep: listed, started on demand.
+        grep -E "^console-$n\|" <<< "$all" || echo "console-$n|asleep||||"
+    done
+    grep -vE '^(console-[0-9]+|help|manager)\||^$' <<< "$all"
+    return 0
+}
+
+# Reads: $CURRENT_SESSION
+build_session_list() {
+    local now host session cmd alerts active path title
+    now=$(date +%s); host=$(hostname 2>/dev/null)
+    while IFS='|' read -r session cmd alerts active path title; do
+        [ -n "$session" ] || continue
+        local key="   " mark="○" color="$C_DIM" what="idle" detail="$path"
+        [[ "$session" =~ ^console-([0-9]+)$ ]] && key=$(printf '%-3s' "F${BASH_REMATCH[1]}")
+        [ "$key" = "   " ] && detail="$session  $path"
+        if [ "$cmd" = "asleep" ]; then
+            printf '%s\t%s %s· asleep%s\n' "$session" "$key" "$C_FAINT" "$C_OFF"
+            continue
+        elif ! is_shell "$cmd"; then
+            mark="●"; color="$C_GREEN"; what="$cmd"
+            # AI CLIs put the task they work on in the terminal title.
+            [ -n "$title" ] && [ "$title" != "$host" ] && detail="$title"
+        fi
+        case "$alerts" in *!*) mark="!"; color="$C_AMBER"; what="needs you" ;; esac
+        [ "$session" = "$CURRENT_SESSION" ] && key="${C_CYAN}${key}${C_OFF}"
+        printf '%s\t%s %s%s %-9.9s%s %4s  %s\n' "$session" "$key" "$color" "$mark" "$what" "$C_OFF" \
+            "$(format_age $((now - ${active:-$now})))" "$detail"
+    done < <(list_raw)
+}
+
 parse_session_from_line() {
-    echo "$1" | awk '{print $3}'
+    printf '%s\n' "${1%%$'\t'*}"
 }
