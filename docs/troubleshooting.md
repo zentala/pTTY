@@ -11,8 +11,8 @@ for each problem. This page covers what it cannot see: your terminal, its font a
 ptty-doctor
 ```
 
-If the command is missing, or the doctor says so, install again. Running programs are
-not touched:
+If a new version is out, it says so: `ptty update`. If the command is missing, or the
+doctor says so, install again. Running programs are not touched:
 
 ```bash
 curl -sSL https://raw.githubusercontent.com/zentala/pTTY/main/install.sh | bash -s -- --update
@@ -95,6 +95,9 @@ window and connect again.
 
 ## 🌐 The connection
 
+**You cannot get in, or no console appears.** `ssh -t HOST bash` opens a normal shell, whatever
+state pTTY is in. More: [if pTTY breaks](remote-access.md#if-ptty-breaks).
+
 **`ssh HOST` opens a shell although `ptty set login` says on.** The shell prints a line
 when tmux failed. Without that line your start file is not read to its end, or you have a
 new one: run `ptty set login on` again. mosh always opens a shell.
@@ -111,6 +114,9 @@ ServerAliveCountMax 3
 
 **`ptty: command not found` over ssh.** See
 [pTTY for agents](agents.md#ptty-command-not-found-over-ssh).
+
+**`ptty update` gets no answer from GitHub.** The server is offline, or curl needs the
+proxy of your network in `https_proxy`. Nothing has changed, and pTTY works without it.
 
 ## 📞 Report a problem
 

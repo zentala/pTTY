@@ -30,7 +30,8 @@ snapshot() {
 
 # With CI set, install.sh skips the service, which is the part under test.
 unset CI CONTAINER
-mkdir -p "$UNITS"
+mkdir -p "$UNITS" "$HOME/.config/ptty"
+echo PTTY_UPDATES=off > "$HOME/.config/ptty/config" # a test does not ask GitHub
 [ -e "$HOME/.tmux.conf" ] || echo "set -g status-keys vi" > "$HOME/.tmux.conf"
 before="$(snapshot)"
 # The service of the first versions, whose folder is gone.

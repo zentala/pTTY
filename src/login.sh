@@ -4,7 +4,6 @@
 # plain sh. Never use exec here: when tmux fails, the user must get this shell.
 
 _ptty_login() {
-    local start
     # sshd names a login shell "-bash". `ssh -t HOST bash` is not one, and scp, rsync,
     # git and `ssh HOST CMD` are not interactive.
     case "$-" in *i*) ;; *) return ;; esac
@@ -15,19 +14,17 @@ _ptty_login() {
     [ "${TERM:-dumb}" != dumb ] || return
     bash -c '. ~/.tmux-persistent-console/lib/config.sh && is_on login' || return
 
-    start=$(date +%s)
     # 124: tmux does not answer.
     timeout 5 tmux list-sessions > /dev/null 2>&1
     if [ $? -ne 124 ]; then
+        # tmux ignores Ctrl+C, so when it hangs from here on this line is the only help.
+        echo "Opening your console. If none appears: ssh -t HOST bash"
         PTTY_FROM_LOGIN=1 bash ~/.tmux-persistent-console/ptty
-        # 10: the user left, see leave.sh. A console that ends at once has a broken
-        # shell. Then this one is needed.
-        case $? in
-            10) \exit 0 ;;
-            0) [ $(($(date +%s) - start)) -lt 2 ] || \exit 0 ;;
-        esac
+        # 10: the user left, see leave.sh. In every other case, also when the console
+        # ended by itself, the user needs this shell.
+        [ $? -ne 10 ] || \exit 0
     fi
-    echo "pTTY could not keep a console open, so this is a normal shell."
+    echo "No console is open, so this is a normal shell."
     echo "To always get one: ptty set login off"
 }
 _ptty_login || :

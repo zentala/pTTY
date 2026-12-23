@@ -12,12 +12,11 @@ FROM ubuntu:24.04
 ENV DEBIAN_FRONTEND=noninteractive
 ENV TZ=UTC
 
-# Install dependencies
+# Install dependencies. No curl, so ptty-doctor does not ask GitHub for a version.
 RUN apt-get update && apt-get install -y \
     tmux \
     fzf \
     openssh-server \
-    curl \
     wget \
     git \
     vim \

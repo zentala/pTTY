@@ -80,6 +80,7 @@ FILES=(
     lib/session-list.sh lib/ptty-common.sh lib/ptty-list.sh lib/ptty-read.sh
     lib/ptty-send.sh lib/ptty-wait.sh lib/ptty-set.sh lib/config.sh
     lib/rc-files.sh lib/changed-files.sh lib/tmux-conf.sh lib/commands.sh
+    lib/ptty-update.sh
 )
 # What earlier versions put there. An upgrade deletes these.
 RETIRED=(
@@ -377,6 +378,8 @@ choose_icons() {
 choose_icons
 echo -e "${YELLOW}📁 Installing to $INSTALL_DIR${NC}"
 mkdir -p "$INSTALL_DIR/lib"
+# Until the end. While it is there, `ptty update` runs this installer again.
+touch "$INSTALL_DIR/.unfinished"
 make_folder "$BIN_DIR"
 if [ -f "$INSTALL_DIR/setup.sh" ] && [ ! -f "$INSTALL_DIR/.files" ]; then
     # 0.2.1 and older made these folders and kept no notes.
@@ -531,6 +534,8 @@ if tmux ls >/dev/null 2>&1; then
     fi
 fi
 
+rm -f "$INSTALL_DIR/.unfinished"
+
 echo ""
 if [ "$UPDATE_MODE" -eq 1 ]; then
     echo -e "${GREEN}✅ Update complete — pTTY v$PTTY_VERSION${NC}"
@@ -547,6 +552,7 @@ echo ""
 echo -e "${BLUE}🔧 Commands:${NC}"
 echo -e "   ${YELLOW}ptty help${NC}            Read, send and wait from a shell or over ssh"
 echo -e "   ${YELLOW}ptty-doctor${NC}          Check the installation"
+echo -e "   ${YELLOW}ptty update${NC}          Install a new version"
 echo -e "   ${YELLOW}uninstall-console${NC}    Remove pTTY"
 echo ""
 if [ -d "$HOME/.vps/sessions" ]; then

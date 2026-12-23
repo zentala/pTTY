@@ -31,6 +31,7 @@ the screen a user sees, with the status bar and popups.
 - `scenarios/NN-name.sh`: line 2 is the title, every `test_*` function is a case.
 - `lib/harness.sh`: the helpers. `start_ptty`, `key C-F11`, `click_text " F3 "`,
   `expect "what should happen" on_console 3`.
+- `lib/release.sh`: a stand-in for GitHub. No test uses the network.
 - `lib/run-case.sh`: gives each case its own process and servers.
 - `lib/old-release.sh`: unpacks v0.2.1, which the upgrade case installs first. It
   needs that tag in your clone: `git fetch --tags`. Without git, name a directory
@@ -85,8 +86,9 @@ just e2e --src /tmp/v0.2.1
 | 30 ★ | Uninstall | 15 of 15 fail | the user's tmux config does not come back, files stay behind |
 | 31 ★ | Uninstall, what it must not touch | 11 of 16 fail | nothing is said, nothing of the user is noted or comes back |
 | 32 | Full disk, killed install | 3 of 3 fail | the uninstaller cannot give the home back, and nothing checks for a copy |
-| 33 | Icons | 7 of 7 fail | every version of the bar needs a Nerd Font |
+| 33 | Icons | 9 of 9 fail | every version of the bar needs a Nerd Font |
 | 34 | `ptty` and `ptty set` | 3 of 3 fail | new in this version |
+| 35 | `ptty update` and its notice | 8 of 8 fail | new in this version |
 
 The wheel case, the cases of 18 and 22, those of 23 and 24 that are not about the
 config or the help, and the clipboard, terminal and shell cases of 26 were also seen

@@ -8,11 +8,15 @@ versioning is [SemVer](https://semver.org/).
 
 ### Added
 - `ptty set login on`: `ssh HOST` opens the console you used last. Commands, scp, rsync,
-  git and VS Code work as before, and when tmux fails you get a normal shell.
+  git and VS Code work as before. When pTTY or tmux breaks you get a normal shell, and
+  `ssh -t HOST bash` always works: [if pTTY breaks](docs/remote-access.md#if-ptty-breaks).
 - `ptty set icons on|off`: with `off` the status bar has no character that needs a Nerd
   Font. A new install asks; `--icons on|off` answers for scripts. An upgrade keeps the icons.
 - `ptty set awake N`: how many consoles start by themselves, 1 to 10. `ptty set` shows all
   settings. They are kept in `~/.config/ptty/config`.
+- `ptty update` installs a new version, and `ptty update --check` says whether there is one.
+  The help (F12) and `ptty-doctor` say it too. The help asks GitHub once a day at most, in
+  the background, and sends nothing about you; `ptty set updates off` stops that.
 - `ptty` without arguments opens the console you used last, and `ptty 3` opens console 3.
 - [Instructions for an agent](docs/install-for-agents.md) that installs pTTY for you.
 - Settings for AI programs: Shift+Enter is a key of its own (tmux 3.5 or newer),
@@ -59,7 +63,8 @@ versioning is [SemVer](https://semver.org/).
   manager or send to them. `ptty set awake 10` starts all ten as before.
 - Ctrl+Shift+Left and Ctrl+Shift+Right switch consoles and skip those that are asleep.
   Ctrl+Left and Ctrl+Right go to the program again: a shell jumps over a word.
-- The icons on the tabs show from 205 columns up.
+- The icons on the tabs show from 93 columns up, where all of them fit. With icons on, the
+  program names follow from 205 columns up.
 - `systemctl --user restart tmux-console` and `stop` are refused. Both used to end
   every program in the consoles.
 - Help (F12) is one page in a popup. Any key closes it; on a small screen the

@@ -40,6 +40,7 @@ FILES=(
     src/lib/ptty-send.sh
     src/lib/ptty-wait.sh
     src/lib/ptty-set.sh
+    src/lib/ptty-update.sh
     src/lib/config.sh
     src/lib/rc-files.sh
     src/lib/changed-files.sh
