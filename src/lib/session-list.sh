@@ -54,7 +54,7 @@ list_raw() {
         # A console that does not exist is asleep: listed, started on demand.
         grep -E "^([^|]*\|){5}console-$n\.$" <<< "$all" || echo "||asleep|||console-$n."
     done
-    grep -vE '^([^|]*\|){5}(console-[0-9]+|help|manager)\.$|^$' <<< "$all"
+    grep -vE '^([^|]*\|){5}(console-([1-9]|10)|help|manager)\.$|^$' <<< "$all"
     return 0
 }
 
@@ -68,7 +68,7 @@ build_session_list() {
         [[ "$active" =~ ^[0-9]+$ ]] || active=$now
         [[ "$path" = "$HOME" || "$path" = "$HOME"/* ]] && path="~${path#"$HOME"}"
         local key="   " mark="○" color="$C_DIM" what="idle" detail="$path"
-        [[ "$session" =~ ^console-([0-9]+)$ ]] && key=$(printf '%-3s' "F${BASH_REMATCH[1]}")
+        [[ "$session" =~ ^console-([1-9]|10)$ ]] && key=$(printf '%-3s' "F${BASH_REMATCH[1]}")
         [ "$key" = "   " ] && detail="$session  $path"
         # AI CLIs put the task they work on in the terminal title.
         ! is_shell "$cmd" && [ -n "$title" ] && [ "$title" != "$host" ] && detail="$title"

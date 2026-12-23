@@ -115,7 +115,7 @@ Recipes: [pTTY for agents and scripts](docs/agents.md). To teach your agent the 
 
 ## pTTY or something else?
 
-- **[Herdr](https://herdr.dev)** is built for running many agents: as many terminals as you want, panes side by side, and a state for every agent. Choose it if you manage a fleet. Choose pTTY if you want ten fixed consoles, one key each, and only tmux on the server.
+- **[Herdr](https://herdr.dev)** is built for running many agents: as many terminals as you want, panes side by side, and a state for each agent it knows. Choose it if you manage a fleet. Choose pTTY if you want ten fixed consoles, one key each, and nothing on the server but tmux and a small setup you can read.
 - **Plain tmux** does all of this if you write the config. pTTY is that config, tested.
 - **[tmux-resurrect](https://github.com/tmux-plugins/tmux-resurrect)** saves the layout and starts programs again after a restart. pTTY keeps the running program, but not through a server restart.
 - **[mosh](https://mosh.org)** keeps the connection alive while you move between networks. It works well together with pTTY.

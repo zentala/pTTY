@@ -6,7 +6,8 @@
 # bytes sent to that pane are keys and mouse clicks, and a capture of that pane
 # is what a user would see, status bar and popups included.
 #
-# Needs: $SRC (tree under test) and $WORK (private directory of this case).
+# Needs: $SRC (tree under test), $OLD (tree of an old release, may be empty) and
+# $WORK (private directory of this case).
 
 INNER=ptty-inner
 OUTER=ptty-outer
@@ -102,6 +103,13 @@ install_files() {
     echo '. ~/.bashrc' > "$HOME/.bash_profile"
 }
 
+# install <tree> [option...]: run its install.sh. CI=1: no packages, no systemd. The
+# consoles are on the default socket, which lives in the private TMUX_TMPDIR.
+install() {
+    (cd "$1" && CI=1 bash install.sh "${@:2}") > "$WORK/install.log" 2>&1 && return
+    cat "$WORK/install.log"; fail "install.sh failed"
+}
+
 # start_ptty [COLSxROWS]: ten consoles and one terminal attached to console-1.
 start_ptty() {
     install_files
@@ -113,12 +121,17 @@ start_ptty() {
 
 # attach <client> COLSxROWS [console number]
 attach() {
+    open_terminal "$1" "$2" "tmux -u -L $INNER attach -t =console-${3:-1}"
+    expect "client '$1' attaches" attached
+}
+
+# open_terminal <client> COLSxROWS <command>
+open_terminal() {
     CLIENT="$1"
     printf 'set -g status off\nset -g remain-on-exit on\nset -g default-terminal xterm-256color\n' \
         > "$WORK/outer.conf"
     outer -f "$WORK/outer.conf" new-session -d -s "$1" -x "${2%x*}" -y "${2#*x}" \
-        "exec tmux -u -L $INNER attach -t =console-${3:-1}"
-    expect "client '$1' attaches" attached
+        "exec $3"
 }
 
 stop_all() {

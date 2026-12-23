@@ -1,0 +1,79 @@
+#!/bin/bash
+# rc-files.sh - what pTTY adds to the start files of a shell, and takes out again.
+# Sourced by install.sh and uninstall.sh. A file is always written in place,
+# because it may be a link into a dotfiles repository.
+
+# `ssh host ptty list` runs a shell that is not interactive. Many .bashrc files
+# return early there, and zsh reads only .zshenv, so PATH goes to the top.
+# shellcheck disable=SC2016
+PTTY_PATH_BLOCK='# >>> pTTY path >>>
+case ":$PATH:" in *":$HOME/bin:"*) ;; *) export PATH="$HOME/bin:$PATH" ;; esac
+# <<< pTTY path <<<'
+# shellcheck disable=SC2016
+PTTY_RC_BLOCK='# >>> pTTY >>>
+export PATH="$HOME/bin:$PATH"
+[ -f ~/.tmux-persistent-console/safe-exit.sh ] && source ~/.tmux-persistent-console/safe-exit.sh
+# <<< pTTY <<<'
+
+# Sets RC_TEXT. The x keeps the line breaks at the end.
+read_rc_file() {
+    RC_TEXT=""
+    [ -e "$1" ] || return 0
+    RC_TEXT=$(cat "$1" && echo x) || return 1
+    RC_TEXT="${RC_TEXT%x}"
+}
+
+# The copy next to the file stays until the new text is complete, for a full
+# disk or a power cut halfway.
+write_rc_file() { # <file> <text>
+    local file="$1" copy="$1.before-ptty"
+    if [ ! -e "$file" ]; then
+        printf '%s' "$2" > "$file"
+        return
+    fi
+    [ -w "$file" ] || return 1
+    cp -p "$file" "$copy" || { rm -f "$copy"; return 1; }
+    if ! printf '%s' "$2" > "$file"; then
+        cat "$copy" > "$file" && rm -f "$copy"
+        return 1
+    fi
+    rm -f "$copy"
+}
+
+# Adds a block once. A block that is there stays where the user has it.
+add_to_rc_file() { # <file> <top|bottom> <block>
+    local text
+    if read_rc_file "$1"; then
+        [[ "$RC_TEXT" != *"${3%%$'\n'*}"* ]] || return 0
+        text=$(without_unmarked_blocks <<< "${RC_TEXT}x"); text="${text%x}"
+        if [ "$2" = top ]; then
+            text="$3"$'\n'"$text"
+        else
+            [ -z "$text" ] || [[ "$text" == *$'\n' ]] || text+=$'\n'
+            text+="$3"$'\n'
+        fi
+        write_rc_file "$1" "$text" && return
+    fi
+    echo "   ⚠ Could not change $1. Add these lines yourself:"
+    printf '%s\n' "$3"
+}
+
+# Installs from before the markers wrote these lines.
+without_unmarked_blocks() {
+    sed -e '/^# tmux-persistent-console$/{N;N;d;}' -e '/^# Safe exit wrapper for tmux sessions$/{N;d;}'
+}
+
+# A file that holds nothing else came from install.sh and goes away.
+clean_rc_file() { # <file>
+    local text
+    [ -f "$1" ] || return 0
+    if read_rc_file "$1"; then
+        text=$(sed -e '/^# >>> pTTY path >>>$/,/^# <<< pTTY path <<<$/d' \
+            -e '/^# >>> pTTY >>>$/,/^# <<< pTTY <<<$/d' <<< "${RC_TEXT}x" | without_unmarked_blocks)
+        text="${text%x}"
+        [ "$text" != "$RC_TEXT" ] || return 0
+        if [ -z "${text//[[:space:]]/}" ] && [ ! -L "$1" ]; then rm -f "$1"
+        else write_rc_file "$1" "$text"; fi && echo "   ✓ Removed the pTTY lines from $1" && return
+    fi
+    echo "   ⚠ Could not change $1. Remove the lines between the pTTY marks yourself."
+}

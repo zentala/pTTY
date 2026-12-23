@@ -7,14 +7,10 @@ TYPE_LIMIT=2000
 # inside a paste.
 ENTER_DELAY=0.3
 
-# A new shell drops or garbles what is typed before its prompt is up.
-wake_and_wait_for_prompt() {
+wake_if_asleep() {
     tmux has-session -t "=$SESSION" 2>/dev/null && return
     wake_session "$SESSION" || die 1 "tmux could not start $SESSION. Check the setup with: ptty doctor"
-    for _ in {1..50}; do
-        [ -n "$(capture_text)" ] && return
-        sleep 0.1
-    done
+    wait_for_prompt
 }
 
 type_text() { # <text>
@@ -26,8 +22,10 @@ type_text() { # <text>
 }
 
 paste_text() { # <text>
-    local buffer="ptty-$$"
-    printf '%s' "$1" | tmux load-buffer -b "$buffer" - &&
+    local buffer="ptty-$$" text="$1" end=$'\e[201~'
+    # This code ends a paste; what follows it would run without an Enter.
+    while [[ "$text" == *"$end"* ]]; do text="${text//"$end"/}"; done
+    printf '%s' "$text" | tmux load-buffer -b "$buffer" - &&
         tmux paste-buffer -p -d -b "$buffer" -t "=$SESSION:"
 }
 
@@ -51,7 +49,7 @@ cmd_send() {
         paste=1
     fi
 
-    wake_and_wait_for_prompt
+    wake_if_asleep
     # Someone who scrolls back has the pane in copy mode, which eats keys.
     tmux copy-mode -q -t "=$SESSION:"
     mark_bells_answered

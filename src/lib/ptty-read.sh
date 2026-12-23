@@ -16,10 +16,11 @@ read_new() { # <reader>
     mkdir -p "$dir" && NEW_CAPTURE=$(mktemp "$dir/.new.XXXXXX") ||
         die 1 "cannot write to $dir."
     trap 'rm -f "$NEW_CAPTURE"' EXIT
-    { echo "$pid"; capture_text; } > "$NEW_CAPTURE"
+    { echo "$pid" && capture_text; } > "$NEW_CAPTURE" || die 1 "cannot write to $dir."
 
     if [ -f "$file" ] && [ "$(head -n 1 "$file")" = "$pid" ]; then
-        text=$(added_lines "$file" "$NEW_CAPTURE")
+        text=$(added_lines "$file" "$NEW_CAPTURE") ||
+            die 1 "cannot compare with your last read: diff failed. Use --lines instead."
     else
         text=$(tail -n +2 "$NEW_CAPTURE" | tail -n "$READ_LINES")
     fi

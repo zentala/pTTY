@@ -54,9 +54,9 @@ tests or workflows needs no release.
 6. Merge `origin/main` back into `dev`. The next release refuses to start while
    `dev` lacks a commit of `main`.
 
-Between the merge and the tag the installer says that a release is being
-published. If the `Release` workflow fails half way, re-run it: it picks up
-where it stopped.
+Between the merge and the tag the installer cannot download its files; it says
+that a release may be on its way. If the `Release` workflow fails half way,
+re-run it. It picks up where it stopped, and so does the next push to `main`.
 
 ### Making `gate` required
 

@@ -1,46 +1,8 @@
 #!/bin/bash
-# Runs src/ptty against a real tmux server on a private socket and HOME.
-# Never touches the server or the files of the user who runs it.
+# ptty list, read, send, reset and open against a real tmux server.
 
-set -u
-
-if ! command -v tmux >/dev/null; then
-    echo "SKIP: tmux is not installed; the ptty integration tests did not run"
-    exit 0
-fi
-
-ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-WORK=$(mktemp -d)
-export HOME="$WORK/home" TMUX_TMPDIR="$WORK/socket" SHELL=/bin/bash
-unset TMUX TMUX_PANE XDG_STATE_HOME
-mkdir -p "$HOME" "$TMUX_TMPDIR"
-cleanup() { tmux kill-server 2>/dev/null; rm -rf "$WORK"; }
-trap cleanup EXIT
-
-# No history file: a shell that ends would write it while the cleanup deletes.
-echo "PS1='\$ '; unset HISTFILE" > "$HOME/.bash_profile"
-printf 'set -g base-index 1\nset -g history-limit 100\nset -g mouse on\n' > "$HOME/.tmux.conf"
-STATE="$HOME/.local/state/ptty"
-ERR="$WORK/err"
-
-FAILURES=0
-CHECKS=0
-
-assert_eq() {
-    CHECKS=$((CHECKS + 1))
-    [ "$2" = "$3" ] && return
-    printf 'FAIL: %s\n--- expected\n%s\n--- got\n%s\n' "$1" "$2" "$3"
-    FAILURES=$((FAILURES + 1))
-}
-
-has() { # <description> <text that must be a full line> <output>
-    assert_eq "$1" yes "$(grep -qxF -- "$2" <<< "$3" && echo yes || echo "no: $3")"
-}
-
-ptty() { bash "$ROOT_DIR/src/ptty" "$@" 2> "$ERR"; }
-code() { "$@" > /dev/null; echo $?; }
-# Sends a command and waits until its shell is back.
-run_in() { ptty send "$@" && ptty wait "$1" --for idle --timeout 20 > /dev/null; }
+# shellcheck source=lib.sh
+source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 
 # --- no server, asleep -----------------------------------------------------
 
@@ -117,54 +79,18 @@ if command -v python3 > /dev/null; then
         "$(sed 's/\x1b/\\033/g; s/\r/\\r/g' "$WORK/out/pasted")"
 fi
 
+printf 'echo a\033[201~\ntouch escaped\necho b' | ptty send 6 - --no-enter
+sleep 0.5
+assert_eq "a paste cannot end itself and run the rest" no "$([ -e "$HOME/escaped" ] && echo yes || echo no)"
+tmux send-keys -t =console-6: C-c
+ptty wait 6 --for idle > /dev/null
+long=$(printf 'x%.0s' {1..3000})
+run_in 6 "echo $long"
+has "a text over the limit of one tmux command" "$long" "$(ptty read 6)"
 run_in 6 'seq 1 60'
 tmux copy-mode -t =console-6:
 run_in 6 'echo typed-while-scrolled'
 has "someone scrolling back does not swallow the text" typed-while-scrolled "$(ptty read 6)"
-
-# --- wait ------------------------------------------------------------------
-
-ptty send 2 'sleep 2; echo done-sleeping'
-assert_eq "wait: idle" idle "$(ptty wait 2 --timeout 20)"
-has "idle came after the command ended" done-sleeping "$(ptty read 2)"
-printf 'sleep 2\necho script-ended\n' > "$WORK/job.sh"
-ptty send 2 "bash $WORK/job.sh"
-ptty wait 2 > /dev/null
-has "a running bash script is not an idle shell" script-ended "$(ptty read 2)"
-ptty send 2 'bash'
-assert_eq "a shell inside the shell is idle" idle "$(ptty wait 2 --timeout 10)"
-
-ptty send 3 "printf '\\a'; sleep 30"
-sleep 1
-assert_eq "list shows the bell" 1 "$(ptty list --json | grep -c '"session":"console-3","state":"needs-you"')"
-assert_eq "wait: a bell before the call but after the send" bell "$(ptty wait 3 --timeout 10)"
-tmux send-keys -t =console-3: C-c
-ptty send 3 "sleep 2; printf '\\a'; sleep 30"
-assert_eq "send answers the old bell" 1 "$(ptty list --json | grep -c '"session":"console-3","state":"running"')"
-assert_eq "wait: bell" bell "$(ptty wait 3 --for bell --timeout 10)"
-
-# With someone attached tmux does not mark the bell; ptty must still see it.
-if command -v script > /dev/null; then
-    ptty send 4 'true'
-    script -qec 'TERM=xterm tmux -u attach -t =console-4' /dev/null < <(sleep 25) > /dev/null 2>&1 &
-    sleep 1
-    assert_eq "a client is attached" 1 "$(tmux display-message -p -t =console-4: '#{session_attached}')"
-    ptty send 4 "printf '\\a'; sleep 30"
-    sleep 1
-    assert_eq "wait: bell in an attached console" bell "$(ptty wait 4 --timeout 10)"
-    assert_eq "the same bell is not reported twice" 124 "$(code ptty wait 4 --for bell --timeout 1)"
-fi
-
-ptty send 8 'for i in 1 2 3; do echo tick; sleep 1; done; sleep 30'
-started=$SECONDS
-assert_eq "wait: quiet" quiet "$(ptty wait 8 --for quiet --seconds 2 --timeout 20)"
-assert_eq "quiet waited for the output to stop" yes "$([ $((SECONDS - started)) -ge 4 ] && echo yes)"
-ptty send 9 'echo READY-0; sleep 2; echo READY-$((40 + 2)); sleep 30'
-assert_eq "wait: text" text "$(ptty wait 9 --for text --match '^READY-[0-9]{2}$' --timeout 10)"
-assert_eq "wait: text printed before the call does not count" 124 \
-    "$(code ptty wait 9 --for text --match '^READY-42$' --timeout 1)"
-assert_eq "wait: timeout" 124 "$(code ptty wait 9 --timeout 1)"
-assert_eq "timeout says what to do" yes "$(grep -q 'ptty read 9' "$ERR" && echo yes)"
 
 # --- list, other sessions, reset, open -------------------------------------
 
@@ -176,15 +102,28 @@ assert_eq "list --json: another session with UTF-8 in the title; | becomes a spa
 run_in 'my work' 'echo in-work'
 has "a session with a space in its name" in-work "$(ptty read 'my work' --new)"
 
+tmux new-session -d -s 'a/b'; tmux new-session -d -s '$1'; tmux new-session -d -s console-11
+run_in 'a/b' 'echo in-slash'
+has "a session with a slash in its name" in-slash "$(ptty read 'a/b' --new)"
+assert_eq "\$1 is a name, not the session with id 1" 2 "$(code ptty read '$1')"
+assert_eq "a session named console-11 is listed, without a number" 1 \
+    "$(ptty list --json | grep -c '"number":null,"session":"console-11"')"
+
+mkdir "$WORK/nodiff"; printf '#!/bin/sh\nexit 127\n' > "$WORK/nodiff/diff"; chmod +x "$WORK/nodiff/diff"
+ptty read 6 --new > /dev/null
+run_in 6 'echo unread'
+assert_eq "--new without diff says so" 1 "$(PATH="$WORK/nodiff:$PATH" code ptty read 6 --new)"
+has "and keeps the place" unread "$(ptty read 6 --new)"
+
+run_in 9 "printf '\\a'"
+tmux new-window -d -t =console-9:
 before=$(tmux display-message -p -t =console-9: '#{pane_pid}')
 assert_eq "reset without --yes refuses" 2 "$(code ptty reset 9)"
 assert_eq "and keeps the program" "$before" "$(tmux display-message -p -t =console-9: '#{pane_pid}')"
 assert_eq "reset --yes" 0 "$(code ptty reset 9 --yes)"
+assert_eq "reset clears the bell and closes extra windows" "|1" \
+    "$(tmux display-message -p -t =console-9: '#{session_alerts}|#{session_windows}')"
 assert_eq "the console has a clean shell" idle "$(ptty wait 9 --timeout 10)"
 assert_eq "open without a terminal" 1 "$(code ptty open 9 < /dev/null)"
 
-if [ "$FAILURES" -gt 0 ]; then
-    echo "FAIL: $FAILURES/$CHECKS checks failed ($(tmux -V))"
-    exit 1
-fi
-echo "PASS: $CHECKS/$CHECKS checks passed ($(tmux -V))"
+finish

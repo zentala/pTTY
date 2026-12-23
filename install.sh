@@ -355,7 +355,8 @@ else
     MANIFEST_FILE="$(mktemp)"
     if ! curl -fsSL "$REPO_URL_BASE/SHA256SUMS" -o "$MANIFEST_FILE"; then
         echo -e "${RED}❌ Failed to download SHA256SUMS from $REPO_URL_BASE/SHA256SUMS${NC}"
-        echo -e "${YELLOW}   A release is being published, try again in a minute.${NC}"
+        echo -e "${YELLOW}   Either the network is down, or a new release may be on its way.${NC}"
+        echo -e "${YELLOW}   Check your connection and try again in a few minutes.${NC}"
         echo -e "${RED}   If it still fails after that, please report it at:${NC}"
         echo -e "${RED}     https://github.com/zentala/pTTY/issues${NC}"
         echo -e "${YELLOW}   Workaround (dev install, tracks branch tip):${NC}"
@@ -414,7 +415,7 @@ else
 
     mkdir -p "$INSTALL_DIR/lib"
     for f in session-list.sh ptty-common.sh ptty-list.sh ptty-read.sh \
-        ptty-send.sh ptty-wait.sh; do
+        ptty-send.sh ptty-wait.sh rc-files.sh; do
         if ! curl -fsSL "$REPO_URL_BASE/src/lib/$f" -o "$INSTALL_DIR/lib/$f"; then
             echo -e "${RED}❌ Failed to download lib/$f${NC}"
             exit 1
@@ -480,7 +481,12 @@ cat "$INSTALL_DIR/tmux.conf" >> "$HOME/.tmux.conf"
 # Create convenient commands
 echo -e "${YELLOW}🔗 Creating command aliases...${NC}"
 
-# Create ptty, the command for shells, scripts and other machines
+# Create ptty, the command for shells, scripts and other machines. Another
+# program of that name steps aside; uninstall-console puts it back.
+if [ -e "$BIN_DIR/ptty" ] && ! grep -qs tmux-persistent-console "$BIN_DIR/ptty"; then
+    mv "$BIN_DIR/ptty" "$BIN_DIR/ptty.before-ptty"
+    echo -e "${YELLOW}   Your own ~/bin/ptty is now ~/bin/ptty.before-ptty${NC}"
+fi
 cat > "$BIN_DIR/ptty" << 'EOF'
 #!/bin/bash
 exec ~/.tmux-persistent-console/ptty "$@"
@@ -518,68 +524,19 @@ EOF
 
 chmod +x "$BIN_DIR"/*
 
-# Add PATH + safe-exit hooks to an rc file, idempotently. Guards on a marker
-# comment in the FILE (not the current process's $PATH) so a fresh curl|bash
-# re-run never duplicates the block. Also migrates the old unmarked block
-# (pre-marker installs), identified by its distinctive first comment line.
-RC_MARKER_START="# >>> pTTY >>>"
-RC_MARKER_END="# <<< pTTY <<<"
-
-append_rc_block() {
-    local rc_file="$1"
-    [ -f "$rc_file" ] || return 0
-
-    if grep -qF "$RC_MARKER_START" "$rc_file"; then
-        return 0
-    fi
-
-    # Migrate the old unmarked block left by installs before the marker existed.
-    if grep -qF "# tmux-persistent-console" "$rc_file"; then
-        sed -i '/^# tmux-persistent-console$/,+2d' "$rc_file"
-        sed -i '/^# Safe exit wrapper for tmux sessions$/,+1d' "$rc_file"
-    fi
-
-    {
-        echo ""
-        echo "$RC_MARKER_START"
-        echo "export PATH=\"\$HOME/bin:\$PATH\""
-        echo "[ -f ~/.tmux-persistent-console/safe-exit.sh ] && source ~/.tmux-persistent-console/safe-exit.sh"
-        echo "$RC_MARKER_END"
-    } >> "$rc_file"
-}
-
-# `ssh host ptty list` runs a shell that is not interactive. Many .bashrc files
-# return early there, so the block above never runs; zsh reads only .zshenv.
-# Put PATH at the top of a file such a shell does read, and create the file if
-# the login shell needs it. The file is written in place, because it may be a
-# link into a dotfiles repository.
-PATH_MARKER_START="# >>> pTTY path >>>"
-PATH_MARKER_END="# <<< pTTY path <<<"
-
-prepend_path_block() {
-    local rc_file="$1" old=""
-    if [ -f "$rc_file" ]; then
-        ! grep -qF "$PATH_MARKER_START" "$rc_file" || return 0
-        old="$(cat "$rc_file"; echo x)" # x keeps the line breaks at the end
-    fi
-    {
-        echo "$PATH_MARKER_START"
-        # shellcheck disable=SC2016
-        echo 'case ":$PATH:" in *":$HOME/bin:"*) ;; *) export PATH="$HOME/bin:$PATH" ;; esac'
-        echo "$PATH_MARKER_END"
-        printf '%s' "${old%x}"
-    } > "$rc_file"
-}
+# shellcheck source=src/lib/rc-files.sh
+source "$INSTALL_DIR/lib/rc-files.sh"
 
 echo -e "${YELLOW}🛤️  Ensuring $BIN_DIR is on PATH...${NC}"
 if [ -f "$HOME/.bashrc" ] || [[ "${SHELL:-}" == */bash ]]; then
-    prepend_path_block "$HOME/.bashrc"
+    add_to_rc_file "$HOME/.bashrc" top "$PTTY_PATH_BLOCK"
 fi
 if [ -f "$HOME/.zshrc" ] || [[ "${SHELL:-}" == */zsh ]]; then
-    prepend_path_block "$HOME/.zshenv"
+    add_to_rc_file "$HOME/.zshenv" top "$PTTY_PATH_BLOCK"
 fi
-append_rc_block "$HOME/.bashrc"
-append_rc_block "$HOME/.zshrc"
+for f in "$HOME/.bashrc" "$HOME/.zshrc"; do
+    [ ! -f "$f" ] || add_to_rc_file "$f" bottom "$PTTY_RC_BLOCK"
+done
 
 # Add to current session
 export PATH="$BIN_DIR:$PATH"

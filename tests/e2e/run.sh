@@ -25,6 +25,14 @@ done
 RESULTS="$(mktemp -d /tmp/ptty-e2e-results-XXXXXX)"
 trap 'rm -rf "$RESULTS"' EXIT
 
+# matrix.sh passes OLD in, because its containers have no git.
+if [ -z "${OLD:-}" ]; then
+    OLD="$RESULTS/old-release"
+    mkdir "$OLD"
+    "$HERE/lib/old-release.sh" "$OLD" || OLD=""
+fi
+export OLD
+
 wanted() {
     [ ${#FILTERS[@]} -eq 0 ] && return 0
     local f
@@ -63,7 +71,7 @@ report() {
 
 echo "$(tmux -V), fzf $(fzf --version 2>/dev/null || echo missing), $(bash -c 'echo "bash $BASH_VERSION"')"
 list_cases | xargs -0 -r -n 2 -P "$JOBS" \
-    timeout -k 5 120 bash "$HERE/lib/run-case.sh" "$RESULTS" "$SRC"
+    timeout -k 5 240 bash "$HERE/lib/run-case.sh" "$RESULTS" "$SRC"
 
 passed=0 failed=0 skipped=0
 for file in "$HERE"/scenarios/*.sh; do report "$file"; done

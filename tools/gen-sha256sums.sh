@@ -44,6 +44,7 @@ FILES=(
     src/lib/ptty-read.sh
     src/lib/ptty-send.sh
     src/lib/ptty-wait.sh
+    src/lib/rc-files.sh
     scripts/doctor.sh
 )
 
