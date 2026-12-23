@@ -18,8 +18,8 @@ TAG="v$VERSION"
 DRY_RUN=0
 [ "${2:-}" = "--dry-run" ] && DRY_RUN=1
 
-# Scripts that show the version to the user.
-VERSIONED=(src/mission-control.sh src/help-reference.sh)
+# Shows the version to the user.
+VERSIONED=src/help-reference.sh
 
 die() { echo "release: $*" >&2; exit 1; }
 
@@ -41,7 +41,7 @@ preflight() {
 plan() {
     cat <<PLAN
 Release commit for $TAG:
-  1. install.sh, ${VERSIONED[*]}: version $VERSION
+  1. install.sh, $VERSIONED: version $VERSION
   2. CHANGELOG.md: [Unreleased] becomes [$VERSION]
   3. SHA256SUMS and its hash in install.sh: regenerated
   4. commit 'chore(release): $TAG' on dev
@@ -49,13 +49,11 @@ PLAN
 }
 
 make_commit() {
-    local file hash changed=(install.sh SHA256SUMS CHANGELOG.md "${VERSIONED[@]}")
+    local hash
     sed -i "s/^PTTY_VERSION=\"[^\"]*\"/PTTY_VERSION=\"$VERSION\"/" install.sh
-    sed -i "s/^VERSION=\"[^\"]*\"/VERSION=\"$VERSION\"/" "${VERSIONED[@]}"
+    sed -i "s/^VERSION=\"[^\"]*\"/VERSION=\"$VERSION\"/" "$VERSIONED"
     grep -q "^PTTY_VERSION=\"$VERSION\"" install.sh || die "install.sh has no PTTY_VERSION line"
-    for file in "${VERSIONED[@]}"; do
-        grep -q "^VERSION=\"$VERSION\"" "$file" || die "$file has no VERSION line"
-    done
+    grep -q "^VERSION=\"$VERSION\"" "$VERSIONED" || die "$VERSIONED has no VERSION line"
     sed -i "s/^## \[Unreleased\].*/## [$VERSION] — $(date +%Y-%m-%d)/" CHANGELOG.md
     scripts/changelog-section.sh "$VERSION" > /dev/null || die "the changelog section is empty"
 
@@ -64,7 +62,7 @@ make_commit() {
     sed -i "s/^MANIFEST_SHA256=\"[0-9a-f]*\"/MANIFEST_SHA256=\"$hash\"/" install.sh
     bash tools/gen-sha256sums.sh --check || die "the regenerated manifest does not match"
 
-    git commit -q -m "chore(release): $TAG" -- "${changed[@]}"
+    git commit -q -m "chore(release): $TAG" -- install.sh SHA256SUMS CHANGELOG.md "$VERSIONED"
 }
 
 preflight

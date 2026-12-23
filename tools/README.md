@@ -172,7 +172,7 @@ Should show:
 ### 4. Test it
 
 ```bash
-cd ~/.vps/sessions
+cd pTTY
 ./tools/check-ci.sh
 ```
 

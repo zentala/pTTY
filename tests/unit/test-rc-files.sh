@@ -42,6 +42,7 @@ adds_and_removes() {
 }
 
 adds_and_removes "ordinary" 'alias ll="ls -l"\nexport A=1\n'
+adds_and_removes "blank lines only" '\n\n'
 adds_and_removes "blank lines at the end" 'export A=1\n\n\n'
 # sed of Git Bash on Windows drops \r by itself.
 [[ "$OSTYPE" == @(msys|cygwin) ]] || adds_and_removes "Windows line ends" 'export A=1\r\nexport B=2\r\n'
@@ -57,7 +58,7 @@ assert_eq "lines from before the markers go away" $'export A=1\nexport B=2\nend'
 rm -f "$FILE"
 add_to_rc_file "$FILE" top "$PTTY_PATH_BLOCK"
 assert_eq "a missing file is created" "$PTTY_PATH_BLOCK" "$(cat "$FILE")"
-clean_rc_file "$FILE" > /dev/null
+clean_rc_file "$FILE" made > /dev/null
 assert_eq "and removed again" no "$([ -e "$FILE" ] && echo yes || echo no)"
 
 mkdir "$WORK/dotfiles"

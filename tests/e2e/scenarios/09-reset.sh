@@ -39,24 +39,13 @@ check_reset() {
 }
 
 test_prefix_r() {
-    hide_commands gum
     prepare; run_a_program
     press_prefix_r
     type_text y
     check_reset
 }
 
-test_prefix_r_with_gum() {
-    command -v gum > /dev/null || skip "gum is not installed"
-    prepare; run_a_program
-    press_prefix_r
-    expect "gum draws the buttons" sees "Keep it"
-    key Left Enter
-    check_reset
-}
-
 test_from_the_manager() {
-    hide_commands gum
     prepare; run_a_program
     key C-F11
     expect "the manager opens" manager_lists 10
@@ -80,21 +69,25 @@ test_exit_then_shift_y() {
 
 keeps_console_1() { on_console 1 && running 1 sleep && [ "$(pane_info 1 '#{pane_pid}')" = "$old_pid" ]; }
 
-test_enter_keeps_it() {
-    hide_commands gum
-    prepare; run_a_program
-    press_prefix_r
-    key Enter
+closes_without_a_reset() {
     expect "the question closes" not asked
     holds "the program keeps running" keeps_console_1
 }
 
-test_enter_keeps_it_with_gum() {
-    command -v gum > /dev/null || skip "gum is not installed"
+test_every_no_keeps_it() {
+    prepare; run_a_program
+    local answer
+    for answer in Enter Esc; do
+        press_prefix_r; key "$answer"; closes_without_a_reset
+    done
+    press_prefix_r; type_text n; closes_without_a_reset
+}
+
+test_other_keys_answer_nothing() {
     prepare; run_a_program
     press_prefix_r
-    expect "gum draws the buttons" sees "Keep it"
-    key Enter
-    expect "the question closes" not asked
-    holds "the program keeps running" keeps_console_1
+    key Left Down; type_text x
+    holds "the question stays" asked
+    type_text y
+    check_reset
 }

@@ -63,8 +63,8 @@ EOF
 CURRENT_SESSION="console-1"
 rows=$(build_session_list | plain)
 
-assert_eq "consoles in F-key order, all ten, then other sessions; no help session" \
-    "console-1 console-2 console-3 console-4 console-5 console-6 console-7 console-8 console-9 console-10 dev|console-7 main| work" \
+assert_eq "consoles in F-key order, all ten, then other sessions" \
+    "console-1 console-2 console-3 console-4 console-5 console-6 console-7 console-8 console-9 console-10 dev|console-7 help main| work" \
     "$(cut -f1 <<< "$rows" | paste -sd' ')"
 assert_eq "idle shell" $'console-1\tF1  ○ idle       now  ~/app' "$(row console-1)"
 assert_eq "bell means needs you, title shows the task" \

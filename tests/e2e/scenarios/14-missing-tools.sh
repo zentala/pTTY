@@ -1,5 +1,5 @@
 #!/bin/bash
-# 14. Without fzf or gum pTTY explains itself or falls back
+# 14. Without fzf the manager explains itself
 
 test_no_fzf_is_explained() {
     hide_commands fzf
@@ -9,14 +9,4 @@ test_no_fzf_is_explained() {
     expect "and how to get it" sees "install fzf"
     type_text x
     expect "any key closes it" not sees "needs fzf"
-}
-
-test_no_gum_still_asks() {
-    hide_commands gum
-    start_ptty
-    key Prefix; type_text R
-    expect "the question appears" sees "Reset? [y/N]"
-    type_text n
-    expect "n closes it" not sees "Reset? [y/N]"
-    on_console 1 || fail "the terminal left console-1"
 }

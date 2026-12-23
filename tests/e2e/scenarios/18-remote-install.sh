@@ -56,6 +56,16 @@ test_names_the_causes_of_a_failed_download() {
     [ ! -e "$HOME/.tmux.conf" ] || fail "it left a half-finished install"
 }
 
+# Whoever can change a file can change the list of hashes too.
+test_refuses_a_changed_list_of_hashes() {
+    build_release
+    echo "# changed after the release" >> "$RELEASE/src/setup.sh"
+    bash "$RELEASE/tools/gen-sha256sums.sh" > /dev/null
+    not one_liner || fail "it trusts a list that does not match the installer"
+    grep -q "manifest sha256 mismatch" "$WORK/install.log" || { cat "$WORK/install.log"; fail "wrong reason"; }
+    [ ! -e "$HOME/.tmux-persistent-console" ] || fail "it left files behind"
+}
+
 test_refuses_a_changed_file() {
     build_release
     echo "# changed after the release" >> "$RELEASE/src/setup.sh"

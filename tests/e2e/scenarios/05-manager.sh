@@ -22,6 +22,8 @@ test_starts_on_the_current_console() {
     key C-F4
     expect "console-4 is open" on_console 4
     open_manager
+    # fzf draws the rows first and moves to the current one when it has read them all.
+    expect "the pointer is on console-4" eval 'screen | grep -qE "^[^F]*[>▌][^F]*F4"'
     key Down Enter
     expect "one row below console-4 is console-5" on_console 5
 }

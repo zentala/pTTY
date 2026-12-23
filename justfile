@@ -14,7 +14,7 @@ syntax:
 # files named in tmux.conf exist and are installed; links in the docs work
 refs:
     bash tools/check-tmux-references.sh
-    bash tools/check-markdown-links.sh README.md CLAUDE.md docs/agents.md docs/specs/CLI-ARCH.md tools/demo/README.md
+    bash tools/check-markdown-links.sh ./*.md docs/*.md docs/specs/*.md tools/demo/README.md tests/*.md tests/e2e/*.md
 
 test:
     bash tests/unit/test-session-list.sh

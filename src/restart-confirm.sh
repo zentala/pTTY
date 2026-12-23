@@ -14,13 +14,14 @@ printf '\n  Reset \033[1;38;5;39m%s\033[0m to a clean shell?\n\n' "$label"
 printf '  This stops \033[1m%s\033[0m and erases what it printed.\n' "${running:-the shell}"
 printf '  You stay connected. Other consoles are not touched.\n\n'
 
-if command -v gum &>/dev/null; then
-    gum confirm --default=false --affirmative "Reset" --negative "Keep it" \
-        --selected.background 39 --selected.foreground 16 "" || exit 0
-else
-    printf '  Reset? [y/N] '
-    read -rsn1 answer
-    [[ "$answer" =~ ^[Yy]$ ]] || exit 0
-fi
+key=$'\033[38;5;255;48;5;238m' off=$'\033[0m'
+printf '  %s y %s Reset    %s Enter %s Keep it\n' "$key" "$off" "$key" "$off"
 
-bash "$DIR/restart-session.sh" "$session"
+while read -rsn1 answer; do
+    case "$answer" in
+        [Yy]) exec bash "$DIR/restart-session.sh" "$session" ;;
+        [NnQq]|"") exit 0 ;;
+        # An arrow key is Esc with more behind it, and answers nothing.
+        $'\033') read -rsn8 -t 0.05 rest; [ -n "$rest" ] || exit 0 ;;
+    esac
+done
