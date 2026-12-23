@@ -25,6 +25,14 @@ done
 RESULTS="$(mktemp -d /tmp/ptty-e2e-results-XXXXXX)"
 trap 'rm -rf "$RESULTS"' EXIT
 
+# matrix.sh passes OLD in, because its containers have no git.
+if [ -z "${OLD:-}" ]; then
+    OLD="$RESULTS/old-release"
+    mkdir "$OLD"
+    "$HERE/lib/old-release.sh" "$OLD" || OLD=""
+fi
+export OLD
+
 wanted() {
     [ ${#FILTERS[@]} -eq 0 ] && return 0
     local f

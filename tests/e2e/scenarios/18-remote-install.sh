@@ -31,22 +31,28 @@ STUB
 # As `curl ... | bash` does: the script arrives on stdin, in a directory without src/.
 one_liner() { (cd "$HOME" && CI=1 bash < "$RELEASE/install.sh") > "$WORK/install.log" 2>&1; }
 
-test_installs_every_file_the_config_uses() {
+test_installs_every_file() {
     build_release
     one_liner || { cat "$WORK/install.log"; fail "the one-liner failed"; }
     local file dir="$HOME/.tmux-persistent-console"
     for file in $(grep -oE '~/.tmux-persistent-console/[A-Za-z0-9_./-]+' "$dir/tmux.conf" | sort -u); do
         [ -f "$HOME/${file#\~/}" ] || fail "tmux.conf uses $file, which was not installed"
     done
-    [ -f "$dir/lib/session-list.sh" ] || fail "the manager's library was not installed"
+    # No file is left out on purpose. If one ever is, name it here.
+    local wrong; wrong="$(diff -rq "$SRC/src" "$dir" | grep -v "^Only in $dir")"
+    [ -z "$wrong" ] || fail "not installed as released: $wrong"
+    cmp "$SRC/scripts/doctor.sh" "$dir/doctor.sh" || fail "doctor.sh was not installed"
     tmux has-session -t =console-10 || fail "the consoles were not created"
 }
 
-test_says_when_a_release_is_being_published() {
+test_names_the_causes_of_a_failed_download() {
     build_release
     rm "$RELEASE/SHA256SUMS"
     not one_liner || fail "it installed without a manifest"
-    grep -q "release is being published" "$WORK/install.log" || { cat "$WORK/install.log"; fail "the message does not explain it"; }
+    local cause
+    for cause in "network is down" "release may be on its way"; do
+        grep -q "$cause" "$WORK/install.log" || { cat "$WORK/install.log"; fail "it does not say: $cause"; }
+    done
     [ ! -e "$HOME/.tmux.conf" ] || fail "it left a half-finished install"
 }
 

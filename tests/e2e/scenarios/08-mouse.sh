@@ -1,5 +1,5 @@
 #!/bin/bash
-# 8. The status bar takes clicks
+# 8. The status bar takes clicks, the wheel scrolls
 
 start_with_mouse() {
     tmux_at_least 3.4 || skip "clicks on tabs need tmux 3.4"
@@ -50,4 +50,22 @@ test_menu_opens_the_manager() {
     open_tab_menu
     click_text "All consoles"
     expect "the manager opens" sees "Enter open"
+}
+
+# wheel <up|down> <notches>, over the middle of the screen
+wheel() {
+    local button=64 i; [ "$1" = down ] && button=65
+    for ((i = 0; i < $2; i++)); do send_bytes "\\033[<$button;40;12M"; done
+}
+
+test_wheel_scrolls_back_and_returns() {
+    start_ptty 120x30
+    run_here "seq 1001 1200"
+    expect "the output arrived" sees 1200
+    not sees 1130 || fail "all output fits, so this case tests nothing"
+    wheel up 12
+    expect "the wheel brings back older output" sees 1130
+    wheel down 20
+    run_here 'echo typed-$((40 + 2))'
+    expect "at the bottom the console takes input again" sees typed-42
 }

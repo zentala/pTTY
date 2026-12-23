@@ -47,8 +47,8 @@ versioning is [SemVer](https://semver.org/).
 - The help screen had its top cut off and could not be closed with q or Esc.
 - Starting the consoles again skipped console 1 while console 10 was running.
 - Every reload of the config added the same terminal settings once more.
-- The installer names the reason when it runs in the moment between a merge and
-  its release: the release is being published, try again in a minute.
+- When the installer cannot download its file list, it names the two causes: no
+  network, or a new release that may be on its way.
 
 ### Development
 - End-to-end tests drive a real tmux with keys and mouse, on tmux 3.2a to 3.5a.

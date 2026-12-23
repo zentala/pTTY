@@ -23,6 +23,14 @@ while [ $# -gt 0 ]; do
 done
 [ ${#BASES[@]} -gt 0 ] || BASES=("${ALL[@]}")
 
+# OLD: a directory with the old release, for a checkout without git.
+if [ -z "${OLD:-}" ]; then
+    OLD="$(mktemp -d)"
+    trap 'rm -rf "$OLD"' EXIT
+    chmod 755 "$OLD"
+    "$HERE/lib/old-release.sh" "$OLD" || exit 2
+fi
+
 installer_value() { sed -n "s/^$1=\"\(.*\)\"/\1/p" "$ROOT/install.sh"; }
 
 run_on() {
@@ -32,7 +40,7 @@ run_on() {
         --build-arg GUM_SHA256="$(installer_value GUM_SHA256)" \
         - < "$HERE/Dockerfile" > /dev/null || return
     docker run --rm --init --network none \
-        -v "$ROOT:/ptty:ro" -v "$SRC:/src-under-test:ro" \
+        -v "$ROOT:/ptty:ro" -v "$SRC:/src-under-test:ro" -v "$OLD:/old:ro" -e OLD=/old \
         "$image" --src /src-under-test "$@"
 }
 
