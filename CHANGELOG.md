@@ -60,7 +60,8 @@ versioning is [SemVer](https://semver.org/).
   manager or send to them. `ptty set awake 10` starts all ten as before.
 - Ctrl+Shift+Left and Ctrl+Shift+Right switch consoles and skip those that are asleep.
   Ctrl+Left and Ctrl+Right go to the program again: a shell jumps over a word.
-- The icons on the tabs show from 205 columns up.
+- The icons on the tabs show from 93 columns up, where all of them fit. With icons on, the
+  program names follow from 205 columns up.
 - `systemctl --user restart tmux-console` and `stop` are refused. Both used to end
   every program in the consoles.
 - Help (F12) is one page in a popup. Any key closes it; on a small screen the

@@ -37,7 +37,7 @@ login_off_without_writing() {
 
 apply_icons() { # <on|off>
     tmux set-option -g @ptty_icons "$1" 2> /dev/null
-    if [ "$1" = on ]; then echo "icons are on. From 205 columns up every running tab has one too."
+    if [ "$1" = on ]; then echo "icons are on. From 93 columns up every tab has one too."
     else echo "icons are off. The status bar has plain characters."; fi
 }
 

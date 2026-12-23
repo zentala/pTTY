@@ -94,7 +94,7 @@ The mouse works too. Click a tab to open it, right-click it for a menu, use the 
 
 ## Features
 
-**You see which console needs you.** Each tab shows its state: here, running, needs you, idle or asleep. On a wide screen it also shows the program.
+**You see which console needs you.** Each tab shows its state: here, running, needs you, idle or asleep. On a wide screen it also shows the program, from 160 columns up, or 205 with icons.
 
 **The manager shows all consoles at once.** Program, running time, the task an AI agent puts in its title, and a live preview.
 

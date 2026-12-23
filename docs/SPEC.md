@@ -49,13 +49,15 @@ The [README](../README.md#usage) lists the keys. Rules behind them:
 ## Status bar
 
 - All ten tabs are visible from 40 columns up. Below 70 columns they are digits only.
-  From 160 columns up they also name the running program.
+  From 160 columns up, or 205 with icons, they also name the running program.
 - A tab never moves: each console has its place, asleep or not.
 - A click opens a tab. A right-click opens its menu: open, reset, all consoles.
-- The right side shows user and host from 110 columns up, then Menu and Help.
-- With `icons on` the logo, Menu and Help are icons, and from 205 columns up every running
-  tab has one. At that width ten busy tabs, a user and host of 20 characters, Menu and
-  Help fit. With `icons off` there is no character that needs a special font.
+- The right side shows user and host from 110 columns up, or 120 with icons, then Menu and
+  Help. A user and host that do not fit are cut; Menu and Help never are.
+- With `icons on` the logo, Menu and Help are icons, and from 93 columns up every tab has
+  one, asleep or not. That is the width where all of them fit. Icons go before program
+  names: at 205 columns both fit, with ten busy tabs and a user and host of 20 characters.
+  With `icons off` there is no character that needs a special font.
 
 ## Manager (`Ctrl+F11`)
 

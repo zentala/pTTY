@@ -22,15 +22,46 @@ test_off_has_only_plain_characters() {
     done
 }
 
-test_on_marks_the_running_tabs_of_a_wide_screen() {
+complete() { bar_has " F1 " && bar_has "F10 " && bar_has "F11 Menu" && bar_has "F12 Help"; }
+
+# Ten busy tabs, F10 among them, so nothing is left to hide behind.
+test_every_width_shows_what_fits() {
+    awake 10
+    start_ptty 80x30
+    cp "$(command -v sleep)" "$HOME/program8"
+    local n icons width icon name
+    for n in {1..10}; do run_in "$n" "~/program8 1000"; done
+    for icons in on off; do
+        inner set-option -g @ptty_icons "$icons"
+        for width in 80 92 93 110 120 160 204 205; do
+            attach "$icons$width" "${width}x30"
+            icon="" name=""
+            [ "$icons" = off ] || [ "$width" -lt 93 ] || icon="$ICON "
+            [ "$width" -lt 160 ] || [ "$icons$width" = on160 ] || [ "$icons$width" = on204 ] || name="program8 "
+            [ "$icons$width" != off160 ] || name="program "
+            expect "all of the bar is there, icons $icons, $width columns" complete
+            for n in {1..10}; do expect "tab $n, icons $icons, $width columns" bar_has " ${icon}F$n $name"; done
+            [ -n "$icon" ] || not bar_has "$ICON F" || fail "an icon on a tab, icons $icons, $width columns: $(bar)"
+            [ -n "$name" ] || not bar_has program || fail "a name on a tab, icons $icons, $width columns: $(bar)"
+            echo "$icons $width $(bar)" # for whoever reads the log
+        done
+    done
+}
+
+test_an_asleep_tab_has_a_dark_icon() {
     icons on
-    start_ptty 213x30
-    local n
-    for n in 1 2 3 4; do expect "F$n has the icon" bar_has " $ICON F$n "; done
-    not bar_has "$ICON F5" || fail "an asleep tab has an icon"
-    attach b 204x30
-    expect "a narrower bar has the logo" bar_has "$ICON pTTY"
-    not bar_has "$ICON F1" || fail "an icon on a tab at 204 columns"
+    start_ptty 120x30
+    expect "F10 sleeps and has an icon" bar_has " $ICON F10 "
+    expect "in the dark colour" tab_asleep "$ICON F10"
+    not tab_asleep "$ICON F2" || fail "an awake tab is dark"
+}
+
+test_a_long_host_name_never_cuts_menu_and_help() {
+    icons on
+    start_ptty 120x30
+    inner set-environment -g USER a-user-with-a-very-long-name-of-fifty-characters-xx
+    USER=a-user-with-a-very-long-name-of-fifty-characters-xx attach b 120x30
+    expect "all of the bar is there" complete
 }
 
 test_ten_busy_tabs_fit_at_205_columns() {

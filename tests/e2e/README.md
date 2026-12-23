@@ -85,7 +85,7 @@ just e2e --src /tmp/v0.2.1
 | 30 ★ | Uninstall | 15 of 15 fail | the user's tmux config does not come back, files stay behind |
 | 31 ★ | Uninstall, what it must not touch | 11 of 16 fail | nothing is said, nothing of the user is noted or comes back |
 | 32 | Full disk, killed install | 3 of 3 fail | the uninstaller cannot give the home back, and nothing checks for a copy |
-| 33 | Icons | 7 of 7 fail | every version of the bar needs a Nerd Font |
+| 33 | Icons | 9 of 9 fail | every version of the bar needs a Nerd Font |
 | 34 | `ptty` and `ptty set` | 3 of 3 fail | new in this version |
 
 The wheel case, the cases of 18 and 22, those of 23 and 24 that are not about the
