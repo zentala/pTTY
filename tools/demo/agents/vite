@@ -1,0 +1,12 @@
+#!/bin/bash
+# Stand-in for a dev server, for recordings only.
+green=$'\033[38;5;78m' dim=$'\033[38;5;245m' blue=$'\033[38;5;39m' off=$'\033[0m'
+clear
+printf '\n  %sVITE%s  ready in 312 ms\n\n  Local:  %shttp://localhost:5173/%s\n\n' "$green" "$off" "$blue" "$off"
+pages=(/ /login /orders /orders/184 /settings /src/App.tsx)
+n=0
+while true; do
+    sleep 0.8
+    printf '  %s%(%H:%M:%S)T%s  GET %-16s %s200%s %s%d ms%s\n' "$dim" -1 "$off" "${pages[$((n % 6))]}" "$green" "$off" "$dim" $((n * 7 % 19 + 3)) "$off"
+    n=$((n + 1))
+done

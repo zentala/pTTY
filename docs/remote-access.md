@@ -3,7 +3,7 @@
 > Connect to your persistent console sessions from anywhere
 
 The recommended setup is the `~/.ssh/config` alias in the README's
-[Quick Start](../README.md#2-set-up-a-short-ssh-alias-recommended--this-is-the-real-devex-win) —
+[Quick Start](../README.md#connect-with-one-short-command) —
 `ssh tmux.example.com` and you land in `console-1`. This guide covers the
 long-form commands and extra client setups (Windows Terminal, macOS,
 mobile, multi-server) that build on the same idea.
