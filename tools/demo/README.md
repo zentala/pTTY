@@ -17,4 +17,5 @@ fixed text, set the terminal title and ring the bell. "ssh" is a local tmux
 client, and the lost connection is that client being killed.
 
 `scenes.py` holds the story, `stage.html` the frame with captions and key caps.
-Recording uses `/tmp/ptty-demo` with its own HOME and tmux socket.
+Recording uses `/tmp/ptty-demo` with its own HOME and tmux socket. It stops
+when that folder exists and another program made it.

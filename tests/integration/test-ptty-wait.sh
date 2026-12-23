@@ -29,10 +29,15 @@ busy=(
     '(cd / && ~/raw.sh; true); touch ended'
     'for i in 1; do ~/raw.sh; done | cat; touch ended'
     'read -t 2 -n 1 -p "Delete all? [y/N] " x; touch ended'
+    '(echo task | ~/keys.sh; true); touch ended'
+    '(~/keys.sh < /dev/null; true); touch ended'
+    'for i in 1 2; do echo $i; done | ~/keys.sh; touch ended'
 )
 # An AI CLI or a pager sets the terminal to single keys itself.
 printf '#!/bin/sh\nstty raw -echo; sleep 2; stty sane\n' > "$HOME/raw.sh"
-chmod +x "$HOME/raw.sh"
+# The same with its input from a pipe: it opens the terminal again for the keys.
+printf '#!/bin/bash\nexec 7< /dev/tty\nstty raw -echo <&7; sleep 2; stty sane <&7\n' > "$HOME/keys.sh"
+chmod +x "$HOME/raw.sh" "$HOME/keys.sh"
 busy_until_done() { # <shell> <command>...
     local shell="$1" command
     shift
@@ -45,9 +50,9 @@ busy_until_done() { # <shell> <command>...
 }
 busy_until_done bash "${busy[@]}"
 if command -v zsh > /dev/null; then
-    touch "$HOME/.zshrc"
+    echo '{ sleep 600; true } &!' > "$HOME/.zshrc" # stays, and must not count
     ptty send 10 zsh; ptty wait 10 --for idle > /dev/null
-    busy_until_done zsh "${busy[@]:0:6}" "${busy[@]:8:2}"
+    busy_until_done zsh "${busy[@]:0:6}" "${busy[@]:8:2}" "${busy[@]:11:3}"
 fi
 
 # The shell reads a slow start file first, and says something while it does.

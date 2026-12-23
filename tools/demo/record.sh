@@ -7,18 +7,33 @@ set -eu
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "$HERE/../.." && pwd)"
 DEMO=/tmp/ptty-demo
+MARK=.made-by-record.sh
 mkdir -p "${1:-$HERE/out}"
 OUT="$(cd "${1:-$HERE/out}" && pwd)"
 
+# tmux silently uses the default socket, so the user's own server, when the folder
+# in TMUX_TMPDIR is missing. Hence the check here, and -S in stop_demo.
 in_demo() {
+    [ -d "$DEMO/tmux" ] || { echo "$DEMO/tmux is missing" >&2; return 1; }
     env -i HOME="$DEMO/home" USER=dev SHELL=/bin/bash TERM=xterm-256color \
         LANG=C.UTF-8 LC_ALL=C.UTF-8 TMUX_TMPDIR="$DEMO/tmux" \
         PATH="$DEMO/home/bin:/usr/local/bin:/usr/bin:/bin" "$@"
 }
 
-prepare() {
-    in_demo tmux kill-server 2>/dev/null || true
+stop_demo() {
+    if [ -e "$DEMO" ] && [ ! -e "$DEMO/$MARK" ]; then
+        echo "$DEMO exists and this script did not make it. Remove it first." >&2
+        return 1
+    fi
+    local socket="$DEMO/tmux/tmux-$(id -u)/default"
+    if [ -S "$socket" ]; then tmux -S "$socket" kill-server 2>/dev/null || true; fi
     rm -rf "$DEMO"
+}
+
+prepare() {
+    stop_demo || return
+    mkdir -m 700 "$DEMO"
+    touch "$DEMO/$MARK"
     mkdir -p "$DEMO/home/bin" "$DEMO/home/api" "$DEMO/home/billing" "$DEMO/tmux"
     chmod 700 "$DEMO/tmux"
     local app="$DEMO/home/.tmux-persistent-console"
@@ -52,12 +67,14 @@ start_consoles() {
     sleep 3
 }
 
+# The tests source this file for its functions.
+[ "${BASH_SOURCE[0]}" = "$0" ] || return 0
+
 python3 "$HERE/scenes.py" "$OUT"
 for scene in tour full phone; do
     prepare
     start_consoles
     python3 "$HERE/record.py" "$OUT/$scene.json" "$OUT/$scene.jsonl"
 done
-in_demo tmux kill-server
-cd / && rm -rf "$DEMO"
+cd / && stop_demo
 echo "Recorded to $OUT"

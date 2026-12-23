@@ -17,10 +17,44 @@ silent() { not grep -q PTTY_AWAKE "$WORK/setup.log" || { cat "$WORK/setup.log"; 
 test_a_number_from_1_to_10() {
     install_files
     local value
-    for value in 10 1 '"7"' '6   # six'; do
+    for value in 10 1 '"7"' '6   # six' $'3\r'; do
         awake "$value"; setup; silent
         starts "$(tr -dc 0-9 <<< "$value")" "$value"
     done
+}
+
+test_other_ways_to_write_it() {
+    install_files
+    mkdir -p "$HOME/.config/ptty"
+    echo 'export PTTY_AWAKE=2' > "$HOME/.config/ptty/config"
+    setup; silent; starts 2 "2 after export"
+    printf '\xEF\xBB\xBFPTTY_AWAKE=3\n' > "$HOME/.config/ptty/config"
+    setup; silent; starts 3 "3 after a byte order mark"
+}
+
+test_a_file_that_cannot_be_read_is_named() {
+    install_files
+    mkdir -p "$HOME/.config/ptty/config"
+    setup; says "Cannot read $HOME/.config/ptty/config. Starting 4 consoles."; starts 4 "(a folder)"
+    rmdir "$HOME/.config/ptty/config"
+    awake 9; chmod 000 "$HOME/.config/ptty/config"
+    [ ! -r "$HOME/.config/ptty/config" ] || skip "root reads every file"
+    setup; says "Cannot read"; starts 4 "(no permission)"
+}
+
+# The boot service ends the tmux server when setup.sh fails.
+test_one_failed_console_does_not_fail_the_start() {
+    install_files
+    local real; real="$(command -v tmux)"
+    # A terminal starts console-2 just before setup does; console-3 does not start.
+    printf '#!/bin/bash\ncase "$*" in\n*new-session*console-2*) "%s" "$@" ;;\n*new-session*console-3*) exit 1 ;;\nesac\nexec "%s" "$@"\n' \
+        "$real" "$real" > "$WORK/bin/tmux"
+    chmod +x "$WORK/bin/tmux"
+    setup
+    says "Awake consoles: 1 2 4"
+    printf '#!/bin/sh\nexit 1\n' > "$WORK/bin/tmux"
+    if (setup) > /dev/null; then fail "setup.sh reports success with no console"; fi
+    rm "$WORK/bin/tmux"
 }
 
 test_nothing_set_means_four() {

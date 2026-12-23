@@ -23,9 +23,11 @@ console_state() {
     else echo "running"; fi
 }
 
-# Starts a console that does not exist yet.
+# Starts a console that does not exist yet. The second look is for a terminal that
+# started the same console in between.
 wake_session() {
-    tmux has-session -t "=$1" 2>/dev/null || tmux new-session -d -s "$1" -n main
+    tmux has-session -t "=$1" 2>/dev/null || tmux new-session -d -s "$1" -n main \
+        || tmux has-session -t "=$1" 2>/dev/null
 }
 
 # 95 -> "1m", 7300 -> "2h"
