@@ -11,7 +11,8 @@ ssh HOST ptty read 5 --new  # what console 5 printed since you last looked
 
 An agent on the server itself uses the same commands without `ssh HOST`.
 `ptty help` lists all of them. An agent can install the short version of this
-page as a skill: [skills/ptty/SKILL.md](../skills/ptty/SKILL.md).
+page as a skill: [skills/ptty/SKILL.md](../skills/ptty/SKILL.md). To install pTTY
+itself, it reads [pTTY: installation for agents](install-for-agents.md).
 
 ## Recipes
 

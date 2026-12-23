@@ -37,7 +37,7 @@ Add to Windows Terminal `settings.json`:
     "list": [
       {
         "name": "🤖 Claude Code Console",
-        "commandline": "ssh user@server.com -t \"tmux new-session -A -s console-1\"",
+        "commandline": "ssh user@server.com -t \"ptty open 1\"",
         "icon": "🤖",
         "colorScheme": "One Half Dark",
         "experimental.input.forceVT": true,
@@ -50,7 +50,7 @@ Add to Windows Terminal `settings.json`:
       },
       {
         "name": "🎪 Copilot Console",
-        "commandline": "ssh user@server.com -t \"tmux new-session -A -s console-2\"",
+        "commandline": "ssh user@server.com -t \"ptty open 2\"",
         "icon": "🎪",
         "colorScheme": "GitHub Dark",
         "experimental.input.forceVT": true,
@@ -61,35 +61,35 @@ Add to Windows Terminal `settings.json`:
       },
       {
         "name": "💻 Development Console",
-        "commandline": "ssh user@server.com -t \"tmux new-session -A -s console-3\"",
+        "commandline": "ssh user@server.com -t \"ptty open 3\"",
         "icon": "💻",
         "colorScheme": "Campbell Powershell",
         "experimental.input.forceVT": true
       },
       {
         "name": "🧪 Testing Console",
-        "commandline": "ssh user@server.com -t \"tmux new-session -A -s console-4\"",
+        "commandline": "ssh user@server.com -t \"ptty open 4\"",
         "icon": "🧪",
         "colorScheme": "Solarized Dark",
         "experimental.input.forceVT": true
       },
       {
         "name": "📊 Monitoring Console",
-        "commandline": "ssh user@server.com -t \"tmux new-session -A -s console-5\"",
+        "commandline": "ssh user@server.com -t \"ptty open 5\"",
         "icon": "📊",
         "colorScheme": "Vintage",
         "experimental.input.forceVT": true
       },
       {
         "name": "🌐 Git Console",
-        "commandline": "ssh user@server.com -t \"tmux new-session -A -s console-6\"",
+        "commandline": "ssh user@server.com -t \"ptty open 6\"",
         "icon": "🌐",
         "colorScheme": "Tango Dark",
         "experimental.input.forceVT": true
       },
       {
         "name": "🔧 System Console",
-        "commandline": "ssh user@server.com -t \"tmux new-session -A -s console-7\"",
+        "commandline": "ssh user@server.com -t \"ptty open 7\"",
         "icon": "🔧",
         "colorScheme": "Campbell",
         "experimental.input.forceVT": true
@@ -247,7 +247,7 @@ Here's a complete optimized configuration:
       },
       {
         "name": "🤖 Claude Code",
-        "commandline": "ssh user@your-server.com -t \"tmux new-session -A -s console-1\"",
+        "commandline": "ssh user@your-server.com -t \"ptty open 1\"",
         "icon": "🤖",
         "colorScheme": "AI Console Theme",
         "experimental.input.forceVT": true,
@@ -255,42 +255,42 @@ Here's a complete optimized configuration:
       },
       {
         "name": "🎪 Copilot CLI",
-        "commandline": "ssh user@your-server.com -t \"tmux new-session -A -s console-2\"",
+        "commandline": "ssh user@your-server.com -t \"ptty open 2\"",
         "icon": "🎪",
         "colorScheme": "GitHub Dark",
         "experimental.input.forceVT": true
       },
       {
         "name": "💻 Development",
-        "commandline": "ssh user@your-server.com -t \"tmux new-session -A -s console-3\"",
+        "commandline": "ssh user@your-server.com -t \"ptty open 3\"",
         "icon": "💻",
         "colorScheme": "One Half Dark",
         "experimental.input.forceVT": true
       },
       {
         "name": "🧪 Testing",
-        "commandline": "ssh user@your-server.com -t \"tmux new-session -A -s console-4\"",
+        "commandline": "ssh user@your-server.com -t \"ptty open 4\"",
         "icon": "🧪",
         "colorScheme": "Solarized Dark",
         "experimental.input.forceVT": true
       },
       {
         "name": "📊 Monitoring",
-        "commandline": "ssh user@your-server.com -t \"tmux new-session -A -s console-5\"",
+        "commandline": "ssh user@your-server.com -t \"ptty open 5\"",
         "icon": "📊",
         "colorScheme": "Vintage",
         "experimental.input.forceVT": true
       },
       {
         "name": "🌐 Git Operations",
-        "commandline": "ssh user@your-server.com -t \"tmux new-session -A -s console-6\"",
+        "commandline": "ssh user@your-server.com -t \"ptty open 6\"",
         "icon": "🌐",
         "colorScheme": "Campbell Powershell",
         "experimental.input.forceVT": true
       },
       {
         "name": "🔧 System Admin",
-        "commandline": "ssh user@your-server.com -t \"tmux new-session -A -s console-7\"",
+        "commandline": "ssh user@your-server.com -t \"ptty open 7\"",
         "icon": "🔧",
         "colorScheme": "Campbell",
         "experimental.input.forceVT": true
@@ -414,36 +414,10 @@ Host your-server.com
     Compression yes
 ```
 
-### Direct-Attach SSH Alias (UTF-8 safe)
+### A Name for the Consoles
 
-If you want `ssh my-ptty` to drop you straight into a console, use
-`RemoteCommand` — but **bake `LANG=C.UTF-8` and the `-u` flag into the
-command**, otherwise Nerd Font icons render as `_` underscores. SSH
-`RemoteCommand` bypasses shell init (`~/.bashrc` is **not** sourced) so
-locale exports there don't reach tmux.
-
-```sshconfig
-Host my-ptty
-    Hostname your.server.com
-    User your-username
-    IdentityFile ~/.ssh/id_ed25519
-    RequestTTY yes
-    RemoteCommand LANG=C.UTF-8 LC_ALL=C.UTF-8 /usr/bin/tmux -u new-session -A -s console-1
-    ServerAliveInterval 30
-    ServerAliveCountMax 6
-```
-
-Pair with a separate clean alias for `scp`/`rsync`/non-interactive commands:
-
-```sshconfig
-Host your.server.com
-    User your-username
-    IdentityFile ~/.ssh/id_ed25519
-    # No RemoteCommand — runs anything you pass
-```
-
-This way `ssh my-ptty` opens tmux directly with UTF-8 forced, and
-`ssh your.server.com 'uptime'` keeps working for scripts.
+[Remote access](remote-access.md#3-a-name-of-its-own) shows the `~/.ssh/config` block
+that makes `ssh ptty.server` open a console. It works on Windows too.
 
 ### Font Optimization
 Best fonts for console work:
@@ -480,12 +454,12 @@ Best fonts for console work:
 // Create project-specific profiles
 {
   "name": "📱 Mobile Project",
-  "commandline": "ssh mobile-server -t \"tmux new-session -A -s console-1\"",
+  "commandline": "ssh mobile-server -t \"ptty open 1\"",
   "icon": "📱"
 },
 {
   "name": "🌐 Web Project",
-  "commandline": "ssh web-server -t \"tmux new-session -A -s console-1\"",
+  "commandline": "ssh web-server -t \"ptty open 1\"",
   "icon": "🌐"
 }
 ```
@@ -579,9 +553,9 @@ Create `ConsoleHelper.ps1`:
 
 ```powershell
 # Quick console connection functions
-function Connect-Console1 { ssh user@server -t "tmux new-session -A -s console-1" }
-function Connect-Console2 { ssh user@server -t "tmux new-session -A -s console-2" }
-function Connect-Console3 { ssh user@server -t "tmux new-session -A -s console-3" }
+function Connect-Console1 { ssh user@server -t "ptty open 1" }
+function Connect-Console2 { ssh user@server -t "ptty open 2" }
+function Connect-Console3 { ssh user@server -t "ptty open 3" }
 function Connect-ConsoleMenu { ssh user@server -t "connect-console" }
 
 # Add to PowerShell profile

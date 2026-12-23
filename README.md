@@ -22,21 +22,42 @@ curl -sSL https://raw.githubusercontent.com/zentala/pTTY/main/install.sh | bash
 
 To read the script first, clone the repo and run `bash install.sh --dry-run`, then `bash install.sh`. The installer adds tmux and fzf when they are missing, and lets your user services run without a login (`loginctl enable-linger`); both may use sudo. `ptty-doctor` checks the result and prints a fix for each problem. `uninstall-console` removes pTTY, but not tmux and fzf, and puts your own tmux config back.
 
-### Connect with one short command
+Or let an agent do it. Paste this into it:
 
-On your laptop, add this to `~/.ssh/config`:
+```text
+Install pTTY on this server: read https://raw.githubusercontent.com/zentala/pTTY/main/docs/install-for-agents.md
+```
+
+### Connect
+
+From your computer:
+
+```bash
+ssh -t you@your-server.example.com ptty
+```
+
+This opens the console you used last. Leave with `Ctrl+B` then `D`. When the connection drops, run the same command again.
+
+**Make a plain `ssh` enough.** Run this once on the server:
+
+```bash
+ptty set login on
+```
+
+Now `ssh you@your-server.example.com` opens a console, from any laptop or phone. `ssh HOST COMMAND`, scp, rsync, git and VS Code work as before. If tmux fails, you get a normal shell. For a normal shell at any time: `ssh -t HOST bash`.
+
+**Or give the consoles a name of their own.** In `~/.ssh/config` on your computer:
 
 ```sshconfig
-Host dev
+Host ptty.server
     HostName your-server.example.com
     User you
     RequestTTY yes
-    RemoteCommand tmux new-session -A -s console-1
+    RemoteCommand ptty
     ServerAliveInterval 30
-    ServerAliveCountMax 3
 ```
 
-Now `ssh dev` opens console 1. When the connection drops, run `ssh dev` again. Point a Windows Terminal, iTerm2 or Ghostty profile at the same command, and it is one click. More setups, phones included: [remote access guide](docs/remote-access.md).
+Now `ssh ptty.server` opens a console, and the full host name still opens a shell. Windows Terminal, iTerm2 and phones: [remote access guide](docs/remote-access.md).
 
 ### Upgrade
 
@@ -53,15 +74,23 @@ Running programs are not touched. `git pull` in the install folder does not upgr
 | `Ctrl+F1` to `Ctrl+F10` | open console 1 to 10 |
 | `Ctrl+F11` | manager: what runs in every console, with a live preview |
 | `Ctrl+F12` | help on one page |
-| `Ctrl+←` `Ctrl+→` | previous, next console that is awake |
+| `Ctrl+Shift+←` `Ctrl+Shift+→` | previous, next console that is awake |
 | `Ctrl+B` then `1` to `0` | open a console when the terminal takes the F-keys |
 | `Ctrl+B` then `D` | leave; everything keeps running |
 | `Ctrl+B` then `R` | reset this console: stop its program, open a clean shell |
 | `Ctrl+Alt+R` | repair a garbled screen |
 
-**Consoles 5 to 10 are asleep at first, with a dark tab. Press the key of one, and it starts.** A click on its tab, the manager and `ptty send` start it too. To have all ten running from the start, put `PTTY_AWAKE=10` in `~/.config/ptty/config` and run `setup-console-sessions`.
+**Consoles 5 to 10 are asleep at first, with a dark tab. Press the key of one, and it starts.** A click on its tab, the manager and `ptty send` start it too. To have all ten running from the start, run `ptty set awake 10`.
 
 The mouse works too. Click a tab to open it, right-click it for a menu, use the wheel to scroll back. Clicking tabs needs tmux 3.4 or newer.
+
+`ptty set` shows the settings and their values. They are kept in `~/.config/ptty/config`.
+
+| Setting | What it does |
+|---|---|
+| `ptty set login on` | `ssh HOST` opens your last console |
+| `ptty set icons on` | the status bar has icons; your terminal needs a [Nerd Font](https://www.nerdfonts.com) |
+| `ptty set awake 10` | this many consoles start by themselves, 1 to 10 |
 
 ## Features
 
@@ -113,7 +142,7 @@ ssh you@your-server.example.com ptty send 5 npm test  # type into console 5 and 
 ssh you@your-server.example.com ptty wait 5           # until the command ends or the program rings the bell
 ```
 
-Use the full host name here. The `dev` alias above always opens a console.
+Use the full host name here. The `ptty.server` name above takes no command.
 
 Recipes: [pTTY for agents and scripts](docs/agents.md). To teach your agent the command, give it this [skill](skills/ptty/SKILL.md). More about AI programs in a console: [AI CLI workflow](docs/ai-cli-workflow.md).
 
@@ -129,7 +158,9 @@ Recipes: [pTTY for agents and scripts](docs/agents.md). To teach your agent the 
 
 **The F-keys do nothing.** Your terminal or desktop takes them. Use `Ctrl+B` then a digit, or free the keys: [function key issues](docs/troubleshooting.md#️-function-key-issues).
 
-**Icons show as `_` or boxes.** The server locale is not UTF-8, or your terminal has no Nerd Font: [icon issues](docs/troubleshooting.md#-icons--status-bar-display-issues).
+**Icons show as boxes.** Your terminal has no Nerd Font. Run `ptty set icons off`, or see [icon issues](docs/troubleshooting.md#-icons--status-bar-display-issues).
+
+**Does it work only in bash?** No. The scripts need bash on the server, but your consoles run your own shell. Three things work only in bash and zsh: the question at `exit`, `ptty set login`, and finding `ptty` over ssh. With another shell, connect with `ssh -t HOST bin/ptty`.
 
 **A console is gone.** Press its key. An asleep console starts again.
 
