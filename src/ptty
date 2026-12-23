@@ -53,9 +53,9 @@ Exit codes: 0 ok, 1 failure, 2 wrong usage, 3 console asleep, 124 timeout.
 HELP
 }
 
-# mission-control.sh holds a version that scripts/release.sh keeps current.
+# help-reference.sh holds a version that scripts/release.sh keeps current.
 cmd_version() {
-    sed -n 's/^VERSION="\([^"]*\)".*/pTTY v\1/p' "$DIR/mission-control.sh"
+    sed -n 's/^VERSION="\([^"]*\)".*/pTTY v\1/p' "$DIR/help-reference.sh"
 }
 
 cmd_open() {

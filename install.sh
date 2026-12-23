@@ -334,10 +334,6 @@ if [ -d "$REPO_ROOT/src" ]; then
     else
         echo -e "${YELLOW}📋 Copying local files from $REPO_ROOT/src to $INSTALL_DIR${NC}"
         cp -r "$REPO_ROOT/src/"* "$INSTALL_DIR/"
-        if [ -d "$REPO_ROOT/src/tui" ]; then
-            mkdir -p "$INSTALL_DIR/tui"
-            cp -r "$REPO_ROOT/src/tui/"* "$INSTALL_DIR/tui/"
-        fi
         if [ -d "$REPO_ROOT/src/lib" ]; then
             mkdir -p "$INSTALL_DIR/lib"
             cp -r "$REPO_ROOT/src/lib/"* "$INSTALL_DIR/lib/"
@@ -393,24 +389,15 @@ else
 
     for f in \
         setup.sh connect.sh tmux.conf tmux-console.service uninstall.sh \
-        safe-exit.sh console-help.sh help-reference.sh \
+        safe-exit.sh help-reference.sh \
         status-format-v4.tmux \
-        theme-config.sh mission-control.sh popup.sh \
+        mission-control.sh popup.sh \
         restart-confirm.sh restart-session.sh ptty; do
         if ! curl -fsSL "$REPO_URL_BASE/src/$f" -o "$INSTALL_DIR/$f"; then
             echo -e "${RED}❌ Failed to download $f from $REPO_URL_BASE/src/$f${NC}"
             exit 1
         fi
         verify_sha256 "$INSTALL_DIR/$f" "src/$f" "$MANIFEST_FILE" || exit 1
-    done
-
-    mkdir -p "$INSTALL_DIR/tui"
-    for f in tui-core.sh tui-menu.sh tui-dialogs.sh tui-list.sh tui-status.sh; do
-        if ! curl -fsSL "$REPO_URL_BASE/src/tui/$f" -o "$INSTALL_DIR/tui/$f"; then
-            echo -e "${RED}❌ Failed to download tui/$f${NC}"
-            exit 1
-        fi
-        verify_sha256 "$INSTALL_DIR/tui/$f" "src/tui/$f" "$MANIFEST_FILE" || exit 1
     done
 
     mkdir -p "$INSTALL_DIR/lib"
@@ -446,8 +433,8 @@ fi
 # Skipped when the install dir is a git clone (dev setup — git manages it).
 if [ ! -d "$INSTALL_DIR/.git" ]; then
     KNOWN_ROOT_FILES=" setup.sh connect.sh tmux.conf tmux-console.service uninstall.sh \
-safe-exit.sh console-help.sh help-reference.sh status-format-v4.tmux \
-theme-config.sh mission-control.sh popup.sh \
+safe-exit.sh help-reference.sh status-format-v4.tmux \
+mission-control.sh popup.sh \
 restart-confirm.sh restart-session.sh doctor.sh install.sh "
     TRASH_DIR="$INSTALL_DIR/.trash-$(date +%Y%m%d_%H%M%S)"
     for f in "$INSTALL_DIR"/*.sh "$INSTALL_DIR"/*.tmux; do
@@ -509,7 +496,7 @@ EOF
 # Create console help command
 cat > "$BIN_DIR/console-help" << 'EOF'
 #!/bin/bash
-exec ~/.tmux-persistent-console/console-help.sh "$@"
+exec ~/.tmux-persistent-console/help-reference.sh "$@"
 EOF
 
 # Create doctor command
@@ -629,6 +616,7 @@ fi
 # Safe for running sessions: source-file only re-applies configuration.
 # (`tmux ls`, not `tmux info` — info exits 1 without an attached client.)
 if tmux ls >/dev/null 2>&1; then
+    tmux set-option -gu @force_truecolor  # 0.2.1 set it, and nothing read it
     # In 0.2.1 the help screen was a session of its own. Nothing opens it now.
     # Whoever still looks at it goes to console 1. (=help: means that session only.)
     if tmux list-panes -s -t '=help:' -F '#{pane_start_command}' 2>/dev/null | grep -q help-reference.sh; then
