@@ -31,8 +31,15 @@ set -g visual-bell off
 set -g @ptty_shells '^-?(ba|z|fi|da|k|a|)sh$'
 set -g @ptty_state '#{?#{==:#{session_name},#{client_session}},here,#{?#{m:*!*,#{session_alerts}},bell,#{?#{m/r:#{@ptty_shells},#{pane_current_command}},idle,busy}}}'
 set -g @ptty_tab_style '#{?#{==:#{E:@ptty_state},here},#[fg=colour16]#[bg=colour39]#[bold],#{?#{==:#{E:@ptty_state},bell},#[fg=colour16]#[bg=colour214]#[bold],#{?#{==:#{E:@ptty_state},busy},#[fg=colour114]#[bold],#[fg=colour246]}}}'
+# Icons need a Nerd Font, so `ptty set icons off` puts plain characters in their
+# place: @ptty_icons is on or off. 205 columns hold ten busy tabs with an icon and a
+# name of 8 letters, a user@host of 20 letters, Menu and Help.
+set -g @ptty_logo '#{?#{==:#{@ptty_icons},on},󰢩,>_}'
+set -g @ptty_menu_icon '#{?#{==:#{@ptty_icons},on},󱫋,≡}'
+set -g @ptty_help_icon '#{?#{==:#{@ptty_icons},on},󰲊,?}'
+set -g @ptty_tab_icon '#{?#{&&:#{==:#{@ptty_icons},on},#{e|>=:#{client_width},205}},󰢩 ,}'
 # 160+ columns: also name the running program. Under 70 (phones): digits only.
-set -g @ptty_tab_label '#{?#{e|<:#{client_width},70},,F}#{s/console-//:session_name}#{?#{&&:#{e|>=:#{client_width},160},#{!=:#{m/r:#{@ptty_shells},#{pane_current_command}},1}}, #{=8:pane_current_command},}'
+set -g @ptty_tab_label '#{E:@ptty_tab_icon}#{?#{e|<:#{client_width},70},,F}#{s/console-//:session_name}#{?#{&&:#{e|>=:#{client_width},160},#{!=:#{m/r:#{@ptty_shells},#{pane_current_command}},1}}, #{=8:pane_current_command},}'
 set -g @ptty_tab '#[range=user|#{session_name}]#{E:@ptty_tab_style} #{E:@ptty_tab_label} #[default]#[norange]'
 
 # --- Layout ----------------------------------------------------------------
@@ -40,7 +47,7 @@ set -g @ptty_tab '#[range=user|#{session_name}]#{E:@ptty_tab_style} #{E:@ptty_ta
 # is too narrow. A console that does not exist keeps its tab, drawn as asleep
 # (darkest text); its key or a click starts it.
 set -g status-left-length 300
-set -g status-left '#[fg=colour39]#[bold]#{?#{e|<:#{client_width},70},, 󰢩 pTTY }#[default]'
+set -g status-left '#[fg=colour39]#[bold]#{?#{e|<:#{client_width},70},, #{E:@ptty_logo} pTTY }#[default]'
 set -ga status-left '#{?#{m:* console-1 *, #{S:#{session_name} }},#{S:#{?#{==:#{session_name},console-1},#{E:@ptty_tab},}},#[range=user|console-1]#[fg=colour239] #{?#{e|<:#{client_width},70},,F}1 #[default]#[norange]}'
 set -ga status-left '#{?#{m:* console-2 *, #{S:#{session_name} }},#{S:#{?#{==:#{session_name},console-2},#{E:@ptty_tab},}},#[range=user|console-2]#[fg=colour239] #{?#{e|<:#{client_width},70},,F}2 #[default]#[norange]}'
 set -ga status-left '#{?#{m:* console-3 *, #{S:#{session_name} }},#{S:#{?#{==:#{session_name},console-3},#{E:@ptty_tab},}},#[range=user|console-3]#[fg=colour239] #{?#{e|<:#{client_width},70},,F}3 #[default]#[norange]}'
@@ -53,7 +60,7 @@ set -ga status-left '#{?#{m:* console-9 *, #{S:#{session_name} }},#{S:#{?#{==:#{
 set -ga status-left '#{?#{m:* console-10 *, #{S:#{session_name} }},#{S:#{?#{==:#{session_name},console-10},#{E:@ptty_tab},}},#[range=user|console-10]#[fg=colour239] #{?#{e|<:#{client_width},70},,F}10 #[default]#[norange]}'
 
 set -g status-right-length 100
-set -g status-right '#{?#{e|>=:#{client_width},110},#[fg=colour244]#{USER}@#H  ,}#[range=user|menu]#[fg=colour255]#{?#{e|<:#{client_width},70}, ≡ , 󱫋 F11 Menu }#[norange]#[range=user|help]#{?#{e|<:#{client_width},70}, ? , 󰲊 F12 Help }#[norange]'
+set -g status-right '#{?#{e|>=:#{client_width},110},#[fg=colour244]#{USER}@#H  ,}#[range=user|menu]#[fg=colour255]#{?#{e|<:#{client_width},70}, ≡ , #{E:@ptty_menu_icon} F11 Menu }#[norange]#[range=user|help]#{?#{e|<:#{client_width},70}, ? , #{E:@ptty_help_icon} F12 Help }#[norange]'
 
 # pTTY shows sessions, not windows.
 set -g window-status-format ''

@@ -20,7 +20,7 @@ runs. Only you do: with a reset, with `\exit`, or by uninstalling.
 ## Consoles
 
 There are always ten: `console-1` to `console-10`. Four start by themselves, or as
-many as `PTTY_AWAKE` in `~/.config/ptty/config` says (1 to 10). The others are
+many as `ptty set awake` says (1 to 10). The others are
 asleep, which means only that they have not been started yet.
 
 | State | Means | Tab |
@@ -42,8 +42,9 @@ The [README](../README.md#usage) lists the keys. Rules behind them:
   consoles.
 - Every F-key has a second way in, for terminals that keep the F-keys: `Ctrl+B` with
   a digit for the consoles, `Ctrl+B H` for the help, a click for all of them.
-- `Ctrl+←` and `Ctrl+→` follow the order of the tabs and skip asleep consoles.
-- pTTY takes no key without a modifier, and leaves `Ctrl+R` and `Ctrl+H` to the shell.
+- `Ctrl+Shift+←` and `Ctrl+Shift+→` follow the order of the tabs and skip asleep consoles.
+- pTTY takes no key without a modifier, and leaves `Ctrl+R`, `Ctrl+H`, `Ctrl+←` and `Ctrl+→`
+  to the program.
 
 ## Status bar
 
@@ -52,6 +53,9 @@ The [README](../README.md#usage) lists the keys. Rules behind them:
 - A tab never moves: each console has its place, asleep or not.
 - A click opens a tab. A right-click opens its menu: open, reset, all consoles.
 - The right side shows user and host from 110 columns up, then Menu and Help.
+- With `icons on` the logo, Menu and Help are icons, and from 205 columns up every running
+  tab has one. At that width ten busy tabs, a user and host of 20 characters, Menu and
+  Help fit. With `icons off` there is no character that needs a special font.
 
 ## Manager (`Ctrl+F11`)
 
@@ -74,10 +78,40 @@ A reset stops the program in one console, clears its history and opens a clean s
 You stay connected, and no other console changes. It asks first: `y` resets; `Enter`,
 `Esc` and `n` keep the console.
 
+## Connecting
+
+`ptty` without arguments opens the console that was on a screen last, or console 1. In a
+console it prints its help. `ptty 3` opens console 3.
+
+With `ptty set login on`, a login over ssh does the same, in bash and zsh. Leaving the
+console ends the connection. These get no console:
+
+- a command (`ssh HOST CMD`, also with `-t`), scp, sftp, rsync, git
+- a terminal that ssh did not open: VS Code, screen, tmux, mosh, a login at the machine
+- a terminal of the type `dumb`, which is a program such as Emacs
+
+When tmux is missing, fails, does not answer for 5 seconds, or the console ends within 2
+seconds, the user gets a normal shell and a line that says so.
+
+## Settings
+
+`ptty set` shows them, `ptty set NAME VALUE` changes one at once. They are lines in
+`~/.config/ptty/config`, which is read as text and never run.
+
+| Setting | Line | Without it |
+|---|---|---|
+| `login` | `PTTY_LOGIN=on` | off |
+| `icons` | `PTTY_ICONS=on` | off |
+| `awake` | `PTTY_AWAKE=6` | 4 |
+
+`ptty set login on` also adds three lines to the start file of the login shell. A line
+written by hand counts for login after the next install or update.
+
 ## Leaving
 
-`Ctrl+B D` leaves at once. `exit` and `Ctrl+D` in a console ask or refuse first:
-[safe exit](specs/SAFE-EXIT-SPEC.md).
+`exit`, `Ctrl+B D` and `Ctrl+D` in the manager leave at once and ask nothing. The console
+keeps running, and a note on your own terminal says how to come back:
+[leaving a console](specs/SAFE-EXIT-SPEC.md).
 
 ## From a script or another machine
 
@@ -96,7 +130,10 @@ You stay connected, and no other console changes. It asks first: `y` resets; `En
   a login. Uninstall switches it off again unless something else needs it.
 - `--update` keeps your choice of `--no-systemd`. A plain install sets up the service.
 - `uninstall-console` removes what the installer made and lists what it kept. It does
-  not remove tmux, fzf or `~/.config/ptty/config`.
+  not remove tmux, fzf or your settings in `~/.config/ptty/config`.
+- A new install shows an icon and asks whether you see it. When nobody can answer, icons
+  stay off. An upgrade from a version that always had icons keeps them. `--icons on|off`
+  decides without a question.
 - `ptty-doctor` checks the install and prints a command for each problem.
 
 ## Out of scope
@@ -109,5 +146,4 @@ You stay connected, and no other console changes. It asks first: `y` resets; `En
 ## Names
 
 Write `pTTY` in text and `ptty` in commands and files. A numbered terminal is a
-"console", and one without a session is "asleep". Icons on the status bar come from
-[Nerd Fonts](https://www.nerdfonts.com); the text next to them must be enough without.
+"console", and one without a session is "asleep".

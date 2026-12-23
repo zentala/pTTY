@@ -39,6 +39,14 @@ your laptop and press `Ctrl+F1`:
 
 **Clicks on tabs do nothing.** They need tmux 3.4 or newer on the server.
 
+**`Ctrl+Shift+←` and `Ctrl+Shift+→` switch the tabs of the terminal.** Some terminals keep
+these keys. Give them to pTTY, or use `Ctrl+F1` to `Ctrl+F10`:
+
+| Terminal | What to do |
+|---|---|
+| kitty | It [always takes them](https://sw.kovidgoyal.net/kitty/conf/#shortcut-kitty.Next-tab). Put `map ctrl+shift+left` and `map ctrl+shift+right`, with nothing behind them, into `kitty.conf` |
+| Ghostty on Linux | It takes them when it has more than one tab. Put `keybind = ctrl+shift+left=unbind` and `keybind = ctrl+shift+right=unbind` into its config. On macOS they are free |
+
 **Shift+Enter sends the text.** It needs tmux 3.5 or newer and a terminal that reports
 the key. Connect again after an upgrade. `Ctrl+J` works everywhere.
 
@@ -52,17 +60,12 @@ Find out which side is wrong. Run this on your laptop, without ssh:
 printf '\xf3\xb0\xa2\xa9\n'
 ```
 
-**You do not see an icon.** The font of your terminal has none. Install a
+**You do not see an icon.** The font of your terminal has none. Run `ptty set icons off`
+on the server, and the status bar has plain characters. Or install a
 [Nerd Font](https://www.nerdfonts.com) and choose it in the profile you connect with.
-The tabs work without icons too.
 
 **You see an icon.** tmux on the server does not know that your terminal can show it,
-because the locale there is not UTF-8. Tell it with `-u`, in `~/.ssh/config` on your
-laptop:
-
-```sshconfig
-RemoteCommand tmux -u new-session -A -s console-1
-```
+because the locale there is not UTF-8. Connect with `ssh -t HOST ptty`, which tells it.
 
 For programs inside the consoles set the locale as well, in `~/.bashrc` on the server:
 `export LANG=C.UTF-8`. Consoles started after that have it.
@@ -91,6 +94,13 @@ consoles stay. If `Ctrl+B` does nothing either, the connection is dead. Close th
 window and connect again.
 
 ## 🌐 The connection
+
+**`ssh HOST` opens a shell although `ptty set login` says on.** The shell prints a line
+when tmux failed. Without that line your start file is not read to its end, or you have a
+new one: run `ptty set login on` again. mosh always opens a shell.
+
+**`ssh HOST` opens a console and you want a shell.** `ssh -t HOST bash`. To switch it off:
+`ssh HOST ptty set login off`.
 
 **The terminal hangs when the network drops.** Let ssh notice it, in `~/.ssh/config`:
 

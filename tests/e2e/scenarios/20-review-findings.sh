@@ -29,7 +29,7 @@ test_manager_detach_detaches_own_terminal() {
 test_arrow_moves_own_terminal() {
     start_ptty 120x30; attach b 100x28 2; CLIENT=a; sleep 1.2
     CLIENT=b; type_text x; expect "b types" sees x
-    CLIENT=a; key C-Right; expect "a goes to console-2" on_console 2; b_stays
+    CLIENT=a; key C-S-Right; expect "a goes to console-2" on_console 2; b_stays
 }
 test_names_run_nothing_and_forge_nothing() {
     start_ptty 120x30

@@ -87,7 +87,7 @@ remove_empty_folders() {
 }
 
 main() {
-    local entry f made last
+    local entry made last
     trap '' HUP # goes on when the terminal closes
     echo "Removing pTTY. Programs in the consoles will end."
     if ! keep_changed_files || ! keep_changed_commands || ! keep_changed_tmux_conf; then
@@ -98,9 +98,9 @@ main() {
     close_other_consoles
     remove_service
     restore_tmux_conf || KEPT+=("~/.tmux.conf   could not change it, see above")
-    for f in ~/.bashrc ~/.zshrc ~/.zshenv; do
-        if grep -qxF -- "$f" <<< "$made"; then clean_rc_file "$f" made; else clean_rc_file "$f"; fi
-    done
+    clean_rc_files ~/.bashrc ~/.zshrc ~/.zshenv "${PTTY_LOGIN_FILES[@]}"
+    # The installer made it for the icons, and there is nothing else in it.
+    ! grep -qxF ~/.config/ptty/config <<< "$made" || grep -qsv '^PTTY_ICONS=' ~/.config/ptty/config || rm -f ~/.config/ptty/config
     for entry in $PTTY_COMMANDS; do
         [ "${entry%:*}" = uninstall-console ] || remove_command "${entry%:*}"
     done

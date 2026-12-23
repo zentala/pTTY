@@ -31,15 +31,20 @@ NC='\033[0m' # No Color
 DRY_RUN=0
 NO_SYSTEMD=0
 UPDATE_MODE=0
-for arg in "$@"; do
-    case "$arg" in
+ICONS=""
+while [ $# -gt 0 ]; do
+    case "$1" in
         --dry-run|-n) DRY_RUN=1 ;;
         --no-systemd) NO_SYSTEMD=1 ;;
         --update|-u) UPDATE_MODE=1 ;;
+        --icons)
+            ICONS="${2:-}"
+            [ "$ICONS" = on ] || [ "$ICONS" = off ] || { echo "--icons must be on or off." >&2; exit 2; }
+            shift ;;
         --version|-V) echo "pTTY v$PTTY_VERSION"; exit 0 ;;
         --help|-h)
             cat <<EOF
-Usage: install.sh [--dry-run] [--update] [--no-systemd] [--version] [--help]
+Usage: install.sh [--dry-run] [--update] [--no-systemd] [--icons on|off] [--version] [--help]
 
   --dry-run     Show what would happen without changing anything
   --update      Refresh an existing install: do not install fzf, replace the
@@ -47,6 +52,8 @@ Usage: install.sh [--dry-run] [--update] [--no-systemd] [--version] [--help]
                 live tmux config (sessions keep running). An install without
                 the systemd service stays without it.
   --no-systemd  Skip systemd user service setup and create sessions directly
+  --icons on|off  Icons in the status bar. Without this a new install asks, and
+                leaves them off when nobody can answer
   --version     Print version and exit
   --help        This help
 
@@ -56,6 +63,7 @@ EOF
             exit 0
             ;;
     esac
+    shift
 done
 
 # Configuration
@@ -66,11 +74,12 @@ UNIT="$HOME/.config/systemd/user/tmux-console.service"
 
 # What goes into $INSTALL_DIR. Keep tools/gen-sha256sums.sh in step.
 FILES=(
-    setup.sh connect.sh tmux.conf tmux-console.service uninstall.sh safe-exit.sh
+    setup.sh connect.sh tmux.conf tmux-console.service uninstall.sh safe-exit.sh leave.sh login.sh
     help-reference.sh status-format-v4.tmux mission-control.sh popup.sh
     restart-confirm.sh restart-session.sh ptty doctor.sh
     lib/session-list.sh lib/ptty-common.sh lib/ptty-list.sh lib/ptty-read.sh
-    lib/ptty-send.sh lib/ptty-wait.sh lib/rc-files.sh lib/changed-files.sh lib/tmux-conf.sh lib/commands.sh
+    lib/ptty-send.sh lib/ptty-wait.sh lib/ptty-set.sh lib/config.sh
+    lib/rc-files.sh lib/changed-files.sh lib/tmux-conf.sh lib/commands.sh
 )
 # What earlier versions put there. An upgrade deletes these.
 RETIRED=(
@@ -90,7 +99,7 @@ if [ "$DRY_RUN" -eq 1 ]; then
     echo "  0. Request sudo up front if package installs are needed"
     echo "  1. Install missing deps:           tmux, fzf (via apt/yum/pacman/brew)"
     echo "  2. Create directories:             $INSTALL_DIR, $BIN_DIR"
-    echo "  3. Copy scripts:                   src/* → $INSTALL_DIR/"
+    echo "  3. Copy scripts:                   src/* → $INSTALL_DIR/, and ask whether your terminal shows icons"
     echo "  4. Install tmux.conf:              $INSTALL_DIR/tmux.conf → ~/.tmux.conf (your own is kept)"
     echo "  5. Add PATH + safe-exit hooks to:  ~/.bashrc, ~/.zshrc, ~/.zshenv"
     echo "  6. Install systemd user service:   ~/.config/systemd/user/tmux-console.service"
@@ -284,9 +293,8 @@ source "$STAGE/lib/tmux-conf.sh"
 source "$STAGE/lib/commands.sh"
 # shellcheck source=src/lib/rc-files.sh
 source "$STAGE/lib/rc-files.sh"
-
-# Notes for the uninstaller what was not there before.
-note_new() { [ -e "$1" ] || echo "$1" >> "$INSTALL_DIR/.made"; }
+# shellcheck source=src/lib/config.sh
+source "$STAGE/lib/config.sh"
 
 # Makes a folder and its parents.
 make_folder() {
@@ -350,6 +358,23 @@ d8b9d10441e84d813219716c53f64107aceb6effb0e93562864a8270459ac306  tui/tui-list.s
 EOF
 }
 
+# Sets ICONS, or leaves it empty when there is nothing to change. A terminal cannot
+# tell which font it has, so only a person knows.
+choose_icons() {
+    local bar="$INSTALL_DIR/status-format-v4.tmux" answer
+    [ -z "$ICONS" ] && [ -z "$(config_value icons)" ] || return 0
+    if [ -f "$bar" ]; then
+        # Older versions always had icons, and nobody loses them.
+        grep -q @ptty_icons "$bar" || ICONS=on
+    elif [ -z "${CI:-}" ] && { : < /dev/tty; } 2> /dev/null; then
+        printf '\n   󰢩\n\nDo you see a small screen here? [y/N] ' > /dev/tty
+        read -r -t 60 answer < /dev/tty || echo > /dev/tty
+        case "$answer" in [yY]*) ICONS=on ;; *) ICONS=off ;; esac
+        echo "   Icons are $ICONS. You can change this later: ptty set icons on|off"
+    fi
+}
+
+choose_icons
 echo -e "${YELLOW}📁 Installing to $INSTALL_DIR${NC}"
 mkdir -p "$INSTALL_DIR/lib"
 make_folder "$BIN_DIR"
@@ -396,6 +421,14 @@ fi
 for f in "$HOME/.bashrc" "$HOME/.zshrc"; do
     [ ! -f "$f" ] || add_to_rc_file "$f" bottom "$PTTY_RC_BLOCK"
 done
+
+if [ "${ICONS:-$(setting icons)}" != "$(setting icons)" ]; then
+    make_folder "${CONFIG%/*}"
+    note_new "$CONFIG"
+    write_setting icons "$ICONS" || echo "   ⚠ Could not write $CONFIG"
+fi
+# Uninstalled and installed again: the setting is still there, the lines are not.
+! is_on login || add_login_block || true
 
 # Add to current session
 export PATH="$BIN_DIR:$PATH"
@@ -505,28 +538,24 @@ else
     echo -e "${GREEN}✅ Installation complete!${NC}"
 fi
 echo ""
-echo -e "${BLUE}🚀 Quick Start:${NC}"
-echo -e "   ${YELLOW}connect-console${NC}           # Interactive session menu"
-echo -e "   ${YELLOW}tmux new-session -A -s console-1${NC}  # Direct to console-1"
-echo -e "   ${YELLOW}ptty help${NC}                # Read, send and wait from a shell or over ssh"
-echo -e "   ${YELLOW}ptty-doctor${NC}              # Health check for bug reports"
-echo ""
 echo -e "${BLUE}🔥 Function Keys (from within tmux):${NC}"
 echo -e "   ${YELLOW}Ctrl+F1-F10${NC} Jump to console 1-10"
 echo -e "               A dark tab is an asleep console: press its key and it starts"
 echo -e "   ${YELLOW}Ctrl+F11${NC}    Open manager menu"
 echo -e "   ${YELLOW}Ctrl+F12${NC}    Show keyboard help"
 echo ""
-echo -e "${BLUE}🌐 Remote SSH Access:${NC}"
-echo -e "   ${YELLOW}ssh user@server -t \"tmux new-session -A -s console-1\"${NC}"
-echo ""
-echo -e "${BLUE}🗑️  Uninstall:${NC}"
-echo -e "   ${YELLOW}uninstall-console${NC}"
+echo -e "${BLUE}🔧 Commands:${NC}"
+echo -e "   ${YELLOW}ptty help${NC}            Read, send and wait from a shell or over ssh"
+echo -e "   ${YELLOW}ptty-doctor${NC}          Check the installation"
+echo -e "   ${YELLOW}uninstall-console${NC}    Remove pTTY"
 echo ""
 if [ -d "$HOME/.vps/sessions" ]; then
     echo -e "${YELLOW}~/.vps/sessions belongs to an old version and is not used any more.${NC}"
     echo -e "${YELLOW}Look inside, and delete it when you need nothing from it.${NC}"
     echo ""
 fi
-echo -e "${GREEN}🎉 Your sessions are protected from SSH/client disconnects. Enjoy coding with AI CLI tools!${NC}"
+echo -e "${BLUE}🌐 Connect from your computer:${NC}"
+echo -e "   ${YELLOW}ssh -t ${USER:-$(id -un)}@$(uname -n) ptty${NC}"
+echo "   To make a plain ssh enough, run this here on the server:"
+echo -e "   ${YELLOW}ptty set login on${NC}"
 echo ""

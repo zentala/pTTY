@@ -7,8 +7,14 @@ versioning is [SemVer](https://semver.org/).
 ## [Unreleased]
 
 ### Added
-- `PTTY_AWAKE` in `~/.config/ptty/config`: how many consoles start by
-  themselves, 1 to 10.
+- `ptty set login on`: `ssh HOST` opens the console you used last. Commands, scp, rsync,
+  git and VS Code work as before, and when tmux fails you get a normal shell.
+- `ptty set icons on|off`: with `off` the status bar has no character that needs a Nerd
+  Font. A new install asks; `--icons on|off` answers for scripts. An upgrade keeps the icons.
+- `ptty set awake N`: how many consoles start by themselves, 1 to 10. `ptty set` shows all
+  settings. They are kept in `~/.config/ptty/config`.
+- `ptty` without arguments opens the console you used last, and `ptty 3` opens console 3.
+- [Instructions for an agent](docs/install-for-agents.md) that installs pTTY for you.
 - Settings for AI programs: Shift+Enter is a key of its own (tmux 3.5 or newer),
   Esc arrives at once, programs learn when you leave their console, and each
   console keeps 50000 lines instead of 10000.
@@ -50,8 +56,10 @@ versioning is [SemVer](https://semver.org/).
 - `ptty-doctor` ends with 0 when it has only hints. Before, it ended with 2.
 - A new server starts consoles 1 to 4. Consoles 5 to 10 are asleep, with a dark
   tab, and start when you press their key, click their tab, pick them in the
-  manager or send to them. `PTTY_AWAKE=10` starts all ten as before.
-- Ctrl+Left and Ctrl+Right skip consoles that are asleep.
+  manager or send to them. `ptty set awake 10` starts all ten as before.
+- Ctrl+Shift+Left and Ctrl+Shift+Right switch consoles and skip those that are asleep.
+  Ctrl+Left and Ctrl+Right go to the program again: a shell jumps over a word.
+- The icons on the tabs show from 205 columns up.
 - `systemctl --user restart tmux-console` and `stop` are refused. Both used to end
   every program in the consoles.
 - Help (F12) is one page in a popup. Any key closes it; on a small screen the
@@ -60,8 +68,11 @@ versioning is [SemVer](https://semver.org/).
   shell there and keeps you connected. "Keep it" is the default answer.
 - Small screens: the bar keeps all ten tabs from 40 columns up, and the manager
   drops the preview below 90 columns.
-- `exit` in a shell started inside a console (`bash`, `nix-shell`) ends that
-  shell. The question appears only for the shell that owns the console.
+- `exit` asks nothing. It leaves the console, which keeps running, and a note on your own
+  terminal says how to come back. The same note follows `Ctrl+B D`. To reset a console:
+  `Ctrl+B R`, the manager or `ptty reset N`.
+- `exit` in a shell started inside a console (`bash`, `nix-shell`), in a split pane and
+  in tmux sessions of your own is the normal one.
 
 ### Upgrading
 - Consoles that run are kept, all ten of them. After the next server restart only
@@ -85,7 +96,7 @@ versioning is [SemVer](https://semver.org/).
 - At 80 columns F1-F5 fell off the status bar.
 - Resetting a console closed the SSH connection.
 - Three Ctrl+D presses closed a console without asking.
-- Ctrl+Right went from console 1 to 10. It now follows the tab order.
+- The key for the next console went from console 1 to 10. It now follows the tab order.
 - Ctrl+Alt+R typed `clear && reset` into the running program.
 - The help screen had its top cut off and could not be closed with q or Esc.
 - Starting the consoles again skipped console 1 while console 10 was running.
