@@ -71,14 +71,19 @@ test_an_update_that_fails_keeps_the_old_version() {
     version_is "$OLD_VERSION"
 }
 
+# The installer stops at the first file in lib, after the status bar and the version.
+full_disk() {
+    printf '#!/bin/bash\ncase "${!#}" in */.tmux-persistent-console/lib/*) echo "cp: No space left on device" >&2; exit 1 ;; esac\nexec /bin/cp "$@"\n' > "$WORK/bin/cp"
+    chmod +x "$WORK/bin/cp"
+}
+
 # The version is in the ninth file of the list, so it is new long before the rest.
 test_an_update_that_stops_halfway_is_finished_by_the_next() {
     install "$SRC"
     build_release 99.0.0
     printf '\n# from the new version\n' >> "$RELEASE/src/lib/commands.sh"
     seal_release
-    printf '#!/bin/bash\ncase "${!#}" in */.tmux-persistent-console/lib/*) echo "cp: No space left on device" >&2; exit 1 ;; esac\nexec /bin/cp "$@"\n' > "$WORK/bin/cp"
-    chmod +x "$WORK/bin/cp"
+    full_disk
     update 1 "has stopped, see above. Run it again: ptty update"
     version_is 99.0.0
     not grep -q "from the new version" "$HOME/.tmux-persistent-console/lib/commands.sh" || fail "the update did not stop halfway"
@@ -89,6 +94,41 @@ test_an_update_that_stops_halfway_is_finished_by_the_next() {
     update 0 "is now v99.0.0."
     grep -q "from the new version" "$HOME/.tmux-persistent-console/lib/commands.sh" || fail "old files stay"
     update 0 "pTTY v99.0.0 is current."
+}
+
+# GitHub answers with an old copy for a while.
+test_an_old_answer_does_not_hide_a_stopped_update() {
+    install "$SRC"
+    build_release 99.0.0
+    full_disk
+    update 1 "has stopped, see above. Run it again: ptty update"
+    rm "$WORK/bin/cp"
+    build_release 98.0.0
+    update 1 "has stopped halfway, and GitHub still answers with v98.0.0. Try again later" --check
+    update 1 "has stopped halfway, and GitHub still answers with v98.0.0. Try again later"
+    version_is 99.0.0
+}
+
+# stopped_and_repeated [option...]: the second run gets no options.
+stopped_and_repeated() {
+    full_disk
+    (cd "$SRC" && CI=1 bash install.sh "$@") > "$WORK/install.log" 2>&1 && fail "it did not stop"
+    [ -e "$HOME/.tmux-persistent-console/.no-systemd" ] || fail "the choice about systemd is not kept"
+    rm "$WORK/bin/cp"
+    install "$SRC"
+    grep -qx PTTY_ICONS=on "$HOME/.config/ptty/config" || fail "the icons are gone"
+}
+
+test_a_stopped_installation_keeps_the_choices() {
+    touch "$HOME/.bashrc"
+    stopped_and_repeated --no-systemd --icons on
+}
+
+test_a_stopped_upgrade_from_v0_2_1_keeps_the_icons() {
+    [ -n "$OLD" ] || skip "the tag v0.2.1 is missing, get it with: git fetch --tags"
+    touch "$HOME/.bashrc"
+    install "$OLD"
+    stopped_and_repeated
 }
 
 open_help() { key C-F12; expect "help opens" sees "github.com/zentala/pTTY"; }

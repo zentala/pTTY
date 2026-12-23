@@ -94,8 +94,8 @@ console with `exit` or `Ctrl+B D` ends the connection. These get no console:
 - a terminal of the type `dumb`, which is a program such as Emacs
 
 In every other case the user gets a normal shell: a file of pTTY is missing or damaged, tmux is missing, fails or does not answer for 5 seconds, or the console
-closes. A line says that no console is open, unless the damaged file is the one that would
-say it. `ssh -t HOST bash`, `ssh HOST COMMAND` and `ssh HOST ptty set login off` work in all
+closes. A line says that no console is open, unless the damaged file is one that the line
+itself needs. `ssh -t HOST bash`, `ssh HOST COMMAND` and `ssh HOST ptty set login off` work in all
 of them. The exceptions are in [if pTTY breaks](remote-access.md#if-ptty-breaks).
 
 ## Settings

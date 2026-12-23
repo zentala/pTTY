@@ -70,6 +70,9 @@ cmd_update() {
     elif [ -z "$unfinished" ] && [ "$PUBLISHED" = "$installed" ]; then
         echo "pTTY v$installed is current."
     elif is_newer "$installed" "$PUBLISHED"; then
+        # GitHub can answer with an old copy for some minutes after a release.
+        [ ! -e "$DIR/.unfinished" ] ||
+            die 1 "the installation of v$installed has stopped halfway, and GitHub still answers with v$PUBLISHED. Try again later: ptty update"
         echo "pTTY v$installed is newer than the published v$PUBLISHED."
     elif [ $# -gt 0 ]; then
         echo "pTTY v$PUBLISHED is out, you have v$installed. Update with: ptty update"
