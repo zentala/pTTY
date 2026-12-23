@@ -1,5 +1,5 @@
 /** Which console is open, what state each tab is in, and what the screen shows. */
-import { CONSOLES, frameAt, screenOf, STATE_NAMES, type Recording, type State } from '../lib/screens'
+import { CONSOLES, frameAt, STATE_NAMES, type Recording, type State } from '../lib/screens'
 import type { Clock } from './clock'
 
 const SHELL = 'bash'
@@ -106,7 +106,7 @@ export class Consoles {
   }
 
   private rows(recording: Recording) {
-    const frame = (name: string | number) => frameAt(recording.screens[screenOf(name)]!, this.clock.now())
+    const frame = (name: string | number) => frameAt(recording.screens[name]!, this.clock.now())
     if (this.offline) return frame('drop')
     if (this.waking && !this.popup) return frame(this.current).map(() => recording.lines.indexOf(''))
     if (!this.popup) return frame(this.current)

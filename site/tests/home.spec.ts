@@ -55,12 +55,24 @@ test.describe('the first page', () => {
     await expect(step(page, 2).locator('.cap')).toHaveText(['Ctrl', 'F2'])
     await expect(step(page, 3).locator('.cap')).toHaveText(['Ctrl', 'F5'])
     await expect(step(page, 1).locator('code')).toHaveText('ssh -t server ptty')
+    await expect(step(page, 5).locator('code')).toHaveText('ssh -t server ptty 1')
     await expect(page.locator('[data-step] .say:visible')).toHaveCount(1)
   })
 
-  test('says that console 1 is a simplified picture, and where the recorded one is', async ({ page }) => {
-    await expect(page.locator('[data-tour]')).toContainText('A simplified picture.')
+  test('says that the screens are recorded and which programs are scripts', async ({ page }) => {
+    await expect(page.locator('[data-tour]')).toContainText('Recorded from the real program.')
+    await expect(page.locator('[data-tour]')).toContainText('scripts that print fixed text')
+    await expect(page.locator('[data-tour]')).not.toContainText('simplified')
     await expect(page.locator('[data-tour] a[href="/use/#try"]')).toBeVisible()
+  })
+
+  test('the server shows the number that the recorded screen shows', async ({ page }) => {
+    const onScreen = Number(/(\d+) of 480/.exec(await page.locator('[data-screen]').innerText())?.[1])
+    expect(onScreen).toBeGreaterThan(0)
+    expect(await count(page)).toBe(onScreen)
+    await step(page, 2).click()
+    await expect(page.locator('[data-screen]')).toContainText('Run this command?')
+    expect(await count(page)).toBe(onScreen)
   })
 
   test('a step shows its console and lights its tab', async ({ page }) => {
@@ -71,7 +83,7 @@ test.describe('the first page', () => {
     await expect(page.locator('[data-say]')).toContainText('Amber means')
   })
 
-  test('without a connection the screen says so, and coming back shows the same console', async ({ page }) => {
+  test('without a connection the screen says so, and coming back shows console 1', async ({ page }) => {
     await step(page, 4).click()
     await expect(page.locator('[data-stage]')).toHaveClass(/offline/)
     await expect(page.locator('[data-wire] .off')).toBeVisible()

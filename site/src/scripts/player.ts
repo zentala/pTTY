@@ -89,7 +89,7 @@ cutButton.addEventListener('click', () => {
   const connected = consoles.offline
   setLine(connected)
   if (!connected) return tell('The connection is gone. The consoles still run on the server.')
-  tell(clock.now() > cutAt ? 'Connected. The agent never stopped.' : 'Connected. Playback is paused, so nothing moved.')
+  tell(clock.now() > cutAt ? 'Connected. The upgrade never stopped.' : 'Connected. Playback is paused, so nothing moved.')
 })
 WIDE.addEventListener('change', load)
 

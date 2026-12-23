@@ -4,9 +4,9 @@ import { expect, test, type Page } from '@playwright/test'
 const key = (page: Page, n: number) => page.locator(`[data-key='${n}']`)
 const tab = (page: Page, n: number) => page.locator(`.monitor [data-tab='${n}']:visible`)
 const screen = (page: Page) => page.locator('.monitor .terminal:visible')
-/** Long enough for three files. */
+/** Long enough for a few steps of the meter. */
 const CUT_MS = 5000
-const filesDone = async (page: Page) => Number(/(\d+) of 60 files/.exec(await screen(page).innerText())?.[1])
+const packagesDone = async (page: Page) => Number(/(\d+) of 480/.exec(await screen(page).innerText())?.[1])
 const isOpen = (page: Page, n: number) => expect(key(page, n)).toHaveAttribute('aria-pressed', 'true')
 
 test.beforeEach(async ({ page }) => {
@@ -108,7 +108,7 @@ test('digits can be switched off', async ({ page }) => {
 
 test('the work goes on while the line is cut, and the button says what it will do', async ({ page }) => {
   await key(page, 1).click()
-  const before = await filesDone(page)
+  const before = await packagesDone(page)
   await expect(page.locator('[data-cut] [data-show]:visible')).toHaveText('Cut the connection')
   await page.locator('[data-cut]').click()
   await expect(page.locator('[data-cut] [data-show]:visible')).toHaveText('Connect again')
@@ -117,10 +117,10 @@ test('the work goes on while the line is cut, and the button says what it will d
   await page.waitForTimeout(CUT_MS)
   await page.locator('[data-cut]').click()
   // Read once: a later read would also pass when the work only resumed now.
-  const after = await filesDone(page)
-  // One file could fall into the moments around the cut, so ask for more.
+  const after = await packagesDone(page)
+  // One step of the meter could fall into the moments around the cut, so ask for more.
   expect(after).toBeGreaterThan(before + 1)
-  await expect(page.locator('[data-caption]')).toHaveText('Connected. The agent never stopped.')
+  await expect(page.locator('[data-caption]')).toHaveText('Connected. The upgrade never stopped.')
 })
 
 test.describe('copying', () => {

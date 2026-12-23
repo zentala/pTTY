@@ -2,23 +2,16 @@
 /**
  * The guided demo: five steps on the left, each with its keys; one small
  * terminal on the right; under it the server, which never stops counting.
- * Behaviour: src/scripts/stage.ts. Story and stand-in: src/lib/tour.ts.
+ * Behaviour: src/scripts/stage.ts. Story: src/lib/tour.ts. Screens: src/data/stage.json.
  */
-import narrow from '../data/screens-48.json'
-import { frameAt, OPENING_SECOND, type Recording } from '../lib/screens'
-import { FIRST_TABS, packagesDone, PACKAGES, STAGE_COLS, STAGE_ROWS, STAND_IN, upgradeRows } from '../lib/tour'
+import stage from '../data/stage.json'
+import type { Recording } from '../lib/screens'
+import { FIRST_TABS, OPENING_SECOND, packagesDone, PACKAGES, sceneRows } from '../lib/tour'
 import Icon from './Icon.astro'
 import TourSteps from './TourSteps.astro'
 
-const recording = narrow as unknown as Recording
-/** Rows cut from a recorded screen, padded to the height of the stage. */
-const cut = (screen: string, from: number) => {
-  const rows = frameAt(recording.screens[screen]!, OPENING_SECOND).slice(from, from + STAGE_ROWS)
-  return rows.map((line) => recording.lines[line]!)
-}
-const blank = Array<string>(STAGE_ROWS).fill('')
-const scenes = { question: cut('2', 4), fresh: cut('9', 0), lost: cut('drop', 0), blank }
-const done = packagesDone(0)
+const recording = stage as unknown as Recording
+const done = packagesDone(recording, OPENING_SECOND)
 const LABEL = 'A small terminal. Console 1 runs a system upgrade. Ten numbered tabs below: 1 is lit, 2 is amber, 5 to 10 are dark.'
 ---
 
@@ -27,9 +20,9 @@ const LABEL = 'A small terminal. Console 1 runs a system upgrade. Ten numbered t
 
   <div class="stage" data-stage>
     <p class="place"><Icon name="laptop" />Your laptop</p>
-    <div class="terminal" style={`--cols: ${STAGE_COLS}`}>
+    <div class="terminal" style={`--cols: ${recording.cols}`}>
       <pre role="img" aria-label={LABEL} data-screen>{
-        upgradeRows(done).map((row) => <span class="row" set:html={row} />)
+        sceneRows(recording, 'upgrade', OPENING_SECOND).map((row) => <span class="row" set:html={row} />)
       }<span class="bar" aria-hidden="true"><span>{
         FIRST_TABS.map((state, i) => <span class="tab" data-tab={i + 1} data-state={state}>{` ${i + 1} `}</span>)
       }</span><span><span class="tab" data-state="tool"> ≡ </span><span class="tab" data-state="tool"> ? </span></span></span></pre>
@@ -52,16 +45,12 @@ const LABEL = 'A small terminal. Console 1 runs a system upgrade. Ten numbered t
       <span data-show="pause"><Icon name="pause" />Pause</span>
       <span data-show="replay"><Icon name="replay" />Play again</span>
     </button>
-    {
-      STAND_IN && (
-        <p class="small soft">
-          A simplified picture. <a href="/use/#try">Try the recorded screen</a>
-        </p>
-      )
-    }
+    <p class="small soft">
+      Recorded from the real program. The upgrade and the agent are scripts that print fixed text.
+      <a href="/use/#try">Try the keys</a>
+    </p>
   </div>
   <p class="hidden" role="status" data-say></p>
-  <script type="application/json" data-scenes set:html={JSON.stringify(scenes)} />
 </div>
 
 <script>

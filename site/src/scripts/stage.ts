@@ -2,8 +2,9 @@
  * The guided demo of the first page. A step shows its caption and its keys first;
  * a moment later it acts on the stage. The server's meter never waits for a step.
  */
-import type { State } from '../lib/screens'
-import { FIRST_TABS, packagesDone, PACKAGES, STEPS, tabsAfter, upgradeRows, type Scene } from '../lib/tour'
+import recorded from '../data/stage.json'
+import type { Recording, State } from '../lib/screens'
+import { FIRST_TABS, OPENING_SECOND, packagesDone, PACKAGES, sceneRows, STEPS, tabsAfter, type Scene } from '../lib/tour'
 import { Clock } from './clock'
 
 const STEP_MS = 4800
@@ -22,9 +23,11 @@ const say = find('[data-say]')
 const buttons = [...root.querySelectorAll<HTMLButtonElement>('[data-step]')]
 const rowElements = [...root.querySelectorAll<HTMLElement>('.row')]
 const tabElements = [...root.querySelectorAll<HTMLElement>('[data-tab]')]
-const recorded: Record<Exclude<Scene, 'upgrade'>, string[]> = JSON.parse(find('[data-scenes]').textContent!)
+const recording = recorded as unknown as Recording
+/** The HTML each row shows now, so that a tick replaces only rows that changed. */
+const shown = sceneRows(recording, 'upgrade', OPENING_SECOND)
 
-const clock = new Clock(0)
+const clock = new Clock(OPENING_SECOND)
 let index = 0
 let scene: Scene = 'upgrade'
 let tabs: State[] = FIRST_TABS
@@ -38,13 +41,14 @@ function tabsBefore(i: number) {
 }
 
 function paint() {
-  const done = packagesDone(clock.now())
-  const rows = scene === 'upgrade' ? upgradeRows(done) : recorded[scene]
+  const second = clock.now()
+  const done = packagesDone(recording, second)
+  const rows = sceneRows(recording, scene, second)
   rowElements.forEach((row, i) => {
-    if (row.innerHTML !== rows[i]) row.innerHTML = rows[i]!
+    if (shown[i] !== rows[i]) row.innerHTML = shown[i] = rows[i]!
   })
   // A console that starts shows a grey tab until its prompt is there.
-  tabElements.forEach((tab, i) => (tab.dataset.state = scene === 'blank' && tabs[i] === 'here' ? 'waking' : tabs[i]))
+  tabElements.forEach((tab, i) => (tab.dataset.state = scene === 'waking' && tabs[i] === 'here' ? 'waking' : tabs[i]))
   stage.classList.toggle('offline', !online)
   find('[data-meter]').style.width = `${(done / PACKAGES) * 100}%`
   find('[data-count]').textContent = String(done)
@@ -65,7 +69,7 @@ function act(i: number) {
   online = step.open !== undefined
   if (step.open) tabs = tabsAfter(tabsBefore(i), step.open)
   const wakes = step.scene === 'fresh' && !CALM.matches
-  scene = wakes ? 'blank' : step.scene
+  scene = wakes ? 'waking' : step.scene
   paint()
   if (wakes) window.setTimeout(() => wake(i), WAKE_MS)
 }
@@ -87,7 +91,7 @@ function show(i: number, lead: number) {
   screen.setAttribute('aria-label', `A small terminal. ${step.say}`)
   const before = STEPS[i - 1]
   online = before?.open !== undefined
-  scene = before?.scene ?? 'blank'
+  scene = before?.scene ?? 'laptop'
   tabs = tabsBefore(i)
   paint()
   if (step.watch) {

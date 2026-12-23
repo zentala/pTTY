@@ -1,8 +1,17 @@
 ---
 /** Leaving, and what ends a program: said once, with a mark on every line. */
-import { CONNECT } from '../lib/links'
-import Command from './Command.astro'
+import narrow from '../data/screens-48.json'
+import type { Recording } from '../lib/screens'
 import Icon from './Icon.astro'
+import Screen from './Screen.astro'
+
+const recording = narrow as unknown as Recording
+/** The command, the three lines of the note, and the prompt of the laptop. */
+const LEAVE_ROWS = 5
+/** The longest of those lines, so the note is set as large as its column allows. */
+const LEAVE_COLS = 42
+const LEAVE_LABEL =
+  'A terminal on your laptop after exit. It says: Console 3 keeps running on this server. Come back: the same ssh command.'
 
 const KEEPS = ['The connection drops', 'Wi-Fi or VPN changes', 'The laptop sleeps or restarts', 'You close the window', 'You type exit']
 const ENDS = [
@@ -39,8 +48,8 @@ const ENDS = [
       </div>
       <div class="leave" id="leave">
         <h3 class="with-icon"><Icon name="leave" />Leave with exit</h3>
-        <p><code>exit</code> leaves. It asks nothing, and everything keeps running. Come back with the same command:</p>
-        <Command text={CONNECT} label="Connect command" />
+        <p><code>exit</code> leaves a console. It asks nothing and closes nothing. Your laptop then shows:</p>
+        <Screen recording={recording} screen="leave" rows={[0, LEAVE_ROWS]} cols={LEAVE_COLS} label={LEAVE_LABEL} />
       </div>
     </div>
   </div>
@@ -88,6 +97,13 @@ const ENDS = [
   }
   .leave p {
     margin-bottom: 0.875rem;
+  }
+  /* One tone above the black band, so the laptop's terminal has an edge. */
+  .leave :global(.terminal) {
+    background: var(--bar);
+  }
+  .leave :global(.terminal pre) {
+    padding-bottom: calc(var(--cell) * 0.5);
   }
   @media (min-width: 60.0625rem) {
     .fate {

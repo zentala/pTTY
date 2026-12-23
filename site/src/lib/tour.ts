@@ -1,24 +1,24 @@
 /**
- * The guided demo of the first page: five steps, one idea each.
- *
- * CAVEAT: console 1 is a STAND-IN. Its lines (`upgradeRows`) are written by hand,
- * because no recording of a system upgrade exists yet. Everything else on the
- * stage is cut from the recordings in src/data. While `STAND_IN` is true the page
- * says that the picture is simplified. TODO(coordinator): record console 1 running
- * the staged upgrade at 48 columns, feed it in Tour.astro, set STAND_IN to false.
+ * The guided demo of the first page: five steps, one idea each. Every screen on
+ * its stage is recorded from the real program (src/data/stage.json, made by
+ * capture/capture.py): a new server with four consoles awake and six asleep.
  */
 import type { IconName } from './icons'
-import type { State } from './screens'
+import { frameAt, type Recording, type State } from './screens'
 
-export const STAND_IN = true
-export const STAGE_COLS = 48
+/** Rows of the recorded screen above the status bar. */
 export const STAGE_ROWS = 7
 export const PACKAGES = 480
-const DONE_AT_START = 96
-const PER_SECOND = 3.2
-const METER_CELLS = 30
+/** The page opens on an upgrade that already runs. */
+export const OPENING_SECOND = 30
 
-export type Scene = 'upgrade' | 'question' | 'fresh' | 'blank' | 'lost'
+export type Scene = 'laptop' | 'upgrade' | 'question' | 'waking' | 'fresh' | 'lost'
+
+/**
+ * The recorded screen of each scene. A console that wakes has none: its screen
+ * is empty for a moment, then it is the recorded screen of `fresh`.
+ */
+const SCREEN: Record<Exclude<Scene, 'waking'>, string> = { laptop: 'laptop', upgrade: '1', question: '2', fresh: '5', lost: 'drop' }
 
 /** What a step does to the stage, a moment after its caption appears. */
 export interface Step {
@@ -40,7 +40,7 @@ export const STEPS: Step[] = [
   { name: 'Switch', keys: ['Ctrl', 'F2'], say: 'One key per console. Amber means: this one waits for you.', open: 2, scene: 'question', watch: 2 },
   { name: 'Wake', keys: ['Ctrl', 'F5'], say: 'A dark tab is a sleeping console. It starts when you go to it.', open: 5, scene: 'fresh', watch: 5 },
   { name: 'Lose the connection', icon: 'cut', say: 'The Wi-Fi is gone. The server keeps working.', scene: 'lost' },
-  { name: 'Come back', command: 'ssh -t server ptty', say: 'Same command, same console. The upgrade never stopped.', open: 1, scene: 'upgrade' },
+  { name: 'Come back', command: 'ssh -t server ptty 1', say: 'Console 1 again. The upgrade never stopped.', open: 1, scene: 'upgrade' },
 ]
 
 /** A new server: four consoles run, six sleep. Console 2 has rung the bell. */
@@ -58,16 +58,16 @@ export function tabsAfter(tabs: State[], open: number): State[] {
   })
 }
 
-/** Packages done after so many seconds on the server's clock. */
-export function packagesDone(seconds: number) {
-  return Math.min(PACKAGES, DONE_AT_START + Math.floor(seconds * PER_SECOND))
+/** The rows of a scene as HTML, at a moment on the server's clock. */
+export function sceneRows(recording: Recording, scene: Scene, second: number): string[] {
+  if (scene === 'waking') return Array<string>(STAGE_ROWS).fill('')
+  const frames = recording.screens[SCREEN[scene]]!
+  const rows = scene === 'upgrade' ? frameAt(frames, second) : frames.at(-1)![1]
+  return rows.slice(0, STAGE_ROWS).map((line) => recording.lines[line]!)
 }
 
-/** STAND-IN: console 1 as HTML rows, in the colours of terminal.css. */
-export function upgradeRows(done: number): string[] {
-  const cells = Math.round((done / PACKAGES) * METER_CELLS)
-  const meter = `<i class="f114">${'#'.repeat(cells)}</i><i class="f242">${'-'.repeat(METER_CELLS - cells)}</i>`
-  const rows = ['dev@server:~$ sudo apt full-upgrade', '', '  Upgrading the system', `  ${meter}  ${done} of ${PACKAGES}`]
-  if (done >= PACKAGES) rows.push('', 'dev@server:~$ ')
-  return [...rows, ...Array<string>(STAGE_ROWS).fill('')].slice(0, STAGE_ROWS)
+/** Packages done, read from the meter on the recorded screen of console 1. */
+export function packagesDone(recording: Recording, second: number) {
+  const meter = new RegExp(`(\\d+) of ${PACKAGES}`).exec(sceneRows(recording, 'upgrade', second).join('\n'))
+  return meter ? Number(meter[1]) : 0
 }

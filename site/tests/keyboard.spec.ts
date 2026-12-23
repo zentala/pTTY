@@ -10,9 +10,9 @@ const IN_LIST: Record<string, RegExp> = {
   'needs-you': /needs you/,
   asleep: /asleep/,
   idle: /idle/,
-  running: /claude|codex|vite|less/,
-  under: /idle|claude|codex|vite|less/,
-  waking: /idle|claude|codex|vite|less/,
+  running: /apt|codex|vite|less/,
+  under: /idle|apt|codex|vite|less/,
+  waking: /idle|apt|codex|vite|less/,
 }
 
 test.beforeEach(async ({ page }) => {
@@ -63,7 +63,7 @@ test('a key pressed without a connection is announced', async ({ page }) => {
   await expect(page.locator('[data-say]')).toContainText('console 5')
 })
 
-test('a paused page does not claim that the agent went on', async ({ page }) => {
+test('a paused page does not claim that the upgrade went on', async ({ page }) => {
   await page.locator('[data-pause]').click()
   await page.locator('[data-cut]').click()
   await page.locator('[data-cut]').click()
