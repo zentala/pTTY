@@ -24,9 +24,6 @@ UPGRADE = "sudo apt full-upgrade"
 UPGRADE_SECONDS = 154
 # The small screen of the first page: seven rows and the bar.
 STAGE_SIZE = (48, 8)
-# NOTE(intent): a console that starts shows its prompt within a moment, so its
-# film is short and has many frames a second.
-WAKE_SECONDS, WAKE_FRAME = 3, 0.05
 
 
 def type_in(console, command, folder="~"):
@@ -123,7 +120,7 @@ def record(cols, rows):
 
 
 def record_stage():
-    """The first page: a new server. Four consoles run, six sleep, one of them wakes."""
+    """The first page: a new server. Four consoles run, six sleep, one of them has just woken."""
     prepare()
     run("bash", str(APP / "setup.sh"))
     screen = Screen(*STAGE_SIZE)
@@ -137,8 +134,11 @@ def record_stage():
     screen.film("1", UPGRADE_SECONDS)
     screen.press("C-F2", wait=1.5)
     screen.still("2")
-    screen.press("C-F5", wait=0)
-    screen.film("5", WAKE_SECONDS, WAKE_FRAME)
+    # NOTE(intent): a console that starts shows its prompt within a twentieth of
+    # a second. No film catches the empty screen before it every time, so the
+    # page draws that moment itself and this is the screen that follows.
+    screen.press("C-F5", wait=1.5)
+    screen.still("5")
     screen.drop()
     screen.save(DATA / "stage.json")
 

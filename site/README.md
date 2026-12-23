@@ -40,7 +40,7 @@ python3 site/capture/capture.py
 
 | File | Page | What it holds |
 |---|---|---|
-| `stage.json` | `/` | 48 columns, 8 rows: a new server with four consoles awake, the upgrade in console 1, the agent's question in console 2, console 5 waking, a lost connection |
+| `stage.json` | `/` | 48 columns, 8 rows: a new server with four consoles awake, the upgrade in console 1, the agent's question in console 2, console 5 just woken, the laptop before and after a lost connection |
 | `screens-80.json`, `screens-48.json` | `/use/` | every console, the manager, the help, a lost connection, the note after `exit` |
 | `remote.json` | `/agents/` | what four `ptty` commands print |
 

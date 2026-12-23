@@ -48,13 +48,13 @@ class Screen:
     def still(self, name):
         self.screens[name] = [[0, self.grab()]]
 
-    def film(self, name, seconds, every=FRAME_SECONDS):
+    def film(self, name, seconds):
         frames, start = [], time.time()
         while (now := time.time() - start) < seconds:
             rows = self.grab()
             if not frames or frames[-1][1] != rows:
                 frames.append([round(now, 2), rows])
-            time.sleep(every)
+            time.sleep(FRAME_SECONDS)
         self.screens[name] = frames
 
     def drop(self):
