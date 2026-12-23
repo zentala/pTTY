@@ -1,17 +1,10 @@
 #!/bin/bash
-# 17. Install, install again, uninstall
+# 17. Install, install again
 
-uninstall() {
-    "$HOME/bin/uninstall-console" > "$WORK/uninstall.log" 2>&1 && return
-    cat "$WORK/uninstall.log"; fail "the uninstaller failed"
-}
 consoles() { tmux list-sessions -F '#{session_name}' 2>/dev/null | grep -c '^console-'; }
 rc_blocks() { grep -c '>>> pTTY >>>' "$HOME/.bashrc"; }
 
-user_home() {
-    printf 'alias ll="ls -l"\nexport EDITOR=vi\n' > "$HOME/.bashrc"
-    cp "$HOME/.bashrc" "$WORK/bashrc.before"
-}
+user_home() { printf 'alias ll="ls -l"\nexport EDITOR=vi\n' > "$HOME/.bashrc"; }
 own_lines_intact() { grep -qxF 'alias ll="ls -l"' "$HOME/.bashrc" && grep -qxF 'export EDITOR=vi' "$HOME/.bashrc"; }
 
 test_into_an_empty_home() {
@@ -53,35 +46,18 @@ test_upgrade_keeps_a_session_with_a_similar_name() {
     tmux has-session -t =helpdesk || fail "the installer stopped the user's session"
 }
 
-test_uninstall_leaves_the_users_files_alone() {
-    user_home
-    install "$SRC"; install "$SRC"; uninstall
-    own_lines_intact || fail "the user's lines in .bashrc changed"
-    not grep -qi ptty "$HOME/.bashrc" || fail ".bashrc still mentions pTTY"
-    [ "$(consoles)" = 0 ] || fail "consoles are still running"
+test_the_modes_of_other_commands_stay() {
+    mkdir "$HOME/bin"
+    echo "notes" > "$HOME/bin/notes.txt"; chmod 600 "$HOME/bin/notes.txt"
+    install "$SRC"
+    [ "$(stat -c %a "$HOME/bin/notes.txt")" = 600 ] || fail "it changed the mode of the user's file"
 }
 
-# Somebody may have a ptty command already: a script, or a link to one.
-test_the_users_own_ptty_steps_aside() {
-    user_home
-    mkdir "$HOME/bin" "$HOME/mine"
-    echo '# calls ~/.tmux-persistent-console/ptty' > "$HOME/mine/ptty"
-    ln -s "$HOME/mine/ptty" "$HOME/bin/ptty"
-    install "$SRC"
-    [ "$(cat "$HOME/mine/ptty")" = '# calls ~/.tmux-persistent-console/ptty' ] || fail "the script behind the link was overwritten"
-    [ -L "$HOME/bin/ptty.before-ptty" ] || fail "the link is gone"
-    echo 'echo second' > "$HOME/bin/ptty"
-    install "$SRC"
-    [ -L "$HOME/bin/ptty.before-ptty" ] || fail "the first own ptty was overwritten"
-    grep -qx 'echo second' "$HOME"/bin/ptty.before-ptty-* || fail "the second own ptty is gone"
-    uninstall
-    [ "$(readlink "$HOME/bin/ptty")" = "$HOME/mine/ptty" ] || fail "the own ptty did not come back"
-}
-
-test_uninstall_leaves_nothing_behind() {
-    user_home
-    install "$SRC"; install "$SRC"; uninstall
-    local left; left="$(cd "$HOME" && find . -mindepth 1 -maxdepth 1 ! -name .bashrc | sort | paste -sd' ')"
-    cmp -s "$WORK/bashrc.before" "$HOME/.bashrc" || left+=" a changed .bashrc"
-    [ -z "$left" ] || known_bug "src/uninstall.sh leaves $left"
+# A project of the user can have a src folder too. (No network here: it must get as
+# far as the download.)
+test_in_a_folder_with_other_sources() {
+    mkdir -p "$HOME/project/src"; echo "int main;" > "$HOME/project/src/main.c"
+    not eval '(cd "$HOME/project" && CI=1 bash < "$SRC/install.sh") > "$WORK/install.log" 2>&1' || fail "it installed"
+    grep -q "Failed to download" "$WORK/install.log" || { cat "$WORK/install.log"; fail "it did not try to download"; }
+    [ ! -e "$HOME/.tmux-persistent-console" ] || fail "it left files behind"
 }

@@ -42,9 +42,9 @@ for arg in "$@"; do
 Usage: install.sh [--dry-run] [--update] [--no-systemd] [--version] [--help]
 
   --dry-run     Show what would happen without changing anything
-  --update      Refresh an existing install: skip dependency installs, replace
-                installed files, remove files dropped from the release, reload
-                the live tmux config (sessions keep running)
+  --update      Refresh an existing install: do not install fzf, replace the
+                installed files, delete those of older versions, reload the
+                live tmux config (sessions keep running)
   --no-systemd  Skip systemd user service setup and create sessions directly
   --version     Print version and exit
   --help        This help
@@ -60,6 +60,23 @@ done
 # Configuration
 INSTALL_DIR="$HOME/.tmux-persistent-console"
 BIN_DIR="$HOME/bin"
+UNIT="$HOME/.config/systemd/user/tmux-console.service"
+
+# What goes into $INSTALL_DIR. Keep tools/gen-sha256sums.sh in step.
+FILES=(
+    setup.sh connect.sh tmux.conf tmux-console.service uninstall.sh safe-exit.sh
+    help-reference.sh status-format-v4.tmux mission-control.sh popup.sh
+    restart-confirm.sh restart-session.sh ptty doctor.sh
+    lib/session-list.sh lib/ptty-common.sh lib/ptty-list.sh lib/ptty-read.sh
+    lib/ptty-send.sh lib/ptty-wait.sh lib/rc-files.sh lib/tmux-conf.sh lib/commands.sh
+)
+# What earlier versions put there. An upgrade deletes these.
+RETIRED=(
+    click-session.sh console-help.sh console-help-old-backup.sh help-console.sh
+    help-console-old-backup.sh shortcuts-popup.sh status-bar.sh status-bar-legacy.sh
+    status-format-v3.tmux theme-config.sh
+    tui/tui-core.sh tui/tui-dialogs.sh tui/tui-list.sh tui/tui-menu.sh tui/tui-status.sh
+)
 
 echo -e "${BLUE}==================================="
 echo -e "  pTTY INSTALLER v$PTTY_VERSION"
@@ -69,10 +86,10 @@ echo ""
 if [ "$DRY_RUN" -eq 1 ]; then
     echo -e "${YELLOW}DRY-RUN MODE — would perform:${NC}"
     echo "  0. Request sudo up front if package installs are needed"
-    echo "  1. Install missing deps:           tmux, fzf, gum (via apt/yum/pacman/brew)"
+    echo "  1. Install missing deps:           tmux, fzf (via apt/yum/pacman/brew)"
     echo "  2. Create directories:             $INSTALL_DIR, $BIN_DIR"
     echo "  3. Copy scripts:                   src/* → $INSTALL_DIR/"
-    echo "  4. Install tmux.conf:              $INSTALL_DIR/tmux.conf → ~/.tmux.conf (backup made)"
+    echo "  4. Install tmux.conf:              $INSTALL_DIR/tmux.conf → ~/.tmux.conf (your own is kept)"
     echo "  5. Add PATH + safe-exit hooks to:  ~/.bashrc, ~/.zshrc, ~/.zshenv"
     echo "  6. Install systemd user service:   ~/.config/systemd/user/tmux-console.service"
     echo "  7. Enable user lingering:          loginctl enable-linger \$USER"
@@ -85,46 +102,25 @@ if [ "$DRY_RUN" -eq 1 ]; then
     exit 0
 fi
 
-# Warn if a legacy install layout is still around
-if [ -d "$HOME/.vps/sessions" ]; then
-    echo -e "${YELLOW}⚠️  Legacy install detected at ~/.vps/sessions${NC}"
-    echo -e "${YELLOW}   You can safely remove it after this install finishes:${NC}"
-    echo -e "${YELLOW}     rm -rf ~/.vps/sessions${NC}"
-    echo ""
-fi
-
 # Detect container / CI environments.
 CONTAINER_CI=0
-SKIP_TUI_DEPS=0
+SKIP_FZF=0
 if [ -f /.dockerenv ] || [ -n "${CI:-}" ] || [ -n "${CONTAINER:-}" ]; then
     CONTAINER_CI=1
-    SKIP_TUI_DEPS=1
-    echo -e "${YELLOW}📦 Container/CI environment detected — skipping optional TUI deps (gum, fzf)${NC}"
-    echo -e "${YELLOW}   Set SKIP_TUI_DEPS=0 to force install them.${NC}"
+    SKIP_FZF=1
+    echo -e "${YELLOW}📦 Container/CI environment detected — fzf is not installed for you${NC}"
 fi
 
 if [ "$UPDATE_MODE" -eq 1 ]; then
-    SKIP_TUI_DEPS=1
+    SKIP_FZF=1
     echo -e "${YELLOW}🔄 Update mode — refreshing installed files, dependencies untouched${NC}"
 fi
+! command -v fzf &> /dev/null || SKIP_FZF=1
 
 # Request sudo up front (once) if a later step is going to need it, instead of
-# prompting mid-install. Only ask when a package manager install is actually
-# on the path: tmux missing, or TUI deps (fzf/gum, apt/snap) will be installed.
-NEEDS_SUDO=0
-if [[ "$OSTYPE" != "darwin"* ]]; then
-    if ! command -v tmux &> /dev/null; then
-        NEEDS_SUDO=1
-    fi
-    if [ "$SKIP_TUI_DEPS" -eq 0 ]; then
-        NEEDS_SUDO=1
-    fi
-fi
-
-if [ "$NEEDS_SUDO" -eq 1 ]; then
-    # Files downloaded below (gum tarball, remote pTTY scripts) are sha256
-    # verified before use — sudo only ever installs or moves checked bytes.
-    echo -e "${YELLOW}🔑 This install needs sudo to install missing packages (tmux/fzf/gum) via your package manager.${NC}"
+# prompting mid-install.
+if [[ "$OSTYPE" != "darwin"* ]] && { ! command -v tmux &> /dev/null || [ "$SKIP_FZF" -eq 0 ]; }; then
+    echo -e "${YELLOW}🔑 This install needs sudo to install missing packages (tmux/fzf) via your package manager.${NC}"
     if [ -t 0 ]; then
         sudo -v || { echo -e "${RED}❌ sudo access is required but was not granted.${NC}"; exit 1; }
     else
@@ -210,145 +206,42 @@ if ! tmux_version_ge "$TMUX_VERSION" "$MIN_TMUX_VERSION"; then
 fi
 echo -e "${GREEN}✅ tmux version OK: $TMUX_VERSION${NC}"
 
-# Install TUI tools (gum, fzf)
-echo -e "${YELLOW}🎨 Installing TUI enhancements...${NC}"
-
-if [ "$SKIP_TUI_DEPS" -eq 1 ]; then
-    echo -e "${YELLOW}  ⏭️  Skipping TUI deps (container/CI mode)${NC}"
-else
-
-# Install fzf (fuzzy finder)
-if ! command -v fzf &> /dev/null; then
-    echo -e "${YELLOW}  Installing fzf...${NC}"
-    if [[ "$OSTYPE" == "linux-gnu"* ]]; then
-        if command -v apt-get &> /dev/null; then
-            sudo apt-get install -y fzf
-        elif command -v yum &> /dev/null; then
-            sudo yum install -y fzf
-        elif command -v pacman &> /dev/null; then
-            sudo pacman -S fzf
-        else
-            echo -e "${YELLOW}  ⚠️  fzf not available in package manager, trying git install...${NC}"
-            echo -e "${YELLOW}  ⚠️  unpinned: cloning fzf's default branch tip, not a tagged release${NC}"
-            git clone --depth 1 https://github.com/junegunn/fzf.git ~/.fzf && ~/.fzf/install --bin
-        fi
-    elif [[ "$OSTYPE" == "darwin"* ]]; then
-        if command -v brew &> /dev/null; then
-            brew install fzf
-        fi
-    fi
-    [ -f ~/.fzf.bash ] && source ~/.fzf.bash
-    echo -e "${GREEN}  ✅ fzf installed${NC}"
-else
-    echo -e "${GREEN}  ✅ fzf already installed${NC}"
-fi
-
-# Install gum (modern TUI)
-# Pinned to v0.14.0; sha256 taken from the release's own checksums.txt
-# (https://github.com/charmbracelet/gum/releases/download/v0.14.0/checksums.txt).
-GUM_VERSION="0.14.0"
-GUM_TARBALL="gum_${GUM_VERSION}_Linux_x86_64.tar.gz"
-GUM_SHA256="bf93c39d706fbb48883d983b3a71cd8b1617599a70204953573b66ed0c133630"
-
-download_gum_tarball() {
-    # Stage in a private, unpredictable directory (0700) instead of fixed /tmp
-    # paths. This keeps the sha256-verified artifact and the extracted binary
-    # out of reach of other local users: on a shared host, predictable /tmp
-    # names let an attacker win a race between extraction and the privileged
-    # `sudo mv`, substituting their own binary into /usr/local/bin (CWE-377).
-    local staging
-    staging="$(mktemp -d)" || return 1
-    # shellcheck disable=SC2064
-    trap "rm -rf '$staging'" RETURN
-
-    local dest="$staging/gum.tar.gz"
-    if ! wget -q "https://github.com/charmbracelet/gum/releases/download/v${GUM_VERSION}/${GUM_TARBALL}" -O "$dest"; then
-        echo -e "${RED}  ❌ Failed to download $GUM_TARBALL${NC}"
-        return 1
-    fi
-    local actual_sha256
-    actual_sha256="$(sha256sum "$dest" | awk '{print $1}')"
-    if [ "$actual_sha256" != "$GUM_SHA256" ]; then
-        echo -e "${RED}  ❌ sha256 mismatch for $GUM_TARBALL${NC}"
-        echo -e "${RED}     expected: $GUM_SHA256${NC}"
-        echo -e "${RED}     actual:   $actual_sha256${NC}"
-        return 1
-    fi
-    tar -xzf "$dest" -C "$staging"
-    sudo mv "$staging/gum" /usr/local/bin/
-}
-
-if ! command -v gum &> /dev/null; then
-    echo -e "${YELLOW}  Installing gum...${NC}"
-    if [[ "$OSTYPE" == "linux-gnu"* ]]; then
-        # Try snap first (most modern systems)
-        if command -v snap &> /dev/null; then
-            sudo snap install gum 2>/dev/null || {
-                # Fallback to manual install
-                echo -e "${YELLOW}  ⚠️  snap failed, trying manual install...${NC}"
-                download_gum_tarball || echo -e "${YELLOW}  ⚠️  gum manual install failed, will use fallback TUI${NC}"
-            }
-        elif command -v apt-get &> /dev/null; then
-            # Debian/Ubuntu - manual install
-            download_gum_tarball || echo -e "${YELLOW}  ⚠️  gum manual install failed, will use fallback TUI${NC}"
-        else
-            echo -e "${YELLOW}  ⚠️  gum installation not available, will use fallback TUI${NC}"
-        fi
-    elif [[ "$OSTYPE" == "darwin"* ]]; then
-        if command -v brew &> /dev/null; then
-            brew install gum
-        fi
-    fi
-
-    if command -v gum &> /dev/null; then
-        echo -e "${GREEN}  ✅ gum installed${NC}"
+# fzf draws the manager (F11).
+if [ "$SKIP_FZF" -eq 0 ]; then
+    echo -e "${YELLOW}📦 Installing fzf...${NC}"
+    if command -v apt-get &> /dev/null; then
+        sudo apt-get install -y fzf
+    elif command -v yum &> /dev/null; then
+        sudo yum install -y fzf
+    elif command -v pacman &> /dev/null; then
+        sudo pacman -S fzf
+    elif command -v brew &> /dev/null; then
+        brew install fzf
     else
-        echo -e "${YELLOW}  ⚠️  gum not installed, TUI will fallback to fzf/whiptail${NC}"
+        echo -e "${YELLOW}  ⚠️  unpinned: cloning fzf's default branch tip, not a tagged release${NC}"
+        git clone --depth 1 https://github.com/junegunn/fzf.git ~/.fzf && ~/.fzf/install --bin
+        echo -e "${YELLOW}  Put ~/.fzf/bin on your PATH, or the manager (F11) does not find it.${NC}"
     fi
-else
-    echo -e "${GREEN}  ✅ gum already installed${NC}"
 fi
-fi # end SKIP_TUI_DEPS block
 
-# Create directories
-echo -e "${YELLOW}📁 Creating directories...${NC}"
-mkdir -p "$INSTALL_DIR" "$BIN_DIR"
+# Every file goes to a private folder first. So a download that fails or does not
+# match its hash leaves the installed version as it was.
+command -v sha256sum > /dev/null || sha256sum() { shasum -a 256 "$@"; } # macOS
+STAGE="$(mktemp -d)"
+trap 'rm -rf "$STAGE"' EXIT
+mkdir "$STAGE/lib"
 
-# Resolve source location: if we are running from inside a cloned repo with src/,
-# treat THAT as the source. If $PWD already IS $INSTALL_DIR (common: user cloned to
-# ~/.tmux-persistent-console then ran ./install.sh), skip the copy step entirely —
-# copying src/* over the repo root just creates phantom "modified" duplicates.
 REPO_ROOT="$(pwd)"
-
-if [ -d "$REPO_ROOT/src" ]; then
-    if [ "$REPO_ROOT" = "$INSTALL_DIR" ]; then
-        # The clone doubles as the runtime dir: tmux.conf references flat
-        # files at the repo root, so src/ must be copied over them or the
-        # runtime silently keeps running the previous version. The root
-        # copies show up as untracked files in the clone — expected.
-        echo -e "${YELLOW}📋 Install dir is a git clone — refreshing flat runtime files from src/${NC}"
-        cp -r "$REPO_ROOT/src/"* "$INSTALL_DIR/"
-        if [ -f "$REPO_ROOT/scripts/doctor.sh" ]; then
-            cp "$REPO_ROOT/scripts/doctor.sh" "$INSTALL_DIR/doctor.sh"
-        fi
-    else
-        echo -e "${YELLOW}📋 Copying local files from $REPO_ROOT/src to $INSTALL_DIR${NC}"
-        cp -r "$REPO_ROOT/src/"* "$INSTALL_DIR/"
-        if [ -d "$REPO_ROOT/src/lib" ]; then
-            mkdir -p "$INSTALL_DIR/lib"
-            cp -r "$REPO_ROOT/src/lib/"* "$INSTALL_DIR/lib/"
-        fi
-        if [ -f "$REPO_ROOT/scripts/doctor.sh" ]; then
-            cp "$REPO_ROOT/scripts/doctor.sh" "$INSTALL_DIR/doctor.sh"
-        fi
-    fi
+if [ -f "$REPO_ROOT/src/tmux-console.service" ]; then
+    echo -e "${YELLOW}📋 Copying files from $REPO_ROOT${NC}"
+    fetch() { cp "$REPO_ROOT/$1" "$2"; }
 else
     # Remote installation (curl-piped install with no local checkout)
     REPO_URL_BASE="https://raw.githubusercontent.com/zentala/pTTY/$PTTY_REF"
     echo -e "${YELLOW}⬇️  Downloading files from ${REPO_URL_BASE}${NC}"
 
     # Fetch and pin-verify the manifest itself before trusting any entry in it.
-    MANIFEST_FILE="$(mktemp)"
+    MANIFEST_FILE="$STAGE/SHA256SUMS"
     if ! curl -fsSL "$REPO_URL_BASE/SHA256SUMS" -o "$MANIFEST_FILE"; then
         echo -e "${RED}❌ Failed to download SHA256SUMS from $REPO_URL_BASE/SHA256SUMS${NC}"
         echo -e "${YELLOW}   Either the network is down, or a new release may be on its way.${NC}"
@@ -387,134 +280,83 @@ else
         return 0
     }
 
-    for f in \
-        setup.sh connect.sh tmux.conf tmux-console.service uninstall.sh \
-        safe-exit.sh help-reference.sh \
-        status-format-v4.tmux \
-        mission-control.sh popup.sh \
-        restart-confirm.sh restart-session.sh ptty; do
-        if ! curl -fsSL "$REPO_URL_BASE/src/$f" -o "$INSTALL_DIR/$f"; then
-            echo -e "${RED}❌ Failed to download $f from $REPO_URL_BASE/src/$f${NC}"
-            exit 1
+    fetch() {
+        if ! curl -fsSL "$REPO_URL_BASE/$1" -o "$2"; then
+            echo -e "${RED}❌ Failed to download $REPO_URL_BASE/$1${NC}"
+            return 1
         fi
-        verify_sha256 "$INSTALL_DIR/$f" "src/$f" "$MANIFEST_FILE" || exit 1
-    done
-
-    mkdir -p "$INSTALL_DIR/lib"
-    for f in session-list.sh ptty-common.sh ptty-list.sh ptty-read.sh \
-        ptty-send.sh ptty-wait.sh rc-files.sh; do
-        if ! curl -fsSL "$REPO_URL_BASE/src/lib/$f" -o "$INSTALL_DIR/lib/$f"; then
-            echo -e "${RED}❌ Failed to download lib/$f${NC}"
-            exit 1
-        fi
-        verify_sha256 "$INSTALL_DIR/lib/$f" "src/lib/$f" "$MANIFEST_FILE" || exit 1
-    done
-
-    if ! curl -fsSL "$REPO_URL_BASE/scripts/doctor.sh" -o "$INSTALL_DIR/doctor.sh"; then
-        echo -e "${RED}❌ Failed to download scripts/doctor.sh${NC}"
-        exit 1
-    fi
-    verify_sha256 "$INSTALL_DIR/doctor.sh" "scripts/doctor.sh" "$MANIFEST_FILE" || exit 1
-
-    rm -f "$MANIFEST_FILE"
+        verify_sha256 "$2" "$1" "$MANIFEST_FILE"
+    }
 fi
 
-# Source location used by the rest of the installer (systemd service etc.)
-SRC_DIR="$INSTALL_DIR"
-if [ "$REPO_ROOT" != "$INSTALL_DIR" ] && [ -d "$REPO_ROOT/src" ]; then
-    SRC_DIR="$INSTALL_DIR"   # already copied above
-fi
+for f in "${FILES[@]}"; do
+    case "$f" in doctor.sh) from="scripts/$f" ;; *) from="src/$f" ;; esac
+    fetch "$from" "$STAGE/$f" || exit 1
+done
+chmod +x "$STAGE"/*.sh "$STAGE/ptty"
 
-# Retire files that are no longer part of the release. Anything *.sh/*.tmux
-# at the install root that this installer did not just put there is a
-# leftover from an older version (e.g. status-bar-legacy.sh) — stale copies
-# confuse debugging and keep dead code executable. Moved to a .trash dir
-# rather than deleted, in case the user parked something of their own here.
-# Skipped when the install dir is a git clone (dev setup — git manages it).
-if [ ! -d "$INSTALL_DIR/.git" ]; then
-    KNOWN_ROOT_FILES=" setup.sh connect.sh tmux.conf tmux-console.service uninstall.sh \
-safe-exit.sh help-reference.sh status-format-v4.tmux \
-mission-control.sh popup.sh \
-restart-confirm.sh restart-session.sh doctor.sh install.sh "
-    TRASH_DIR="$INSTALL_DIR/.trash-$(date +%Y%m%d_%H%M%S)"
-    for f in "$INSTALL_DIR"/*.sh "$INSTALL_DIR"/*.tmux; do
-        [ -f "$f" ] || continue
-        base="$(basename "$f")"
-        case "$KNOWN_ROOT_FILES" in
-            *" $base "*) ;;
-            *)
-                mkdir -p "$TRASH_DIR"
-                mv "$f" "$TRASH_DIR/$base"
-                echo -e "${YELLOW}🧹 Retired stale file: $base → ${TRASH_DIR#"$HOME"/}/${NC}"
-                ;;
-        esac
-    done
-fi
-
-# Make scripts executable
-chmod +x "$INSTALL_DIR"/*.sh "$INSTALL_DIR/ptty"
-
-# Backup existing tmux config
-if [ -f "$HOME/.tmux.conf" ]; then
-    echo -e "${YELLOW}💾 Backing up existing tmux config...${NC}"
-    cp "$HOME/.tmux.conf" "$HOME/.tmux.conf.backup.$(date +%Y%m%d_%H%M%S)"
-fi
-
-# Install tmux configuration
-echo -e "${YELLOW}⚙️  Installing tmux configuration...${NC}"
-echo "# tmux-persistent-console config" > "$HOME/.tmux.conf"
-cat "$INSTALL_DIR/tmux.conf" >> "$HOME/.tmux.conf"
-
-# Create convenient commands
-echo -e "${YELLOW}🔗 Creating command aliases...${NC}"
-
-# Create ptty, the command for shells, scripts and other machines. Another
-# program of that name steps aside; uninstall-console puts it back.
-if [ -L "$BIN_DIR/ptty" ] || { [ -e "$BIN_DIR/ptty" ] && ! grep -qs tmux-persistent-console "$BIN_DIR/ptty"; }; then
-    OWN_PTTY="ptty.before-ptty"
-    [ ! -e "$BIN_DIR/$OWN_PTTY" ] || OWN_PTTY+="-$(date +%s)"
-    mv "$BIN_DIR/ptty" "$BIN_DIR/$OWN_PTTY"
-    echo -e "${YELLOW}   Your own ~/bin/ptty is now ~/bin/$OWN_PTTY${NC}"
-fi
-cat > "$BIN_DIR/ptty" << 'EOF'
-#!/bin/bash
-exec ~/.tmux-persistent-console/ptty "$@"
-EOF
-
-# Create setup command
-cat > "$BIN_DIR/setup-console-sessions" << 'EOF'
-#!/bin/bash
-exec ~/.tmux-persistent-console/setup.sh "$@"
-EOF
-
-# Create connect command
-cat > "$BIN_DIR/connect-console" << 'EOF'
-#!/bin/bash
-exec ~/.tmux-persistent-console/connect.sh "$@"
-EOF
-
-# Create console help command
-cat > "$BIN_DIR/console-help" << 'EOF'
-#!/bin/bash
-exec ~/.tmux-persistent-console/help-reference.sh "$@"
-EOF
-
-# Create doctor command
-cat > "$BIN_DIR/ptty-doctor" << 'EOF'
-#!/bin/bash
-exec ~/.tmux-persistent-console/doctor.sh "$@"
-EOF
-
-# Create uninstall command
-cat > "$BIN_DIR/uninstall-console" << 'EOF'
-#!/bin/bash
-exec ~/.tmux-persistent-console/uninstall.sh "$@"
-EOF
-
-chmod +x "$BIN_DIR"/*
-
+# shellcheck source=src/lib/tmux-conf.sh
+source "$STAGE/lib/tmux-conf.sh"
+# shellcheck source=src/lib/commands.sh
+source "$STAGE/lib/commands.sh"
 # shellcheck source=src/lib/rc-files.sh
-source "$INSTALL_DIR/lib/rc-files.sh"
+source "$STAGE/lib/rc-files.sh"
+
+# Makes a folder and its parents, and notes the new ones for the uninstaller.
+make_folder() {
+    [ ! -d "$1" ] || return 0
+    make_folder "$(dirname "$1")"
+    mkdir "$1"
+    echo "$1" >> "$INSTALL_DIR/.dirs"
+}
+
+# The first versions ran from ~/.vps/sessions. Links and a service that still point
+# there start nothing.
+repair_old_install() {
+    local link
+    for link in "$BIN_DIR"/*; do
+        if links_to_old_install "$link" && [ ! -e "$link" ]; then
+            rm -f "$link"
+            echo "   Removed a dead link: ~${link#"$HOME"}"
+        fi
+    done
+    if links_to_old_install "$UNIT" || grep -qs '/\.vps/sessions/' "$UNIT"; then
+        systemctl --user disable tmux-console.service 2>/dev/null || true
+        rm -f "$UNIT" "$HOME"/.config/systemd/user/*.wants/tmux-console.service
+        echo "   Removed the service of an old version"
+    fi
+}
+
+# Anything else in the folder may be the user's and stays.
+delete_retired_files() {
+    local f folder
+    for folder in "$INSTALL_DIR" "$INSTALL_DIR"/.trash-*; do
+        for f in "${RETIRED[@]}"; do rm -f "$folder/$f"; done
+    done
+    rmdir "$INSTALL_DIR/tui" "$INSTALL_DIR"/.trash-* 2>/dev/null || true
+}
+
+echo -e "${YELLOW}📁 Installing to $INSTALL_DIR${NC}"
+mkdir -p "$INSTALL_DIR/lib"
+make_folder "$BIN_DIR"
+if [ -f "$INSTALL_DIR/setup.sh" ] && [ ! -f "$INSTALL_DIR/.files" ]; then
+    # Installed by 0.2.1 or older, which made these folders and kept no note of it.
+    printf '%s\n' "$BIN_DIR" "$(dirname "$UNIT")" >> "$INSTALL_DIR/.dirs"
+fi
+repair_old_install
+
+echo -e "${YELLOW}⚙️  Installing tmux configuration...${NC}"
+set_tmux_conf_aside
+(cd "$STAGE" && sha256sum "${FILES[@]}") > "$INSTALL_DIR/.files"
+for f in "${FILES[@]}"; do
+    rm -f "$INSTALL_DIR/$f" # a script that runs right now keeps its old text
+    cp "$STAGE/$f" "$INSTALL_DIR/$f"
+done
+delete_retired_files
+write_tmux_conf
+
+echo -e "${YELLOW}🔗 Creating the commands in $BIN_DIR...${NC}"
+install_commands
 
 echo -e "${YELLOW}🛤️  Ensuring $BIN_DIR is on PATH...${NC}"
 if [ -f "$HOME/.bashrc" ] || [[ "${SHELL:-}" == */bash ]]; then
@@ -557,26 +399,19 @@ elif ! command -v systemctl &> /dev/null; then
 else
     echo -e "${YELLOW}🔧 Installing systemd autostart service...${NC}"
 
-    # Prefer src/ as canonical source, fall back to INSTALL_DIR
-    SERVICE_SRC="$INSTALL_DIR/tmux-console.service"
-    if [ -f "$REPO_ROOT/src/tmux-console.service" ]; then
-        SERVICE_SRC="$REPO_ROOT/src/tmux-console.service"
-    fi
-    if [ ! -f "$SERVICE_SRC" ]; then
-        echo -e "${RED}❌ Missing tmux-console.service — cannot install autostart${NC}"
-        exit 1
-    fi
-
-    mkdir -p "$HOME/.config/systemd/user"
-    cp "$SERVICE_SRC" "$HOME/.config/systemd/user/tmux-console.service"
+    make_folder "$(dirname "$UNIT")"
+    rm -f "$UNIT" # a link would be written through
+    cp "$INSTALL_DIR/tmux-console.service" "$UNIT"
     systemctl --user daemon-reload
 
     # Enable lingering so user services run without an active login after boot.
     if ! loginctl show-user "$USER" 2>/dev/null | grep -q "Linger=yes"; then
         echo -e "${YELLOW}   Enabling user lingering...${NC}"
         if loginctl enable-linger "$USER" 2>/dev/null; then
+            touch "$INSTALL_DIR/.linger" # for the uninstaller
             echo -e "${GREEN}   ✓ Lingering enabled${NC}"
         elif sudo loginctl enable-linger "$USER" 2>/dev/null; then
+            touch "$INSTALL_DIR/.linger"
             echo -e "${GREEN}   ✓ Lingering enabled (via sudo)${NC}"
         else
             echo -e "${YELLOW}   ⚠ Could not enable lingering — empty sessions will not auto-create after boot until you run:${NC}"
@@ -616,7 +451,7 @@ fi
 # Safe for running sessions: source-file only re-applies configuration.
 # (`tmux ls`, not `tmux info` — info exits 1 without an attached client.)
 if tmux ls >/dev/null 2>&1; then
-    tmux set-option -gu @force_truecolor  # 0.2.1 set it, and nothing read it
+    tmux set-option -gqu @force_truecolor  # 0.2.1 set it, and nothing read it
     # In 0.2.1 the help screen was a session of its own. Nothing opens it now.
     # Whoever still looks at it goes to console 1. (=help: means that session only.)
     if tmux list-panes -s -t '=help:' -F '#{pane_start_command}' 2>/dev/null | grep -q help-reference.sh; then
@@ -658,5 +493,10 @@ echo ""
 echo -e "${BLUE}🗑️  Uninstall:${NC}"
 echo -e "   ${YELLOW}uninstall-console${NC}"
 echo ""
+if [ -d "$HOME/.vps/sessions" ]; then
+    echo -e "${YELLOW}~/.vps/sessions belongs to an old version and is not used any more.${NC}"
+    echo -e "${YELLOW}Look inside, and delete it when you need nothing from it.${NC}"
+    echo ""
+fi
 echo -e "${GREEN}🎉 Your sessions are protected from SSH/client disconnects. Enjoy coding with AI CLI tools!${NC}"
 echo ""

@@ -23,29 +23,43 @@ test_update_replaces_the_files() {
     expect "console-3 is busy" running 3 sleep
     local before; before="$(processes console-)"
     echo "# an old version" > "$DIR/popup.sh"
-    echo "# not in this release" > "$DIR/status-bar-legacy.sh"
+    mkdir -p "$DIR/tui" "$DIR/.trash-20260817_120000"
+    echo "# of an older version" | tee "$DIR/status-bar-legacy.sh" "$DIR/tui/tui-core.sh" > "$DIR/.trash-20260817_120000/theme-config.sh"
+    echo "# the user's" > "$DIR/mine.sh"
     inner unbind-key -n C-F11
     install "$SRC" --update
     grep -q "Update complete" "$WORK/install.log" || fail "it does not call itself an update"
     cmp "$SRC/src/popup.sh" "$DIR/popup.sh" || fail "popup.sh is still the old one"
-    [ ! -e "$DIR/status-bar-legacy.sh" ] || fail "a script of an older release is still there"
-    compgen -G "$DIR/.trash-*/status-bar-legacy.sh" > /dev/null || fail "the old script was deleted, not set aside"
+    [ ! -e "$DIR/status-bar-legacy.sh" ] && [ ! -e "$DIR/tui" ] || fail "a script of an older release is still there"
+    not compgen -G "$DIR/.trash-*" > /dev/null || fail "the folder with old scripts is still there"
+    [ -e "$DIR/mine.sh" ] || fail "it took a file that is not from pTTY"
     manager_key_works || fail "the running server still has the old keys"
     keeps console- "$before"
 }
 
-later_than() { [ "$(date +%s)" -gt "$1" ]; }
-
-test_the_users_own_tmux_conf_is_kept() {
+test_an_upgrade_keeps_one_copy_of_the_users_config() {
     echo "set -g status-keys vi # mine" > "$HOME/.tmux.conf"
     cp "$HOME/.tmux.conf" "$WORK/mine"
+    install "$SRC"; install "$SRC" --update; install "$SRC" --update
+    local backups=("$HOME"/.tmux.conf.backup.*)
+    [ "${#backups[@]}" = 1 ] || fail "there are ${#backups[@]} backups: ${backups[*]}"
+    cmp "$WORK/mine" "${backups[0]}" || fail "the backup is not the user's config"
+}
+
+# Somebody's config may be a link into a folder with dotfiles.
+test_a_linked_config_is_not_written_through() {
+    mkdir "$HOME/dotfiles"; echo "# mine" > "$HOME/dotfiles/tmux.conf"
+    ln -s dotfiles/tmux.conf "$HOME/.tmux.conf"
     install "$SRC"
-    # A backup is named after the second it was made in.
-    expect "the clock moves on" later_than "$(date +%s)"
+    [ "$(cat "$HOME/dotfiles/tmux.conf")" = "# mine" ] || fail "the file in the dotfiles folder was overwritten"
+}
+
+test_changes_to_the_ptty_config_are_kept() {
+    install "$SRC"
+    echo "set -g mouse off # mine" >> "$HOME/.tmux.conf"
     install "$SRC" --update
-    local file
-    for file in "$HOME"/.tmux.conf.backup*; do cmp -s "$WORK/mine" "$file" && return; done
-    fail "no backup holds the user's own config: $(ls -A "$HOME")"
+    grep -q "# mine" "$HOME"/.tmux.conf.backup.* || fail "the changes are gone"
+    grep -q "You have changed ~/.tmux.conf" "$WORK/install.log" || fail "it does not say so"
 }
 
 settings() { tmux -L "$1" show-options -s; tmux -L "$1" show-options -g; tmux -L "$1" show-options -gw; tmux -L "$1" list-keys; }

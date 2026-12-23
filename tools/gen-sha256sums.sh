@@ -16,7 +16,7 @@ ROOT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 SUMS_FILE="$ROOT_DIR/SHA256SUMS"
 INSTALL_SH="$ROOT_DIR/install.sh"
 
-# Must match the files downloaded by install.sh's remote (else) branch.
+# Must match FILES in install.sh.
 FILES=(
     src/setup.sh
     src/connect.sh
@@ -38,6 +38,8 @@ FILES=(
     src/lib/ptty-send.sh
     src/lib/ptty-wait.sh
     src/lib/rc-files.sh
+    src/lib/tmux-conf.sh
+    src/lib/commands.sh
     scripts/doctor.sh
 )
 
