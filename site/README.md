@@ -6,10 +6,10 @@ pTTY release: the installer never downloads anything from `site/`.
 | Page | What it is for |
 |---|---|
 | `/` | choosing: what pTTY gives you, install and star, then a demo in five steps: your laptop, the SSH connection and the server |
-| `/install/` | installing, connecting, settings, updating, removing |
+| `/install/` | installing, connecting, the optional login and icons, settings, updating, removing |
 | `/use/` | the recorded consoles with their keys, the colours, the mouse, a phone |
-| `/agents/` | the pTTY skill for a coding agent, and two `ptty` commands |
-| `/compare/` | pTTY next to Herdr TUI |
+| `/agents/` | two lines to paste into a coding agent (install, `SKILL.md for your agent`), and two `ptty` commands |
+| `/compare/` | plain SSH, pTTY and Herdr TUI in one table; its facts and sources are in `src/lib/compare.ts` |
 | `/kit/` | every part of the site in every state, on light and on dark; not in the menu, the sitemap or search engines |
 
 Node: the version in `.nvmrc`. First run `npm ci` here, then from the repository root:
@@ -42,9 +42,13 @@ python3 site/capture/capture.py stage      # one part: remote, stage or use
 
 | File | Page | What it holds |
 |---|---|---|
-| `stage-120.json`, `stage-48.json` | `/` | 18 rows: a new server with four consoles awake, every console, the manager and the help, the upgrade in console 1, the agent's question in console 2, console 5 just woken, the laptop before and after a lost connection |
-| `screens-80.json`, `screens-48.json` | `/use/` | every console, the manager, the help, a lost connection, the note after `exit` |
+| `stage-110.json`, `stage-48.json` | `/` | 18 rows: a new server with four consoles awake, every console, the manager and the help, the upgrade in console 1, the agent's question in console 2, console 5 just woken, the laptop before and after a lost connection |
+| `screens-110.json`, `screens-48.json` | `/use/` | 24 rows: every console, the manager, the help, a lost connection, the note after `exit` |
 | `remote.json` | `/agents/` | what four `ptty` commands print |
+
+The wide recordings have 110 columns: the narrowest width at which the bar shows
+`user@host`, and wide enough to read at 1280 px. Only `src/lib/recordings.ts` names
+the files.
 
 The upgrade, the agent and the dev server are scripts that print fixed text:
 `capture/programs/upgrade` and `tools/demo/agents`. The pages say so next to the

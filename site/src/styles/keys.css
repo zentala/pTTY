@@ -1,13 +1,14 @@
 /*
- * A keyboard key seen from above: a body and, set into it, the top you press.
- * The outer corner is the inner corner plus the rim, so both curves share one
- * centre. The rim is even at the top and the sides and a little deeper at the
- * front, as on a real key. --k is the height of a key, --w its width in keys.
+ * A keyboard key seen from above and a little from the front: a body and, set
+ * into it, the top you press. The sides are thin and the front is deep, as on a
+ * real key. The outer corner is the inner corner plus the rim, so both curves
+ * share one centre. --k is the height of a key, --w its width in keys.
  */
 .key {
   --size: var(--k, 2.5rem);
-  --rim: round(calc(var(--size) * 0.11), 1px);
-  --corner: round(calc(var(--size) * 0.1), 1px);
+  --rim: max(1px, round(calc(var(--size) * 0.05), 1px));
+  --front: round(calc(var(--size) * 0.15), 1px);
+  --corner: round(calc(var(--size) * 0.07), 1px);
   --top: var(--cap);
   --side: var(--cap-side);
   --legend: var(--ink);
@@ -16,7 +17,7 @@
   box-sizing: border-box;
   min-width: calc(var(--size) * var(--w, 1));
   height: var(--size);
-  padding: var(--rim) var(--rim) round(calc(var(--rim) * 1.5), 1px);
+  padding: var(--rim) var(--rim) var(--front);
   border: 0;
   border-radius: calc(var(--corner) + var(--rim));
   background: var(--side);
@@ -60,18 +61,19 @@
 /* A pressed key: the top goes down into the body. */
 .key.down .top,
 button.key:active .top {
-  translate: 0 round(calc(var(--rim) * 0.5), 1px);
+  translate: 0 round(calc(var(--front) * 0.5), 1px);
   filter: brightness(0.93);
 }
 
 /* The piece of keyboard that keys sit in. */
 .keyboard {
-  --pad: round(calc(var(--k, 2.5rem) * 0.12), 1px);
+  --pad: round(calc(var(--k, 2.5rem) * 0.09), 1px);
   display: inline-flex;
   align-items: center;
-  gap: round(calc(var(--k, 2.5rem) * 0.08), 1px);
+  gap: round(calc(var(--k, 2.5rem) * 0.07), 1px);
   padding: var(--pad);
-  border-radius: calc(var(--k, 2.5rem) * 0.19 + var(--pad));
+  /* The corner of a key (inner corner + rim) plus the plate around it. */
+  border-radius: calc(var(--k, 2.5rem) * 0.12 + var(--pad));
   background: var(--deck);
   vertical-align: middle;
 }

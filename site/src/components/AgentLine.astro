@@ -1,0 +1,62 @@
+---
+/**
+ * A line to give a coding agent, as one box: what it is for, the line with its
+ * Copy button, and what the agent then does. The sentence goes inside.
+ */
+import type { IconName } from '../lib/icons'
+import Command from './Command.astro'
+import Icon from './Icon.astro'
+
+interface Props {
+  title: string
+  icon: IconName
+  /** What lands on the clipboard. */
+  text: string
+  label: string
+  id?: string
+  /** The main action of the page. */
+  primary?: boolean
+  /** Inside a section that has its own heading. */
+  nested?: boolean
+}
+const { title, icon, text, label, id, primary = false, nested = false } = Astro.props
+const Heading = nested ? 'h3' : 'h2'
+---
+
+<div class="card agent-line" id={id}>
+  <Heading class="with-icon"><Icon name={icon} />{title}</Heading>
+  <Command say="Paste this line into your agent:" text={text} label={label} primary={primary} />
+  <p><slot /></p>
+</div>
+
+<style>
+  .agent-line {
+    gap: 0.875rem;
+    min-width: 0;
+    padding: clamp(1rem, 2.4vw, 1.75rem);
+  }
+  .agent-line :global(h2) {
+    font-size: clamp(1.375rem, 1.1rem + 1.1vw, 2rem);
+    font-stretch: 106%;
+    letter-spacing: -0.025em;
+  }
+  .agent-line :global(h3) {
+    font-size: 1.25rem;
+  }
+  p {
+    max-width: 68ch;
+  }
+  /* In the box a phone has less room: an address must not break in the middle. */
+  @media (max-width: 43.75rem) {
+    .agent-line {
+      padding: 0.75rem;
+    }
+    .agent-line :global(.command pre) {
+      padding-inline: 0.625rem;
+      font-size: 0.8125rem;
+    }
+    .agent-line :global(.command .say) {
+      padding-inline: 0.625rem;
+    }
+  }
+</style>

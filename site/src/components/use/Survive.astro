@@ -1,11 +1,10 @@
 ---
 /** Leaving, and what ends a program: said once, with a mark on every line. */
-import narrow from '../data/screens-48.json'
-import type { Recording } from '../lib/screens'
-import Icon from './Icon.astro'
-import Screen from './Screen.astro'
+import { SCREENS } from '../../lib/recordings'
+import Icon from '../Icon.astro'
+import Screen from '../Screen.astro'
 
-const recording = narrow as unknown as Recording
+const recording = SCREENS.narrow
 /** The command, the three lines of the note, and the prompt of the laptop. */
 const LEAVE_ROWS = 5
 /** The longest of those lines, so the note is set as large as its column allows. */

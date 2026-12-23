@@ -28,6 +28,7 @@ import minus from 'lucide-static/icons/minus.svg?raw'
 import monitor from 'lucide-static/icons/monitor.svg?raw'
 import moon from 'lucide-static/icons/moon.svg?raw'
 import mouse from 'lucide-static/icons/mouse.svg?raw'
+import mousePointer from 'lucide-static/icons/mouse-pointer-2.svg?raw'
 import pause from 'lucide-static/icons/pause.svg?raw'
 import play from 'lucide-static/icons/play.svg?raw'
 import plug from 'lucide-static/icons/plug.svg?raw'
@@ -86,6 +87,7 @@ const ICONS = {
   'window-close': x,
   phone: smartphone,
   mouse,
+  pointer: mousePointer,
   leave: logOut,
   skill: fileText,
   guide: bookOpen,

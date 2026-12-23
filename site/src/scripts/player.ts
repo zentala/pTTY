@@ -1,12 +1,12 @@
 /** Connects the keys, the tabs and the buttons to the recorded consoles. */
-import { OPENING_SECOND, type Recording } from '../lib/screens'
+import { NARROW_COLS, OPENING_SECOND, WIDE_COLS, WIDE_QUERY, type Recording } from '../lib/screens'
 import { Clock } from './clock'
 import { Consoles } from './consoles'
 import { consoleOf, inView, isTyping } from './keyboard'
 
 const REPAINT_MS = 250
 const KEY_DOWN_MS = 260
-const WIDE = window.matchMedia('(min-width: 43.75rem)')
+const WIDE = window.matchMedia(WIDE_QUERY)
 const CALM = window.matchMedia('(prefers-reduced-motion: reduce)')
 
 const root = document.querySelector<HTMLElement>('[data-player]')!
@@ -20,7 +20,7 @@ const cutButton = find('[data-cut]')
 const digits = find<HTMLInputElement>('[data-digits]')
 
 const recordings = new Map<number, Recording>()
-const columns = () => (WIDE.matches ? 80 : 48)
+const columns = () => (WIDE.matches ? WIDE_COLS : NARROW_COLS)
 const clock = new Clock(OPENING_SECOND)
 const consoles = new Consoles(root, clock, () => recordings.get(columns()))
 let cutAt = 0

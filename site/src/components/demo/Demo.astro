@@ -11,14 +11,14 @@ import Steps from './Steps.astro'
 
 <div class="demo" data-demo tabindex="-1">
   <Steps />
-  <div class="controls needs-js">
-    <Button icon="back" data-prev>Back</Button>
+  <div class="controls joined needs-js" role="group" aria-label="The demo">
+    <Button icon="back" label="Back" data-prev />
     <Button class="play" data-play>
       <span data-show="play"><Icon name="play" />Play</span>
       <span data-show="pause"><Icon name="pause" />Pause</span>
-      <span data-show="replay"><Icon name="replay" />Play again</span>
+      <span data-show="replay"><Icon name="replay" />Again</span>
     </Button>
-    <Button data-next>Next<Icon name="forward" /></Button>
+    <Button icon="forward" label="Next" data-next />
   </div>
   <Stage />
   <p class="note small soft">
@@ -34,6 +34,8 @@ import Steps from './Steps.astro'
 
 <style>
   .demo {
+    /* Two square buttons and Play: Steps.astro keeps this much room at the end of its sentence. */
+    --controls: calc(2 * var(--control) + 6.75rem);
     display: grid;
     grid-template-areas: 'steps' 'controls' 'stage' 'note';
     gap: 0.75rem;
@@ -48,16 +50,16 @@ import Steps from './Steps.astro'
     grid-area: stage;
   }
   .controls {
-    display: flex;
     grid-area: controls;
-    gap: 0.5rem;
+    justify-self: start;
   }
   .note {
     grid-area: note;
     max-width: none;
   }
   .controls :global(.play) {
-    min-width: 8.25rem;
+    width: 6.75rem;
+    padding: 0;
   }
   [data-show] {
     display: none;
@@ -69,15 +71,14 @@ import Steps from './Steps.astro'
   :global([data-play][data-state='replay']) [data-show='replay'] {
     display: inline-flex;
   }
-  /* Wide: the controls stand at the end of the row of steps, and the sentence runs below both. */
-  @media (min-width: 80rem) {
+  /* From a tablet up the controls stand at the end of the sentence, under the line of steps. */
+  @media (min-width: 44rem) {
     .demo {
-      grid-template-columns: minmax(0, 1fr) auto;
-      grid-template-areas: 'steps steps' 'stage stage' 'note note';
+      grid-template-areas: 'steps' 'stage' 'note';
     }
     .controls {
-      grid-area: 1 / 2;
-      align-self: start;
+      grid-area: steps;
+      place-self: end;
     }
   }
 </style>

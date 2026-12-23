@@ -37,6 +37,11 @@ export const CONSOLES: Console[] = [
   { n: 10, program: '', state: 'asleep', about: 'it was asleep, and your key started it' },
 ]
 
+/** From this window width a page shows the wide recording. */
+export const WIDE_QUERY = '(min-width: 55rem)'
+export const WIDE_COLS = 110
+export const NARROW_COLS = 48
+
 /** The page opens on a job that already runs, so the first screen is not empty. */
 export const OPENING_SECOND = 22
 

@@ -1,12 +1,13 @@
 ---
 /** How to operate pTTY: the working keyboard first, then one short section per thing to know. */
 import Intro from '../components/Intro.astro'
-import KeyList from '../components/KeyList.astro'
 import Next from '../components/Next.astro'
-import Phone from '../components/Phone.astro'
-import Player from '../components/Player.astro'
-import States from '../components/States.astro'
-import Survive from '../components/Survive.astro'
+import KeyList from '../components/use/KeyList.astro'
+import Mouse from '../components/use/Mouse.astro'
+import Phone from '../components/use/Phone.astro'
+import Player from '../components/use/Player.astro'
+import States from '../components/use/States.astro'
+import Survive from '../components/use/Survive.astro'
 import Page from '../layouts/Page.astro'
 
 const title = 'Use pTTY: keys, colours, mouse and phone'
@@ -15,11 +16,26 @@ const description =
 ---
 
 <Page title={title} description={description}>
-  <Intro title="Ten keys, ten consoles">Each key opens one console. Try them here.</Intro>
+  <Intro title="Ten keys, ten consoles" compact>The same idea as the consoles of Linux: one key opens one console. Try it here.</Intro>
   <Player />
   <KeyList />
   <States />
   <Survive />
-  <Phone />
+  <div class="section wide pointing">
+    <Mouse />
+    <Phone />
+  </div>
   <Next />
 </Page>
+
+<style>
+  .pointing {
+    display: grid;
+    gap: 3rem clamp(2rem, 5vw, 5rem);
+  }
+  @media (min-width: 60.0625rem) {
+    .pointing {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+</style>

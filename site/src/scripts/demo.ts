@@ -3,8 +3,8 @@
  * a moment later it acts on the terminal. The visitor can also click every tab.
  * The server's meter never waits for a step.
  */
-import { ASLEEP, NARROW_COLS, OPENING_SECOND, packagesDone, PACKAGES, SHELL, STAGE_CONSOLES, STEPS, WIDE_COLS, WIDE_QUERY, type Step } from '../lib/demo'
-import type { Recording } from '../lib/screens'
+import { ASLEEP, OPENING_SECOND, packagesDone, PACKAGES, SHELL, STAGE_CONSOLES, STEPS, type Step } from '../lib/demo'
+import { NARROW_COLS, WIDE_COLS, WIDE_QUERY, type Recording } from '../lib/screens'
 import { Clock } from './clock'
 import { Consoles } from './consoles'
 

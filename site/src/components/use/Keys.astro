@@ -1,7 +1,7 @@
 ---
-/** The working row: Ctrl and twelve function keys, in fours as on a keyboard. */
-import { CONSOLES, STATE_NAMES } from '../lib/screens'
-import '../styles/keys.css'
+/** The working row: Ctrl and twelve function keys, in fours as on a keyboard, on a piece of keyboard. */
+import { CONSOLES, STATE_NAMES } from '../../lib/screens'
+import '../../styles/keys.css'
 
 const TOOLS = [
   { n: 11, what: 'all ten', says: 'opens the list of' },
@@ -12,7 +12,7 @@ const what = (c: (typeof CONSOLES)[number]) =>
   c.state === 'here' || c.state === 'running' ? c.program : STATE_NAMES[c.state]
 ---
 
-<div class="deck" id="keys">
+<div class="deck">
   <div class="keys" role="group" aria-label="Function keys. Each one switches the screen above.">
     <span class="key mod ctrl" data-ctrl aria-hidden="true"><span class="top">Ctrl</span></span>
     {
@@ -42,14 +42,21 @@ const what = (c: (typeof CONSOLES)[number]) =>
 </div>
 
 <style>
+  /* The plate: its corner is the corner of a key plus the plate around it. */
   .deck {
-    background: var(--case);
-    padding: 0.875rem var(--gutter, var(--edge)) 1rem;
+    --pad: 0.5rem;
+    padding: var(--pad);
+    border-radius: calc(var(--k) * 0.12 + var(--pad));
+    background: var(--deck);
+  }
+  .deck,
+  .key {
+    --k: 4.25rem;
   }
   .keys {
     display: grid;
     grid-template-columns: 1.35fr 0.4fr repeat(4, 1fr) 0.25fr repeat(4, 1fr) 0.25fr repeat(4, 1fr);
-    gap: 0.375rem;
+    gap: 0.3125rem;
   }
   .ctrl {
     grid-column: 1;
@@ -64,22 +71,26 @@ const what = (c: (typeof CONSOLES)[number]) =>
     grid-column: 13;
   }
   .key {
-    --k: 5.125rem;
+    /* The front carries the digit that also opens the console, so it is deeper than on a small key. */
+    --front: 1rem;
     min-width: 0;
+  }
+  button.key {
+    cursor: pointer;
   }
   button.key:hover {
     filter: brightness(1.06);
   }
   .top {
-    padding: 6px;
-    font-size: 1.125rem;
+    padding: 0.3rem 0.3rem 0.3rem 0.375rem;
+    font-size: 1.0625rem;
     font-weight: 650;
     letter-spacing: -0.01em;
   }
   .what {
-    font-size: 0.8125rem;
+    font-size: 0.75rem;
     font-weight: 500;
-    letter-spacing: 0;
+    letter-spacing: -0.01em;
   }
   .front {
     position: absolute;
@@ -88,7 +99,7 @@ const what = (c: (typeof CONSOLES)[number]) =>
     left: 0;
     font-size: 0.6875rem;
     font-weight: 700;
-    line-height: 14px;
+    line-height: var(--front);
     text-align: center;
     color: light-dark(#000, #fff);
   }
@@ -112,6 +123,7 @@ const what = (c: (typeof CONSOLES)[number]) =>
     .keys > .ctrl {
       display: none;
     }
+    .deck,
     .key {
       --k: 4rem;
     }

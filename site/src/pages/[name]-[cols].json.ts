@@ -1,11 +1,8 @@
 /** The recordings as separate files: a page loads the one that fits its width. */
 import type { APIRoute } from 'astro'
-import screensNarrow from '../data/screens-48.json'
-import screensWide from '../data/screens-80.json'
-import stageNarrow from '../data/stage-48.json'
-import stageWide from '../data/stage-120.json'
+import { SCREENS, STAGE } from '../lib/recordings'
 
-const RECORDINGS = { screens: [screensWide, screensNarrow], stage: [stageWide, stageNarrow] }
+const RECORDINGS = { screens: Object.values(SCREENS), stage: Object.values(STAGE) }
 
 export const getStaticPaths = () =>
   Object.entries(RECORDINGS).flatMap(([name, recordings]) =>

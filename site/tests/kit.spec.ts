@@ -3,11 +3,11 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 import { ASLEEP_TAB, KIT, PAGES } from './site'
 
-const PARTS = ['Button', 'Card', 'Command', 'Logo', 'Icon', 'Key', 'Chord', 'TerminalWindow', 'StatusBar', 'Tab', 'Band']
+const PARTS = ['Button', 'Card', 'Command', 'AgentLine', 'Logo', 'Icon', 'Key', 'Chord', 'TerminalWindow', 'StatusBar', 'Tab', 'Band']
 const BUTTON_PX = 47
 const RADIUS = '6px'
-/** The three joined buttons of the colour switch share their inner edges. */
-const JOINED = '.theme .button'
+/** Joined buttons (the colour switch, the controls of the demo) share their inner edges. */
+const JOINED = '.joined > .button'
 
 test('the kit shows every part on a light and on a dark ground', async ({ page }) => {
   const problems: string[] = []
@@ -58,7 +58,7 @@ for (const path of [...PAGES, KIT]) {
       JOINED,
     )
     expect(looks.length).toBeGreaterThan(3)
-    expect(looks.filter((look) => look.height !== BUTTON_PX || look.border !== '2px' || !['joined', RADIUS].includes(look.radius))).toEqual([])
+    expect(looks.filter((look) => look.height !== BUTTON_PX || look.border !== '1px' || !['joined', RADIUS].includes(look.radius))).toEqual([])
   })
 
   test(`${path}: sentences write SSH in capitals`, async ({ page }) => {

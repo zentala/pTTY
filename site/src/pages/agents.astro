@@ -1,17 +1,16 @@
 ---
-/** For people whose coding agent should use the consoles: the skill first, two examples after. */
-import Command from '../components/Command.astro'
+/** For people whose coding agent should use the consoles: two lines to paste, then two examples. */
+import AgentLine from '../components/AgentLine.astro'
 import Icon from '../components/Icon.astro'
 import Intro from '../components/Intro.astro'
 import Next from '../components/Next.astro'
-import Skill from '../components/Skill.astro'
 import remote from '../data/remote.json'
 import Page from '../layouts/Page.astro'
-import { AGENT_INSTALL, doc } from '../lib/links'
+import { AGENT_INSTALL, AGENT_SKILL, doc } from '../lib/links'
 
-const title = 'pTTY for agents: a skill and the ptty command'
+const title = 'pTTY for agents: SKILL.md and the ptty command'
 const description =
-  'Give your coding agent the pTTY skill. With the ptty command it reads a console, types into it and waits for it over plain SSH. Nothing stays connected.'
+  'Your coding agent can use persistent consoles too. With the ptty command it reads a console, types into it and waits for it over plain SSH. Nothing stays connected.'
 
 /** Two of the recorded calls (src/data/remote.json): the list, and reading what is new. */
 const EXAMPLES = [
@@ -25,12 +24,17 @@ const EXAMPLES = [
 ---
 
 <Page title={title} description={description}>
-  <Intro title="Your agent can use the consoles">It reads a console, types into it and waits for it, over plain SSH.</Intro>
-  <Skill />
-  <section class="wide by-agent" id="agent-install">
-    <h2 class="with-icon"><Icon name="install" />Let your agent install pTTY</h2>
-    <p class="lead">Paste this line into your agent. It installs pTTY in five steps, then tells you how to connect.</p>
-    <Command text={AGENT_INSTALL} label="Line to paste into your agent" />
+  <Intro title="Your agent can also use persistent consoles">It reads a console, types into it and waits for it, over plain SSH.</Intro>
+  <section class="wide lines">
+    <AgentLine id="agent-install" icon="install" title="Let your agent install it" text={AGENT_INSTALL} label="Line that makes your agent install pTTY" primary>
+      {/* TODO(T15): the guide gets the bell as step 5 on the T15 branch. Check this sentence against docs/install-for-agents.md when it is on dev. */}
+      It installs pTTY and sets up the bell, so its tab turns amber when it has a question. Then it tells you how to connect.
+    </AgentLine>
+    <AgentLine id="skill" icon="skill" title="Already installed? Teach your agent to use it" text={AGENT_SKILL} label="Line that gives your agent the skill">
+      {/* TODO(T15): SKILL.md gets the bell setup on the T15 branch. Check "sets up the bell" against skills/ptty/SKILL.md when it is on dev. */}
+      <a href={doc('skills/ptty/SKILL.md')}>SKILL.md for your agent</a> is one page. With it the agent reads, types and waits in your consoles, and
+      sets up the bell too.
+    </AgentLine>
   </section>
   <section class="section wide">
     <h2 class="with-icon"><Icon name="agents" />Two of its commands</h2>
@@ -54,10 +58,9 @@ const EXAMPLES = [
 </Page>
 
 <style>
-  .by-agent {
+  .lines {
     display: grid;
-    gap: 0.875rem;
-    padding-top: var(--section);
+    gap: 0.75rem;
   }
   ol {
     display: grid;

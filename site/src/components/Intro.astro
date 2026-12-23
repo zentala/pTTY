@@ -2,11 +2,14 @@
 /** The top of a page: its title and one sentence. */
 interface Props {
   title: string
+  /** A low top, for a page whose first screen is a working thing: title and sentence share a line on a desktop. */
+  compact?: boolean
 }
+const { title, compact = false } = Astro.props
 ---
 
-<div class="intro wide">
-  <h1>{Astro.props.title}</h1>
+<div class:list={['intro', 'wide', { compact }]}>
+  <h1>{title}</h1>
   <p class="lead"><slot /></p>
 </div>
 
@@ -18,5 +21,23 @@ interface Props {
   }
   h1 {
     font-size: clamp(2.125rem, 1.4rem + 3.2vw, 4rem);
+  }
+  .compact {
+    gap: 0.5rem;
+    padding-block: 1.25rem 1rem;
+  }
+  .compact h1 {
+    font-size: clamp(1.875rem, 1.4rem + 1.6vw, 2.25rem);
+  }
+  @media (min-width: 80rem) {
+    .compact {
+      grid-template-columns: auto 1fr;
+      align-items: baseline;
+      column-gap: 2rem;
+      padding-block: 1rem 0.75rem;
+    }
+    .compact .lead {
+      font-size: 1.1875rem;
+    }
   }
 </style>

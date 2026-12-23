@@ -9,8 +9,10 @@ interface Props {
   text: string
   label: string
   say?: string
+  /** The main action of the page: the copy button is filled. */
+  primary?: boolean
 }
-const { text, label, say } = Astro.props
+const { text, label, say, primary = false } = Astro.props
 /** Longer than this, and a phone needs the whole width: the button goes below. */
 const SHORT = 24
 /** What never breaks: a word, a pipe with its command, a part of an address up to a slash. */
@@ -21,7 +23,7 @@ const parts = (line: string) => line.split(/(?<!\|\s)(?<=\s)(?=\S)|(?<=[^/:]\/)(
   {say && <p class="say">{say}</p>}
   <div class="line-box">
     <pre style={`--hang: ${text.includes('\n') ? 6 : 2}ch`} tabindex="0" aria-label={label}><code>{text.split('\n').map((line) => <span class="line">{parts(line).map((part) => <span class="part">{part}</span>)}</span>)}</code></pre>
-    <Button class="needs-js" icon="copy" data-copy={text}><span data-label>Copy</span></Button>
+    <Button class="needs-js" icon="copy" primary={primary} data-copy={text}><span data-label>Copy</span></Button>
   </div>
 </div>
 

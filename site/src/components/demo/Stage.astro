@@ -4,11 +4,10 @@
  * and the server. Three separate things, readable without a word.
  * Screens: src/data/stage-*.json. Behaviour: src/scripts/demo.ts.
  */
-import narrow from '../../data/stage-48.json'
-import wide from '../../data/stage-120.json'
 import { lookOf } from '../../lib/bar'
 import { OPENING_SECOND, packagesDone, STAGE_CONSOLES } from '../../lib/demo'
 import { CONNECT } from '../../lib/links'
+import { STAGE } from '../../lib/recordings'
 import { frameAt, type Recording } from '../../lib/screens'
 import Icon from '../Icon.astro'
 import StatusBar from '../StatusBar.astro'
@@ -16,7 +15,7 @@ import TerminalWindow from '../TerminalWindow.astro'
 import Server from './Server.astro'
 import Wire from './Wire.astro'
 
-const recordings = [wide, narrow] as unknown as Recording[]
+const recordings = [STAGE.wide, STAGE.narrow]
 const tabs = STAGE_CONSOLES.map((c) => c.state)
 const LABEL = 'Terminal, console 1: a system upgrade is running.'
 /** The screen above the status bar, as the page opens. */
@@ -37,7 +36,7 @@ const rows = (recording: Recording) =>
     }
   </div>
   <Wire />
-  <Server done={packagesDone(wide as unknown as Recording, OPENING_SECOND)} />
+  <Server done={packagesDone(STAGE.wide, OPENING_SECOND)} />
 </div>
 
 <style>
@@ -60,7 +59,7 @@ const rows = (recording: Recording) =>
   .laptop :global(.window) {
     max-width: 32rem;
   }
-  .laptop :global(.window[data-cols='120']) {
+  .laptop :global(.window:first-of-type) {
     display: none;
   }
   /* Side by side, with the narrow recording. */
@@ -80,10 +79,10 @@ const rows = (recording: Recording) =>
     .laptop :global(.window) {
       max-width: none;
     }
-    .laptop :global(.window[data-cols='120']) {
+    .laptop :global(.window:first-of-type) {
       display: block;
     }
-    .laptop :global(.window[data-cols='48']) {
+    .laptop :global(.window:last-of-type) {
       display: none;
     }
   }

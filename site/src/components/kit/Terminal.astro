@@ -1,18 +1,17 @@
 ---
 /** Kit: the terminal. A window with the recorded screen, the status bar at every width, and each tab. */
-import narrow from '../../data/stage-48.json'
-import wide from '../../data/stage-120.json'
 import { lookOf, type BarLook, type TabState } from '../../lib/bar'
 import { OPENING_SECOND, STAGE_CONSOLES } from '../../lib/demo'
 import { CONNECT } from '../../lib/links'
-import { frameAt, type Recording } from '../../lib/screens'
+import { STAGE } from '../../lib/recordings'
+import { frameAt } from '../../lib/screens'
 import StatusBar from '../StatusBar.astro'
 import Tab from '../Tab.astro'
 import TerminalWindow from '../TerminalWindow.astro'
 import Spec from './Spec.astro'
 
-const recording = wide as unknown as Recording
-const phone = narrow as unknown as Recording
+const recording = STAGE.wide
+const phone = STAGE.narrow
 const tabs = STAGE_CONSOLES.map((c) => c.state)
 const rows = (screen: string) => frameAt(recording.screens[screen]!, OPENING_SECOND).slice(0, recording.rows - 1).map((row) => recording.lines[row])
 const look = lookOf(recording)

@@ -47,11 +47,16 @@ const Tag = href ? 'a' : 'button'
     text-decoration: none;
     cursor: pointer;
   }
-  .button.primary,
-  .button[aria-pressed='true'] {
+  .button.primary {
     border-color: var(--ink);
     background: var(--ink);
     color: var(--ground);
+  }
+  /* The chosen one of a group: a darker surface and a line of ink, lighter than the main action. */
+  .button[aria-pressed='true'] {
+    border-color: var(--ink);
+    background: color-mix(in srgb, var(--surface) 84%, var(--ink));
+    box-shadow: inset 0 0 0 1px var(--ink);
   }
   .button.square {
     width: var(--control);
@@ -60,6 +65,7 @@ const Tag = href ? 'a' : 'button'
   .button:hover,
   .button[data-look='hover'] {
     border-color: var(--hover);
+    box-shadow: inset 0 0 0 1px var(--hover);
   }
   .button:active,
   .button[data-look='pressed'] {
@@ -78,8 +84,28 @@ const Tag = href ? 'a' : 'button'
   .button:disabled,
   .button[aria-disabled='true'] {
     border-color: var(--line);
+    box-shadow: none;
     opacity: 0.45;
     cursor: not-allowed;
     translate: none;
+  }
+  /* Joined: the group has the corners of one button, and neighbours share a line. */
+  .joined {
+    display: inline-flex;
+  }
+  .joined > .button {
+    border-radius: 0;
+  }
+  .joined > .button + .button {
+    margin-left: calc(-1 * var(--border));
+  }
+  .joined > .button:first-child {
+    border-radius: var(--radius) 0 0 var(--radius);
+  }
+  .joined > .button:last-child {
+    border-radius: 0 var(--radius) var(--radius) 0;
+  }
+  .joined > .button:is(:hover, [aria-pressed='true']):not(:disabled) {
+    position: relative;
   }
 </style>

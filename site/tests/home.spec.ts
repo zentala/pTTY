@@ -42,6 +42,17 @@ test.describe('the first page', () => {
     expect(Math.round(star!.height)).toBe(Math.round(command!.height))
   })
 
+  test('the four ideas are cards of one width with one gap between them', async ({ page }) => {
+    const boxes = await page.locator('.ideas li').evaluateAll((items) => items.map((item) => item.getBoundingClientRect().toJSON()))
+    expect(boxes).toHaveLength(4)
+    expect(new Set(boxes.map((box) => Math.round(box.width))).size).toBe(1)
+    const row = boxes.filter((box) => Math.abs(box.top - boxes[0].top) < 2)
+    const gaps = row.slice(1).map((box, i) => Math.round(box.left - row[i].right))
+    expect(new Set(gaps).size).toBeLessThanOrEqual(1)
+    const cards = await page.locator('.ideas .card').evaluateAll((all) => all.map((card) => card.scrollWidth - card.clientWidth))
+    expect(cards).toEqual([0, 0, 0, 0])
+  })
+
   test('has the words, the name with its link and the star, then a card for every other page', async ({ page }) => {
     const words = page.locator('main .words')
     await expect(words.locator('blockquote')).toContainText('If pTTY saves your work too, please give it a star.')

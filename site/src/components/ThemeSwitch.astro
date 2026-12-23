@@ -12,31 +12,13 @@ const CHOICES = [
 ] as const
 ---
 
-<div class="theme needs-js" role="group" aria-label="Colours of the page">
+<div class="theme joined needs-js" role="group" aria-label="Colours of the page">
   {CHOICES.map(({ value, label }) => <Button icon={value} label={label} data-theme-set={value} aria-pressed={String(value === 'system')} />)}
 </div>
 
 <style>
-  .theme {
-    display: flex;
-  }
-  /* Joined: the group has the corners of one button, and neighbours share a line. */
   .theme :global(.button) {
     width: 2.5rem;
-    border-radius: 0;
-  }
-  .theme :global(.button + .button) {
-    margin-left: calc(-1 * var(--border));
-  }
-  .theme :global(.button:first-child) {
-    border-radius: var(--radius) 0 0 var(--radius);
-  }
-  .theme :global(.button:last-child) {
-    border-radius: 0 var(--radius) var(--radius) 0;
-  }
-  .theme :global(.button:hover),
-  .theme :global(.button[aria-pressed='true']) {
-    position: relative;
   }
   @media (max-width: 30rem) {
     .theme :global(.button) {

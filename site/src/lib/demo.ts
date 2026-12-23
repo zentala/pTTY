@@ -9,10 +9,6 @@ import { frameAt, type Console, type Recording } from './screens'
 export const PACKAGES = 480
 /** The page opens on an upgrade that already runs. */
 export const OPENING_SECOND = 30
-/** From this window width the demo shows the wide recording. */
-export const WIDE_QUERY = '(min-width: 55rem)'
-export const WIDE_COLS = 120
-export const NARROW_COLS = 48
 /** What the server box calls a console with only a shell, and one that has not started. */
 export const SHELL = 'bash'
 export const ASLEEP = 'asleep'

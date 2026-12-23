@@ -71,7 +71,9 @@
   --wide: 76rem;
   --control: 2.75rem;
   --radius: 6px;
-  --border: 2px;
+  /* Controls and cards carry a thin line; the terminal window, the server and the wire a frame. */
+  --border: 1px;
+  --frame: 2px;
   --ease: cubic-bezier(0.23, 1, 0.32, 1);
 }
 :root[data-theme='light'] {

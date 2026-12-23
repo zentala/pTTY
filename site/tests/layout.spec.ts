@@ -79,9 +79,8 @@ for (const width of WIDTHS) {
     test('the install steps read from top to bottom', async ({ page }) => {
       await calm(page, '/install/')
       const boxes = await page.locator('.steps > li').evaluateAll((all) => all.map((li) => li.getBoundingClientRect()))
-      expect(boxes).toHaveLength(3)
-      expect(boxes[1]!.top).toBeGreaterThanOrEqual(boxes[0]!.bottom)
-      expect(boxes[2]!.top).toBeGreaterThanOrEqual(boxes[1]!.bottom)
+      expect(boxes).toHaveLength(4)
+      for (const [i, box] of boxes.entries()) if (i > 0) expect(box.top).toBeGreaterThanOrEqual(boxes[i - 1]!.bottom)
     })
 
     test('the control bar is one tidy row: equal heights, an icon in every button', async ({ page }) => {
@@ -125,15 +124,19 @@ for (const width of WIDTHS) {
       expect(spare).toBeLessThan(32)
     })
 
-    test('the comparison gives both columns the same marks', async ({ page }) => {
+    test('the comparison is a table of three products, each with a logo and a value in every cell', async ({ page }) => {
       await calm(page, '/compare/')
-      const cells = page.locator('tbody [role=cell]')
-      expect(await cells.count()).toBeGreaterThan(20)
-      const marks = await cells.evaluateAll((all) => all.map((cell) => cell.querySelectorAll('svg.icon, strong').length))
-      expect(marks.filter((count) => count !== 1)).toEqual([])
-      const sameRows = page.locator('tbody >> nth=0').locator('tr:not(.group)')
-      await expect(sameRows.locator('td.has')).toHaveCount(2 * (await sameRows.count()))
+      const heads = page.locator('thead th[scope=col]')
+      await expect(heads.locator('.name')).toHaveText(['plain SSH', 'pTTY', 'Herdr TUI'], { useInnerText: false })
+      expect(await heads.evaluateAll((all) => all.map((head) => head.querySelectorAll('svg.icon, img').length))).toEqual([1, 1, 1])
+      const rows = page.locator('tbody tr:not(.group)')
+      expect(await rows.count()).toBeGreaterThan(8)
+      const cells = await rows.evaluateAll((all) => all.map((row) => [...row.querySelectorAll('td')].map((cell) => cell.querySelectorAll('strong').length)))
+      expect(cells.filter((row) => row.join() !== '1,1,1')).toEqual([])
+      const widest = await page.locator('tbody td').evaluateAll((all) => Math.max(...all.map((cell) => cell.getBoundingClientRect().right)))
+      expect(widest).toBeLessThanOrEqual(width)
       await expect(page.locator('main')).toContainText('Size on the server')
+      await expect(page.locator('main')).toContainText('belong to Herdr, Inc.')
     })
   })
 }

@@ -1,7 +1,7 @@
 ---
-/** Every key pTTY takes, as pictures of keys. */
-import Chord from './Chord.astro'
-import Icon from './Icon.astro'
+/** Every key pTTY takes, as pictures of keys. The second way to open a console sits under the first, quieter. */
+import Chord from '../Chord.astro'
+import Icon from '../Icon.astro'
 ---
 
 <section class="section wide" id="keys">
@@ -10,6 +10,10 @@ import Icon from './Icon.astro'
     <div>
       <dt><Chord keys={['Ctrl', 'F1']} /><span>to</span><Chord keys={['Ctrl', 'F10']} /></dt>
       <dd>Open console 1 to 10.</dd>
+    </div>
+    <div class="other">
+      <dt><Chord keys={['Ctrl', 'B']} /><span>then</span><Chord keys={['1']} /><span>to</span><Chord keys={['0']} /></dt>
+      <dd>The other way to do the same, when your terminal keeps the F-keys for itself.</dd>
     </div>
     <div>
       <dt><Chord keys={['Ctrl', 'F11']} /></dt>
@@ -22,10 +26,6 @@ import Icon from './Icon.astro'
     <div>
       <dt><Chord keys={['Ctrl', 'Shift', '←']} /><Chord keys={['→']} /></dt>
       <dd>Previous or next console that is awake.</dd>
-    </div>
-    <div>
-      <dt><Chord keys={['Ctrl', 'B']} /><span>then</span><Chord keys={['1']} /><span>to</span><Chord keys={['0']} /></dt>
-      <dd>Open console 1 to 10 when your terminal takes the F-keys.</dd>
     </div>
   </dl>
 </section>
@@ -52,6 +52,20 @@ import Icon from './Icon.astro'
   dd {
     font-size: var(--size-lead);
     letter-spacing: -0.012em;
+  }
+  /* Quieter, and close to the row it repeats. */
+  .other {
+    margin-top: -0.5rem;
+    padding-top: 0;
+  }
+  .other dt {
+    --k: 1.625rem;
+    font-size: var(--size-small);
+  }
+  .other dd {
+    color: var(--ink-soft);
+    font-size: var(--size-body);
+    letter-spacing: 0;
   }
   @media (min-width: 43.75rem) {
     dl > div {

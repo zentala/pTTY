@@ -29,11 +29,12 @@ test.describe('the demo', () => {
     await expect(step(page, 1).locator('xpath=..').locator('code')).toHaveText('ssh -t server ptty')
     await expect(page.locator('.steps .say:visible')).toHaveCount(1)
     for (const n of [1, 2, 3, 4, 5]) {
-      const look = await step(page, n).evaluate((button) => {
-        const style = getComputedStyle(button)
-        return { tag: button.tagName, cursor: style.cursor, border: parseFloat(style.borderTopWidth) }
-      })
-      expect(look).toEqual({ tag: 'BUTTON', cursor: 'pointer', border: 2 })
+      const look = await step(page, n).evaluate((button) => ({
+        tag: button.tagName,
+        cursor: getComputedStyle(button).cursor,
+        numberBorder: parseFloat(getComputedStyle(button.querySelector('.n')!).borderTopWidth),
+      }))
+      expect(look).toEqual({ tag: 'BUTTON', cursor: 'pointer', numberBorder: 1 })
     }
   })
 
@@ -216,7 +217,7 @@ test.describe('the demo in motion', () => {
     await current(page, 1)
     await expect(step(page, 5)).toHaveAttribute('aria-current', 'step', { timeout: RUN_MS })
     await expect(page.locator('[data-play]')).toHaveAttribute('data-state', 'replay', { timeout: RUN_MS })
-    await expect(page.locator('[data-play]')).toContainText('Play again')
+    await expect(page.locator('[data-play]')).toContainText('Again')
   })
 
   test('the keys of a step go down together', async ({ page }) => {

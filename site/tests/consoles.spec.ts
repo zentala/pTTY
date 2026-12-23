@@ -141,7 +141,7 @@ test.describe('copying', () => {
   test('the copy button also works on a page without https', async ({ page }) => {
     const read = await page.evaluateHandle(() => navigator.clipboard)
     await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { value: undefined }))
-    const button = page.locator('[data-copy]').nth(1)
+    const button = page.locator('[data-copy="ssh -t server ptty"]')
     await button.click()
     await expect(button).toHaveText('Copied')
     await expect.poll(() => read.evaluate((clipboard) => clipboard.readText())).toBe('ssh -t server ptty')

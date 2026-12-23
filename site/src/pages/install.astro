@@ -1,12 +1,15 @@
 ---
-/** Installing, connecting, settings, updating and removing. */
+/** Installing, connecting, the two optional settings, updating and removing. */
+import AgentLine from '../components/AgentLine.astro'
 import Command from '../components/Command.astro'
 import Ghost from '../components/Ghost.astro'
 import Icon from '../components/Icon.astro'
+import Icons from '../components/install/Icons.astro'
+import Login from '../components/install/Login.astro'
 import Intro from '../components/Intro.astro'
 import Next from '../components/Next.astro'
 import Page from '../layouts/Page.astro'
-import { CONNECT, doc, INSTALL, UPDATE } from '../lib/links'
+import { AGENT_INSTALL, CONNECT, doc, INSTALL, UPDATE } from '../lib/links'
 
 const title = 'Install pTTY: one command on the server'
 const description =
@@ -20,11 +23,15 @@ const description =
     <ol class="steps">
       <li>
         <h2 class="with-icon"><Icon name="install" />Install on the server</h2>
-        <Command text={INSTALL} label="Install command" />
+        <Command text={INSTALL} label="Install command" primary />
         <p>
           You need Linux with Bash. The installer adds tmux and fzf when they are missing, which may ask for sudo. To read it
           first, clone the repository and run <code>bash install.sh --dry-run</code>.
         </p>
+        <AgentLine nested icon="agents" title="Or let your agent do it" text={AGENT_INSTALL} label="Line that makes your agent install pTTY">
+          {/* TODO(T15): the guide gets the bell as step 5 on the T15 branch. Check this sentence against docs/install-for-agents.md when it is on dev. */}
+          It installs pTTY and sets up the bell, so its tab turns amber when it has a question. Then it tells you how to connect.
+        </AgentLine>
       </li>
       <li>
         <h2 class="with-icon"><Icon name="connect" />Connect from your laptop</h2>
@@ -35,9 +42,12 @@ const description =
         </p>
       </li>
       <li>
-        <h2 class="with-icon"><Icon name="next" />Make it shorter</h2>
-        <Command text="ptty set login on" label="Setting for a shorter connect command, run it on the server" />
-        <p>Run this once on the server. From then on, plain <code>ssh server</code> opens your consoles.</p>
+        <h2 class="with-icon"><Icon name="next" />Make it shorter <span class="optional">(optional)</span></h2>
+        <Login />
+      </li>
+      <li>
+        <h2 class="with-icon"><Icon name="here" />Icons <span class="optional">(optional)</span></h2>
+        <Icons />
       </li>
     </ol>
   </section>
@@ -56,8 +66,8 @@ const description =
           <dd>How many consoles run from the start. The others sleep until you go to them.</dd>
         </div>
         <div>
-          <dt><code>ptty set icons on</code></dt>
-          <dd>Icons in the status bar, and from 205 columns in every running tab. They need a Nerd Font, so the installer asks whether you see one.</dd>
+          <dt><code>ptty set login off</code></dt>
+          <dd>Back to a normal shell at login. <code>ptty set icons off</code> brings the plain characters back.</dd>
         </div>
       </dl>
     </div>
@@ -66,6 +76,7 @@ const description =
   <section class="section wide care" id="care">
     <div class="update">
       <h2 class="with-icon"><Icon name="update" />Update</h2>
+      {/* TODO(T15): the short update command and the notice that tells you about a new release come with T15. Until it is on dev this is today's command. */}
       <Command text={UPDATE} label="Update command" />
       <p>Running programs are not touched.</p>
     </div>
@@ -80,7 +91,6 @@ const description =
       <p>It ends what runs in the consoles and puts your own tmux config back. tmux and fzf stay.</p>
     </div>
     <p class="guides">
-      <a class="with-icon" href="/agents/#agent-install"><Icon name="agents" />Let your agent install pTTY</a>
       <a class="with-icon" href={doc('docs/remote-access.md')}><Icon name="guide" />Guide for phones and Windows</a>
       <a class="with-icon" href={doc('docs/troubleshooting.md')}><Icon name="doctor" />Troubleshooting</a>
     </p>
@@ -107,19 +117,30 @@ const description =
     font-stretch: 106%;
     letter-spacing: -0.025em;
   }
+  /* The number of a step: the circle of the stepper on the first page. */
   .steps h2::before {
     counter-increment: step;
     content: counter(step);
     display: grid;
     flex: none;
     place-items: center;
-    width: 1.75em;
-    height: 1.75em;
-    border-bottom: 4px solid var(--cap-side);
-    border-radius: 6px;
-    background: var(--cap);
-    font-size: 0.8em;
+    width: 1.875rem;
+    height: 1.875rem;
+    border: var(--border) solid var(--ink);
+    border-radius: 50%;
+    font-size: 1rem;
     font-stretch: 100%;
+    letter-spacing: 0;
+  }
+  .steps h2 {
+    flex-wrap: wrap;
+  }
+  .optional {
+    color: var(--ink-soft);
+    font-weight: 400;
+  }
+  .steps li > :global(.agent-line) {
+    margin-top: 0.5rem;
   }
   .settings {
     padding-block: var(--section);

@@ -1,10 +1,10 @@
 ---
 /**
- * The five steps of the demo as buttons, with the keys and the sentence of the
- * current one below them. Without JavaScript it is a plain numbered list.
+ * The five steps of the demo as a stepper: numbers on one line, joined by a line
+ * that fills as the demo goes on. Below it stand the keys and the sentence of the
+ * current step. Without JavaScript it is a plain numbered list.
  */
 import { STEPS } from '../../lib/demo'
-import Button from '../Button.astro'
 import Chord from '../Chord.astro'
 import Icon from '../Icon.astro'
 ---
@@ -13,11 +13,10 @@ import Icon from '../Icon.astro'
   {
     STEPS.map((step, i) => (
       <li>
-        <Button class="step" data-step={i} aria-current={i === 0 ? 'step' : undefined}>
+        <button class="step" type="button" data-step={i} aria-current={i === 0 ? 'step' : undefined}>
           <span class="n">{i + 1}</span>
           <span class="name">{step.name}</span>
-          <span class="fill" aria-hidden="true" />
-        </Button>
+        </button>
         <p class="detail">
           <span class="how">
             {step.keys && <Chord keys={step.keys} />}
@@ -34,52 +33,88 @@ import Icon from '../Icon.astro'
 
 <style>
   .steps {
+    --rail: color-mix(in srgb, var(--line) 45%, var(--ground));
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, auto)) 1fr;
-    gap: 0.5rem;
+    grid-template-columns: auto repeat(4, minmax(0.5rem, 1fr) auto);
+    align-items: center;
+    gap: 0.25rem 0.5rem;
     min-width: 0;
   }
   li {
     display: contents;
   }
-  .steps :global(.step) {
-    position: relative;
+  .step {
+    display: inline-flex;
+    grid-row: 1;
+    align-items: center;
     gap: 0.5rem;
-    padding-inline: 0.875rem;
-    overflow: hidden;
+    height: var(--control);
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--ink-soft);
+    font-weight: 650;
+    white-space: nowrap;
   }
   .n {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 1.875rem;
+    height: 1.875rem;
+    border: var(--border) solid var(--line);
+    border-radius: 50%;
+    background: var(--surface);
+    color: var(--ink);
+    font-size: var(--size-small);
     font-variant-numeric: tabular-nums;
-    opacity: 0.7;
+    line-height: 1;
   }
-  .steps :global(.step[aria-current]) {
+  .step:hover .n {
+    border-color: var(--here);
+    box-shadow: inset 0 0 0 1px var(--here);
+  }
+  .step:hover .name {
+    text-decoration: underline 2px var(--here);
+    text-underline-offset: 0.3em;
+  }
+  .step[data-done] .n {
     border-color: var(--ink);
-    background: var(--ink);
-    color: var(--ground);
   }
-  /* Progress: a step that is over keeps a full line, the current one fills while the demo plays. */
-  .fill {
-    position: absolute;
-    inset: auto 0 0;
-    height: 4px;
-    background: var(--ink-soft);
-    scale: 0 1;
-    transform-origin: left;
+  .step[aria-current] {
+    color: var(--ink);
   }
-  .steps :global(.step[data-done]) .fill,
-  .steps :global(.step[aria-current]) .fill {
-    scale: 1;
-  }
-  .steps :global(.step[aria-current]) .fill {
+  .step[aria-current] .n {
+    border-color: var(--here);
     background: var(--here);
+    color: var(--on-signal);
   }
-  :global([data-playing]) .steps :global(.step[aria-current]) .fill {
+  /* The line to a step: full once the step before it is over, filling while that step plays. */
+  li:not(.free) + li:not(.free)::before {
+    content: '';
+    grid-row: 1;
+    height: 2px;
+    background:
+      linear-gradient(var(--here), var(--here)) left / var(--done, 0%) 100% no-repeat,
+      var(--rail);
+  }
+  li:has([data-done]) + li::before {
+    --done: 100%;
+  }
+  :global([data-playing]) li:has([aria-current]) + li::before {
     /* As long as STEP_MS in src/scripts/demo.ts. */
     animation: step-fill 4.8s linear;
   }
   @keyframes step-fill {
     from {
-      scale: 0 1;
+      background-size:
+        0% 100%,
+        auto;
+    }
+    to {
+      background-size:
+        100% 100%,
+        auto;
     }
   }
 
@@ -91,7 +126,8 @@ import Icon from '../Icon.astro'
     gap: 0.5rem 0.875rem;
     align-content: start;
     max-width: none;
-    font-size: var(--size-lead);
+    min-height: var(--control);
+    font-size: clamp(1.125rem, 1rem + 0.45vw, 1.3125rem);
     font-weight: 600;
     line-height: 1.35;
     letter-spacing: -0.012em;
@@ -99,7 +135,6 @@ import Icon from '../Icon.astro'
   .how {
     display: inline-flex;
     align-items: center;
-    min-height: 2.625rem;
   }
   .how code {
     padding: 0.3rem 0.625rem;
@@ -109,10 +144,6 @@ import Icon from '../Icon.astro'
     font-size: 0.875rem;
     font-weight: 400;
     letter-spacing: 0;
-  }
-  .how code:global(.down) {
-    background: var(--here);
-    color: var(--on-signal);
   }
   .how :global(.icon) {
     width: 1.75rem;
@@ -135,45 +166,27 @@ import Icon from '../Icon.astro'
     grid-template-columns: auto 1fr;
     gap: 0.5rem 1rem;
   }
-  :global(html:not(.js)) .detail {
+  :global(html:not(.js)) :is(.step, .detail) {
     grid-area: auto;
-    min-height: 0;
   }
-  :global(html:not(.js)) .steps :global(.step) {
+  :global(html:not(.js)) .step {
     pointer-events: none;
   }
+  :global(html:not(.js)) li::before {
+    display: none;
+  }
 
-  @media (max-width: 43.75rem) {
+  @media (max-width: 43.99rem) {
     /* On a phone only the current step shows its name; the others are numbers. */
-    :global(.js) .steps {
-      grid-template-columns: repeat(5, var(--control));
-    }
-    :global(.js .steps:has(li:nth-child(1) [aria-current])) {
-      grid-template-columns: 1fr repeat(4, var(--control));
-    }
-    :global(.js .steps:has(li:nth-child(2) [aria-current])) {
-      grid-template-columns: var(--control) 1fr repeat(3, var(--control));
-    }
-    :global(.js .steps:has(li:nth-child(3) [aria-current])) {
-      grid-template-columns: repeat(2, var(--control)) 1fr repeat(2, var(--control));
-    }
-    :global(.js .steps:has(li:nth-child(4) [aria-current])) {
-      grid-template-columns: repeat(3, var(--control)) 1fr var(--control);
-    }
-    :global(.js .steps:has(li:nth-child(5) [aria-current])) {
-      grid-template-columns: repeat(4, var(--control)) 1fr;
-    }
-    :global(.js) .steps :global(.step:not([aria-current])) {
-      padding-inline: 0;
-    }
-    :global(.js) .steps :global(.step:not([aria-current])) .name {
+    :global(.js) .step:not([aria-current]) .name {
       display: none;
     }
   }
-  /* From a tablet up the keys stand beside the sentence. */
+  /* From a tablet up the keys stand beside the sentence, and the controls at its end. */
   @media (min-width: 44rem) {
     .detail {
       flex-wrap: nowrap;
+      padding-right: calc(var(--controls) + 1rem);
     }
   }
 </style>

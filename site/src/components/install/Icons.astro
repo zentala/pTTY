@@ -1,0 +1,81 @@
+---
+/** The optional icons: three things to do, and the same piece of the bar without and with them. */
+import { HELP, logoText, lookOf, MENU, type BarLook } from '../../lib/bar'
+import { SCREENS } from '../../lib/recordings'
+import { WIDE_COLS } from '../../lib/screens'
+import Command from '../Command.astro'
+import Tab from '../Tab.astro'
+
+/* TODO(T15): from which width a tab carries an icon changes with T15. `tabIcons` is read from the wide recording, so the picture follows the next recording. */
+const ON: BarLook = { cols: WIDE_COLS, icons: true, tabIcons: lookOf(SCREENS.wide).tabIcons }
+const OFF: BarLook = { cols: WIDE_COLS, icons: false, tabIcons: false }
+const BARS = [
+  { look: OFF, name: 'Icons off', note: 'Plain characters. Every font has them.' },
+  { look: ON, name: 'Icons on', note: 'The same bar with a Nerd Font.' },
+]
+/** The piece: the logo, three tabs, the menu and the help. Its width in columns, with icons in the tabs. */
+const PIECE_COLS = 52
+---
+
+<div class="icons">
+  <p>pTTY works without them. With a Nerd Font on your laptop, the bar shows icons.</p>
+  <ol>
+    <li>Install a <a href="https://www.nerdfonts.com/font-downloads">Nerd Font</a> on your laptop.</li>
+    <li>Choose it as the font of your terminal.</li>
+    <li>Run this on the server:</li>
+  </ol>
+  <Command text="ptty set icons on" label="Setting that switches the icons on, run it on the server" />
+  <div class="bars">
+    {
+      BARS.map(({ look, name, note }) => (
+        <figure>
+          <div class="terminal" style={`--cols: ${PIECE_COLS}`} aria-hidden="true">
+            <div class="bar">
+              <span><b>{logoText(look)}</b><Tab n={1} state="here" look={look} /><Tab n={2} state="needs-you" look={look} /><Tab n={3} state="idle" look={look} /></span>
+              <span><Tab n={MENU} state="tool" look={look} /><Tab n={HELP} state="tool" look={look} /></span>
+            </div>
+          </div>
+          <figcaption><strong>{name}</strong> {note}</figcaption>
+        </figure>
+      ))
+    }
+  </div>
+</div>
+
+<style>
+  .icons {
+    display: grid;
+    gap: 0.875rem;
+    min-width: 0;
+  }
+  .icons > :global(.command) {
+    justify-self: start;
+    width: min(26rem, 100%);
+  }
+  ol {
+    display: grid;
+    gap: 0.25rem;
+    padding-left: 1.5rem;
+    list-style: decimal;
+  }
+  .bars {
+    display: grid;
+    gap: 1rem 1.5rem;
+    margin-top: 0.5rem;
+  }
+  figure {
+    display: grid;
+    gap: 0.5rem;
+    min-width: 0;
+  }
+  .terminal {
+    padding-block: 0.625rem;
+    border-radius: var(--radius);
+    background: var(--bar);
+  }
+  @media (min-width: 60.0625rem) {
+    .bars {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+</style>
