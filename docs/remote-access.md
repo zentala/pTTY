@@ -31,6 +31,8 @@ the connection, and the console keeps running.
 
 - `ssh HOST COMMAND`, scp, sftp, rsync, git and VS Code work as before.
 - For a normal shell: `ssh -t HOST bash`.
+- `ssh -tt HOST < script.sh` would type the script into your console. Write
+  `ssh HOST bash < script.sh`.
 - If tmux is missing or fails, you get a normal shell and a line that says so.
 - It works in bash and zsh. With another shell use way 1 or 3, and write `bin/ptty` for
   `ptty`.

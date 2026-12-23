@@ -63,6 +63,18 @@ test_exit_that_nobody_typed() {
     on_console 1 || fail "the terminal on console-1 had to leave"
 }
 
+test_exit_stops_a_sourced_script() {
+    start_ptty
+    printf 'touch ~/before\ncd /missing 2> /dev/null || exit 1\ntouch ~/after\n' > "$HOME/deploy.sh"
+    run_here 'set -u; source ~/deploy.sh'
+    check_note 1
+    [ -e "$HOME/before" ] || fail "the script did not run"
+    run_in 2 'source ~/deploy.sh; touch ~/after'
+    expect "the console says how to reset it" pane_has 2 "ptty reset 2 --yes"
+    sleep 0.5
+    [ ! -e "$HOME/after" ] || fail "the script went on after exit"
+}
+
 test_nested_shell_just_exits() {
     start_ptty
     run_here 'bash'
@@ -101,7 +113,10 @@ test_zsh_too() {
     expect "zsh shows its prompt" sees '$'
     run_here 'zsh -f'; run_here 'exit 7'; run_here 'echo status-$?'
     expect "a nested zsh keeps its status" sees status-7
-    run_here exit
+    printf 'exit 1\ntouch ~/after\n' > "$HOME/deploy.sh"
+    run_here 'source ~/deploy.sh'
     check_note 2
+    sleep 0.5
+    [ ! -e "$HOME/after" ] || fail "the script went on after exit"
     [ "$(shell_pid 2)" = "$pid" ] || fail "the shell was replaced"
 }

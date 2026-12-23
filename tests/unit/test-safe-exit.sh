@@ -24,6 +24,7 @@ for shell in bash zsh; do
     command -v "$shell" > /dev/null || { echo "skipped: no $shell"; continue; }
     check 7 "safe_exit 7" "$shell"
     check 0 "true; safe_exit" "$shell"
+    check 7 "set -u; safe_exit 7" "$shell"
     check 42 "(builtin exit 42); safe_exit" "$shell"
 done
 

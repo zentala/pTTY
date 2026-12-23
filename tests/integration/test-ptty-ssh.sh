@@ -130,7 +130,7 @@ copies() { # <user>
 }
 
 echo "building the server image..."
-docker build -q -t "$IMAGE" -f "$ROOT_DIR/tests/docker/Dockerfile.server" "$ROOT_DIR" > /dev/null || exit 1
+docker build -q -t "$IMAGE" -f "$ROOT_DIR/tests/integration/Dockerfile" "$ROOT_DIR" > /dev/null || exit 1
 docker run -d --name "$NAME" -p 127.0.0.1::22 "$IMAGE" > /dev/null || exit 1
 PORT=$(docker port "$NAME" 22 | sed 's/.*://;q')
 # A program, because scp, sftp and git take no options for ssh.
