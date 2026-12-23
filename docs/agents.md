@@ -76,8 +76,8 @@ to ring the [bell](#make-the-ai-cli-ring-the-bell).
   zsh and fish. Other shells, such as dash, count as idle too while they run a
   loop or `read`. A question that hides the key you press (`read -s -n 1`), or
   `read -e`, looks like a prompt. So do `read` in fish and `vared` in zsh. A shell
-  without line editing, one started with options such as `-o vi`, or a fish with
-  a background job is never idle: `wait` times out.
+  without line editing, one started with options such as `-o vi`, or a fish that
+  starts a background job in `config.fish` is never idle: `wait` times out.
 - `bell`: a bell counts from your last `send` on. Sending text answers it.
 - `text`: only output newer than the call counts. For a program that may answer
   before the call, use `read --new`.

@@ -89,7 +89,24 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
-      - run: bash tools/check-markdown-links.sh ./*.md docs/*.md docs/specs/CLI-ARCH.md tools/demo/README.md tests/*.md tests/e2e/*.md
+      - run: bash tools/check-markdown-links.sh ./*.md docs/*.md docs/specs/*.md tools/demo/README.md tests/*.md tests/e2e/*.md
+
+  # The website. Lighthouse runs only in `just site-check`: a busy runner makes
+  # its performance score jump.
+  site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: site
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: site/.nvmrc
+      - run: npm ci
+      - run: npm run build
+      - run: npm test
 
   # Refuses changed installed files without a new version.
   release-ready:
@@ -125,7 +142,7 @@ jobs:
 
   gate:
     if: always()
-    needs: [syntax, shellcheck, unit, e2e, ssh, installer, docs, release-ready, secrets, workflows]
+    needs: [syntax, shellcheck, unit, e2e, ssh, installer, docs, site, release-ready, secrets, workflows]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

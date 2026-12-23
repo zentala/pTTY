@@ -1,0 +1,159 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+html {
+  background: var(--ground);
+  color: var(--ink);
+  font: 400 var(--size-body) / 1.5 var(--text);
+  -webkit-text-size-adjust: 100%;
+  -webkit-font-smoothing: antialiased;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+h1,
+h2,
+h3 {
+  font-weight: 700;
+  text-wrap: balance;
+}
+h1,
+h2 {
+  font-stretch: 112%;
+  letter-spacing: -0.035em;
+  line-height: 0.98;
+}
+h2 {
+  font-size: var(--size-heading);
+}
+h3 {
+  font-size: var(--size-lead);
+  letter-spacing: -0.015em;
+  line-height: 1.2;
+}
+p,
+li {
+  text-wrap: pretty;
+}
+p {
+  max-width: 62ch;
+}
+ul,
+ol {
+  padding: 0;
+  list-style: none;
+}
+pre,
+code,
+kbd {
+  font-family: var(--mono);
+  font-size: 0.94em;
+  font-feature-settings: 'liga' 0;
+}
+p code {
+  white-space: nowrap;
+}
+a {
+  color: inherit;
+  text-decoration-thickness: 2px;
+  text-decoration-color: var(--here);
+  text-underline-offset: 0.2em;
+}
+a:hover {
+  text-decoration-thickness: 4px;
+}
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+::selection {
+  background: var(--here);
+  color: var(--on-signal);
+}
+
+.wide {
+  width: 100%;
+  max-width: calc(var(--wide) + 2 * var(--edge));
+  margin-inline: auto;
+  padding-inline: var(--edge);
+}
+.section {
+  padding-block: var(--section);
+}
+.lead {
+  font-size: var(--size-lead);
+  line-height: 1.35;
+  letter-spacing: -0.012em;
+}
+.small {
+  font-size: var(--size-small);
+}
+/* Black and signal-coloured bands look the same in both themes. */
+.on-black {
+  background: var(--screen);
+  color: var(--on-screen);
+}
+.on-black :focus-visible {
+  outline-color: var(--on-screen);
+}
+.on-signal {
+  color: var(--on-signal);
+}
+.on-signal :focus-visible {
+  outline-color: var(--on-signal);
+}
+.on-signal a {
+  text-decoration-color: var(--on-signal);
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 3rem;
+  padding: 0 1.25rem;
+  border: 0;
+  background: var(--ink);
+  color: var(--ground);
+  font-weight: 600;
+  text-decoration: none;
+  transition: transform 0.12s var(--ease);
+}
+.button:active {
+  transform: translateY(2px);
+}
+.button:hover {
+  background: var(--here);
+  color: var(--on-signal);
+}
+
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+html:not(.js) .needs-js,
+.js .no-js {
+  display: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

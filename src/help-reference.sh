@@ -2,7 +2,7 @@
 # Help (F12): one screen, no scrolling at 80x24, closes with any key.
 # Runs inside a popup opened by popup.sh.
 
-VERSION="0.2.1"  # keep in sync with install.sh PTTY_VERSION
+VERSION="0.2.1"  # `ptty version` prints it too; only scripts/release.sh changes it
 
 B=$'\033[1m'; CYAN=$'\033[1;38;5;39m'; DIM=$'\033[38;5;246m'; OFF=$'\033[0m'
 CAP=$'\033[38;5;255;48;5;238m'
@@ -40,7 +40,7 @@ end_pair() {
 
 # Clicks on the status bar need tmux 3.4.
 click="open a tab"; menu="tab menu"
-tmux_version=$(tmux display-message -p '#{version}' 2>/dev/null)
+tmux_version=$(tmux display-message -p '#{version}' 2>/dev/null || tmux -V | cut -d' ' -f2)
 if [ "$(printf '3.4\n%s\n' "${tmux_version#next-}" | sort -V | head -1)" != "3.4" ]; then
     click="needs tmux 3.4"; menu="needs tmux 3.4"
 fi
@@ -57,22 +57,26 @@ render() {
     row "exit"        "asks you first"   "Right-click" "$menu"
     row "Lost SSH?"   "just reconnect"   "Wheel"      "scroll back"
     end_pair
-    local nl=""; [ "$COLS" -lt 76 ] && nl=$'\n'
-    printf ' %sTABS%s %s An asleep console starts when you open it.%s\n' "$CYAN" "$nl" "$DIM" "$OFF"
-    printf ' \033[1;38;5;16;48;5;39m F1 %s you are here  \033[1;38;5;114m F2 %s running  %s \033[1;38;5;16;48;5;214m F3 %s needs you  %s F4 %s idle  \033[38;5;239m F5 %s asleep\n' \
+    # Every line fits 37 columns on a narrow screen, so no word breaks there.
+    local nl="" more=" " sep=" · "
+    [ "$COLS" -lt 76 ] && { nl=$'\n'; more=$'\n      '; sep=$'\n '; }
+    printf ' %sTABS%s%s Asleep consoles start when opened.%s\n' "$CYAN" "${nl:- }" "$DIM" "$OFF"
+    printf ' \033[1;38;5;16;48;5;39m F1 %s you are here  \033[1;38;5;114m F2 %s running  %s \033[1;38;5;16;48;5;214m F3 %s needs you %s F4 %s idle \033[38;5;239m F5 %s asleep\n' \
         "$OFF" "$OFF" "$nl" "$OFF" "$DIM" "$OFF" "$OFF"
     echo
     printf ' %sWHAT SURVIVES%s\n' "$CYAN" "$OFF"
-    printf ' %sYes%s  lost SSH, closed laptop, new network:%s programs go on.\n' "$B" "$OFF" "${nl:+$nl    }"
-    printf ' %sNo%s   server reboot: the consoles start again, empty.\n' "$B" "$OFF"
+    printf ' %sYes%s  lost SSH, closed laptop,%snew network: programs go on.\n' "$B" "$OFF" "$more"
+    printf ' %sNo%s   server reboot: the consoles%sstart again, empty.\n' "$B" "$OFF" "$more"
     echo
-    printf ' %spTTY v%s · ptty-doctor checks the setup ·%s github.com/zentala/pTTY%s' "$DIM" "$VERSION" "$nl" "$OFF"
+    printf ' %spTTY v%s%sptty-doctor checks the setup%sgithub.com/zentala/pTTY%s' "$DIM" "$VERSION" "$sep" "$sep" "$OFF"
 }
 
 # Any key or click closes. Mouse tracking makes a click arrive as input.
 wait_for_input() {
     printf '\033[?25l\033[?1000h\033[?1006h'
     read -rsn1
+    # The rest of a click or an arrow key would land in the shell (console-help).
+    while read -rsn1 -t 0.02; do :; done
     printf '\033[?1000l\033[?1006l\033[?25h'
 }
 

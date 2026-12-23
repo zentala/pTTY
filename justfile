@@ -14,7 +14,7 @@ syntax:
 # files named in tmux.conf exist and are installed; links in the docs work
 refs:
     bash tools/check-tmux-references.sh
-    bash tools/check-markdown-links.sh README.md CLAUDE.md docs/agents.md docs/specs/CLI-ARCH.md tools/demo/README.md
+    bash tools/check-markdown-links.sh ./*.md docs/*.md docs/specs/*.md tools/demo/README.md tests/*.md tests/e2e/*.md
 
 test:
     bash tests/unit/test-session-list.sh
@@ -52,6 +52,19 @@ lint:
 # install this checkout for the current user and reload a running server
 deploy:
     ./install.sh
+
+# serve the website and reload it on a change; needs `npm ci` in site/
+site-dev:
+    cd site && npm run dev
+
+# build the website into site/dist
+site-build:
+    cd site && npm run build
+
+# build and test the website, then run Lighthouse; needs Chrome
+site-check: site-build
+    cd site && npm test
+    cd site && npm run lighthouse
 
 # record the README animation and screenshots (Linux), see tools/demo/README.md
 demo:

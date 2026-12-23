@@ -1,0 +1,53 @@
+---
+import { REPO } from '../lib/links'
+---
+
+<header class="wide">
+  <a class="name" href="/">pTTY</a>
+  <nav aria-label="Page">
+    <a href="#drop">What survives</a>
+    <a href="#agents">Agents</a>
+    <a href="#herdr">pTTY or Herdr TUI</a>
+    <a href="#install">Install</a>
+  </nav>
+  <a class="repo" href={REPO}>GitHub</a>
+</header>
+
+<style>
+  header {
+    display: flex;
+    align-items: center;
+    gap: 1.75rem;
+    min-height: 3.5rem;
+  }
+  a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    text-decoration: none;
+  }
+  a:hover {
+    text-decoration: underline;
+    text-decoration-color: var(--here);
+    text-decoration-thickness: 3px;
+  }
+  .name {
+    font-size: 1.375rem;
+    font-weight: 750;
+    font-stretch: 118%;
+    letter-spacing: -0.03em;
+  }
+  nav {
+    display: flex;
+    gap: 1.75rem;
+  }
+  .repo {
+    margin-left: auto;
+    font-weight: 600;
+  }
+  @media (max-width: 43.75rem) {
+    nav {
+      display: none;
+    }
+  }
+</style>

@@ -2,8 +2,6 @@
 # Manager (F11): every console with what runs in it and a live preview.
 # Runs inside a popup opened by popup.sh:  mission-control.sh <unused> <client>
 
-VERSION="0.2.1"  # keep in sync with install.sh PTTY_VERSION
-
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=lib/session-list.sh
 source "$SCRIPT_DIR/lib/session-list.sh"

@@ -1,0 +1,41 @@
+---
+/**
+ * One recorded screen as text. With `bar`, the last row is pTTY's status bar,
+ * drawn from state so that it can change; its text matches the recording.
+ */
+import { CONSOLES, frameAt, OPENING_SECOND, type Recording } from '../lib/screens'
+
+interface Props {
+  recording: Recording
+  screen: string
+  label: string
+  rows?: [from: number, to: number]
+  bar?: boolean
+  /** Show only this many columns, when the text of the screen is narrow. */
+  cols?: number
+}
+const { recording, screen, label, bar = false, rows = [0, recording.rows - 1], cols = recording.cols } = Astro.props
+const visible = frameAt(recording.screens[screen]!, OPENING_SECOND).slice(...rows)
+const wide = recording.cols >= 70
+---
+
+<div class="terminal" style={`--cols: ${cols}`} data-cols={recording.cols}>
+  <pre role="img" aria-label={label}>{
+    visible.map((line) => <span class="row" set:html={recording.lines[line]} />)
+  }{
+    bar && (
+      <span class="bar" aria-hidden="true">
+        <span>
+          {wide && <b>{' 󰢩 pTTY '}</b>}
+          {CONSOLES.map(({ n, state }) => (
+            <span class="tab" data-tab={n} data-state={state}>{` ${wide ? 'F' : ''}${n} `}</span>
+          ))}
+        </span>
+        <span>
+          <span class="tab" data-tab="11" data-state="tool">{wide ? ' 󱫋 F11 Menu ' : ' ≡ '}</span>
+          <span class="tab" data-tab="12" data-state="tool">{wide ? ' 󰲊 F12 Help ' : ' ? '}</span>
+        </span>
+      </span>
+    )
+  }</pre>
+</div>

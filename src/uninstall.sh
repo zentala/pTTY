@@ -1,68 +1,129 @@
 #!/bin/bash
-# pTTY uninstaller
+# pTTY uninstaller. Removes what the installer made and nothing else, and says
+# what it kept. When it stops half way, run it again: the console it runs in, its
+# own files and the command that starts it go last.
 
-echo "==================================="
-echo "          pTTY REMOVAL             "
-echo "==================================="
-echo ""
+INSTALL_DIR="$HOME/.tmux-persistent-console"
+UNIT="$HOME/.config/systemd/user/tmux-console.service"
+# This script needs these until the end.
+OWN_FILES=(uninstall.sh lib/changed-files.sh lib/tmux-conf.sh lib/rc-files.sh lib/commands.sh)
+KEPT=()
 
-# Stop + remove systemd autostart so sessions don't get re-created on next boot
-if command -v systemctl &> /dev/null; then
-    if [ -f "$HOME/.config/systemd/user/tmux-console.service" ]; then
-        echo "🛑 Disabling systemd autostart..."
-        # No --now: the unit refuses to be stopped. The consoles are closed below.
-        systemctl --user disable tmux-console.service 2>/dev/null || true
-        rm -f "$HOME/.config/systemd/user/tmux-console.service"
-        systemctl --user daemon-reload 2>/dev/null || true
-        echo "   ✓ Removed tmux-console.service"
-    fi
-
-    # Drop linger only if no other user services rely on it.
-    if loginctl show-user "$USER" 2>/dev/null | grep -q "Linger=yes"; then
-        other_user_units=$(systemctl --user list-unit-files --state=enabled --no-legend 2>/dev/null | wc -l)
-        if [ "$other_user_units" -eq 0 ]; then
-            echo "🧹 Disabling user lingering (no other user services need it)..."
-            loginctl disable-linger "$USER" 2>/dev/null || sudo loginctl disable-linger "$USER" 2>/dev/null || \
-                echo "   ⚠ Could not disable lingering — run manually: sudo loginctl disable-linger $USER"
-        else
-            echo "ℹ️  Keeping linger=yes ($other_user_units other user services still enabled)"
-        fi
-    fi
-fi
-
-# Kill all console sessions
-echo "🔄 Stopping console sessions..."
-for i in {1..10}; do
-    if tmux has-session -t "=console-$i" 2>/dev/null; then
-        tmux kill-session -t "=console-$i"
-        echo "   ✓ Stopped console-$i"
-    fi
-done
-
-# Remove tmux config if it was installed by us
-if [ -f ~/.tmux.conf ] && grep -q "# tmux-persistent-console config" ~/.tmux.conf 2>/dev/null; then
-    echo "🗑️  Removing tmux configuration..."
-    rm ~/.tmux.conf
-    echo "   ✓ Removed ~/.tmux.conf"
-fi
-
+LIB="$(dirname "${BASH_SOURCE[0]}")/lib"
+# shellcheck source=lib/changed-files.sh
+source "$LIB/changed-files.sh"
+# shellcheck source=lib/tmux-conf.sh
+source "$LIB/tmux-conf.sh"
 # shellcheck source=lib/rc-files.sh
-source "$(dirname "${BASH_SOURCE[0]}")/lib/rc-files.sh"
+source "$LIB/rc-files.sh"
+# shellcheck source=lib/commands.sh
+source "$LIB/commands.sh"
 
-echo "🗑️  Removing PATH/safe-exit hooks..."
-for f in ~/.bashrc ~/.zshrc ~/.zshenv; do clean_rc_file "$f"; done
+remove_service() {
+    exists "$UNIT" || return 0
+    # No --now: the unit refuses to be stopped. The consoles are closed below.
+    systemctl --user disable tmux-console.service 2>/dev/null
+    rm -f "$UNIT"
+    systemctl --user daemon-reload 2>/dev/null
+    echo "   ✓ Removed the systemd service"
+}
 
-# What `ptty read --new` remembers holds terminal content.
-rm -rf "${XDG_STATE_HOME:-$HOME/.local/state}/ptty"
+# The console this runs in is closed at the very end, or it would take the
+# uninstaller with it.
+close_other_consoles() {
+    local n
+    CLOSED=0
+    OWN_CONSOLE=""
+    [ -z "${TMUX_PANE:-}" ] || OWN_CONSOLE=$(tmux display-message -p -t "$TMUX_PANE" '#{session_name}' 2>/dev/null)
+    [[ "$OWN_CONSOLE" =~ ^console-([1-9]|10)$ ]] || OWN_CONSOLE=""
+    for n in {1..10}; do
+        [ "console-$n" != "$OWN_CONSOLE" ] || continue
+        ! tmux kill-session -t "=console-$n" 2>/dev/null || CLOSED=$((CLOSED + 1))
+    done
+    [ "$CLOSED" -eq 0 ] || echo "   ✓ Consoles closed: $CLOSED"
+    [ -z "$OWN_CONSOLE" ] || echo "   ✓ The console you are in closes at the end"
+    [ "$CLOSED" -eq 0 ] && [ -z "$OWN_CONSOLE" ] || return 0
+    echo "   ! No console runs on this tmux server. If you run this inside another tmux, or with"
+    echo "     another TMUX_TMPDIR, consoles may still run. Close them there: tmux kill-session -t =console-1"
+}
 
-if grep -qs tmux-persistent-console ~/bin/ptty; then rm -f ~/bin/ptty; fi
-[ ! -e ~/bin/ptty.before-ptty ] || mv ~/bin/ptty.before-ptty ~/bin/ptty
-rm -f ~/bin/setup-console-sessions ~/bin/connect-console ~/bin/console-help ~/bin/ptty-doctor ~/bin/uninstall-console
+other_sessions() { tmux list-sessions -F '#{session_name}' 2>/dev/null | grep -vxF -- "$OWN_CONSOLE"; }
 
-echo ""
-echo "✅ pTTY has been removed!"
-echo "   Sessions stopped, config cleaned up."
-echo ""
-echo "💡 Tip: You can reinstall anytime with:"
-echo "   curl -sSL https://raw.githubusercontent.com/zentala/pTTY/main/install.sh | bash"
-echo ""
+# Without lingering, services, containers and tmux end when the user logs out. So
+# it stays on when the user has any, or when consoles may run on another tmux server.
+needs_lingering() {
+    { [ "$CLOSED" -eq 0 ] && [ -z "$OWN_CONSOLE" ]; } || compgen -G "$HOME/.config/systemd/user/*.wants/*" > /dev/null ||
+        [ -d "$HOME/.config/containers/systemd" ] || [ -n "$(other_sessions)" ]
+}
+
+restore_lingering() {
+    [ -f "$INSTALL_DIR/.linger" ] || return 0
+    if ! needs_lingering && { loginctl disable-linger || sudo -n loginctl disable-linger "$(id -un)"; } 2>/dev/null; then
+        echo "   ✓ Switched lingering off again"
+    else
+        KEPT+=("lingering   the installer switched it on. To switch it off: sudo loginctl disable-linger \$USER")
+    fi
+}
+
+# Only files that the installer has listed. What else is there may be the user's.
+remove_files() {
+    local file
+    while read -r file; do
+        [[ " ${OWN_FILES[*]} " == *" $file "* ]] || rm -f "$INSTALL_DIR/$file"
+    done < <(installed_files)
+    rm -f "$INSTALL_DIR/.no-systemd" "$INSTALL_DIR/.linger"
+    # Left by an install that was killed.
+    rm -f {"$INSTALL_DIR","$INSTALL_DIR/lib","$HOME","$HOME/bin","${UNIT%/*}"}/.ptty-new.*
+}
+
+# Folders that the installer made, when they are empty.
+remove_empty_folders() {
+    local folder
+    sort -r <<< "$1" | while read -r folder; do [ -z "$folder" ] || rmdir "$folder" 2>/dev/null; done
+    rmdir "$INSTALL_DIR/lib" "$INSTALL_DIR" 2>/dev/null
+    [ -d "$INSTALL_DIR" ] || return 0
+    if [ -d "$INSTALL_DIR/.git" ]; then KEPT+=("~/${INSTALL_DIR##*/}   a git clone. Delete it when you no longer need it")
+    else KEPT+=("~/${INSTALL_DIR##*/}   it holds files that the installer did not put there: $(ls -A "$INSTALL_DIR" | paste -sd' ' -)"); fi
+}
+
+main() {
+    local entry f made last
+    trap '' HUP # goes on when the terminal closes
+    echo "Removing pTTY. Programs in the consoles will end."
+    if ! keep_changed_files || ! keep_changed_commands || ! keep_changed_tmux_conf; then
+        echo "No copy of your changes could be made. Nothing is removed. Is the disk full?"
+        exit 1
+    fi
+    made=$(cat "$INSTALL_DIR/.made" 2>/dev/null)
+    close_other_consoles
+    remove_service
+    restore_tmux_conf || KEPT+=("~/.tmux.conf   could not change it, see above")
+    for f in ~/.bashrc ~/.zshrc ~/.zshenv; do
+        if grep -qxF -- "$f" <<< "$made"; then clean_rc_file "$f" made; else clean_rc_file "$f"; fi
+    done
+    for entry in $PTTY_COMMANDS; do
+        [ "${entry%:*}" = uninstall-console ] || remove_command "${entry%:*}"
+    done
+    echo "   ✓ Removed the commands from ~/bin"
+    # What `ptty read --new` remembers holds terminal content.
+    rm -rf "${XDG_STATE_HOME:-$HOME/.local/state}/ptty"
+    restore_lingering
+
+    remove_files
+    last=("${OWN_FILES[@]/#/$INSTALL_DIR/}" "$INSTALL_DIR"/.{files,made,own-conf})
+    ! is_ptty_command ~/bin/uninstall-console || last+=(~/bin/uninstall-console)
+    rm -f "${last[@]}"
+    remove_command uninstall-console
+    remove_empty_folders "$made"
+
+    [ ! -e ~/.config/ptty/config ] || KEPT+=("~/.config/ptty/config   your settings, for the next install")
+    KEPT+=("tmux and fzf   other programs may use them")
+    printf '\npTTY is removed. Kept:\n'
+    printf '   %s\n' "${KEPT[@]}"
+    [ -z "$(other_sessions)" ] ||
+        printf '\nThe running tmux keeps the pTTY keys and status bar until you restart it.\n'
+    [ -z "$OWN_CONSOLE" ] || tmux kill-session -t "=$OWN_CONSOLE"
+}
+
+main
+exit

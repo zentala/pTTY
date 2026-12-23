@@ -27,7 +27,27 @@ versioning is [SemVer](https://semver.org/).
 - A closed console starts again when you press its key, click its tab or pick it
   in the manager. Before, the key did nothing.
 
+- `ptty-doctor` checks every installed file, the commands, your tmux config, the
+  service, the consoles that run, the keys the running tmux knows, the versions of
+  tmux and fzf, and whether your AI programs ring the bell. It prints a command that
+  fixes each problem. `ptty-doctor --markdown` is for an issue on GitHub.
+- `console-help` shows the help of `Ctrl+F12` in any shell.
+
 ### Changed
+- `uninstall-console` gives your home directory back as it was: your own tmux config
+  returns, and the files, folders and commands of pTTY are gone. It lists what it
+  kept: your `~/.config/ptty/config`, tmux, fzf, and files it does not know. You can
+  run it again when it was interrupted. It says how many consoles it closed, and when
+  consoles may still run on another tmux server.
+- Files of pTTY that you changed are no longer lost on an upgrade or uninstall: a copy
+  is kept as `<file>.changed-<date>`, and you are told its name. After a version older
+  than 0.2.1 you get such copies of files you did not change too.
+- `install.sh --update` leaves the service off when you installed with `--no-systemd`.
+- An upgrade makes no more backups of the config that pTTY itself wrote. Backups of
+  0.2.1 that hold nothing of yours are deleted when you uninstall.
+- pTTY does not need gum any more. If nothing else on your server uses it, you can
+  remove it.
+- `ptty-doctor` ends with 0 when it has only hints. Before, it ended with 2.
 - A new server starts consoles 1 to 4. Consoles 5 to 10 are asleep, with a dark
   tab, and start when you press their key, click their tab, pick them in the
   manager or send to them. `PTTY_AWAKE=10` starts all ten as before.
@@ -53,6 +73,14 @@ versioning is [SemVer](https://semver.org/).
   can stop console 10.
 
 ### Fixed
+- `y`, `n` and Esc did nothing in the reset question on machines where the installer
+  had put gum.
+- An install over one of the first versions, which ran from `~/.vps/sessions`, left
+  dead links and a service that started nothing. The installer repairs both.
+- The installer made every file in `~/bin` executable, wrote through a `~/.tmux.conf`
+  that is a link, and overwrote programs of yours named like a pTTY command. Such a
+  program now steps aside and comes back when you uninstall.
+- A download that failed half way left a mix of old and new files.
 - A closed console 1 made setup, update and `connect-console` use console 10.
 - At 80 columns F1-F5 fell off the status bar.
 - Resetting a console closed the SSH connection.
@@ -64,6 +92,12 @@ versioning is [SemVer](https://semver.org/).
 - Every reload of the config added the same terminal settings once more.
 - When the installer cannot download its file list, it names the two causes: no
   network, or a new release that may be on its way.
+
+- An upgrade ended the whole old help session, with every program you had started in
+  it. Only the help itself is closed now.
+- A full disk or a killed install left empty or half files.
+- A read-only `~/.tmux.conf` of pTTY stopped an upgrade half way.
+- `ptty-doctor` called a tmux built from source too old.
 
 ### Development
 - End-to-end tests drive a real tmux with keys and mouse, on tmux 3.2a to 3.5a.

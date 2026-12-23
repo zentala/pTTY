@@ -88,8 +88,8 @@ ok "it leaves the tree clean" same "" "$(git status --porcelain)"
 ok "it tags nothing" same "v$OLD" "$(git tag)"
 ok "it pushes nothing" same "$before" "$(git ls-remote origin refs/heads/dev | cut -f1)"
 ok "install.sh has the version" grep -q "^PTTY_VERSION=\"$NEW\"" install.sh
-ok "the manager has the version" grep -q "^VERSION=\"$NEW\"" src/mission-control.sh
 ok "the help has the version" grep -q "^VERSION=\"$NEW\"" src/help-reference.sh
+ok "ptty prints the version" same "pTTY v$NEW" "$(bash src/ptty version)"
 ok "the changelog section is only its own" same "- shiny & new" "$(scripts/changelog-section.sh "$NEW")"
 ok "main may take it" says "merging this publishes v$NEW" scripts/check-release.sh
 

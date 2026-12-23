@@ -24,29 +24,74 @@ test_update_replaces_the_files() {
     expect "console-3 is busy" running 3 sleep
     local before; before="$(processes console-)"
     echo "# an old version" > "$DIR/popup.sh"
-    echo "# not in this release" > "$DIR/status-bar-legacy.sh"
+    mkdir -p "$DIR/tui" "$DIR/.trash-20260817_120000"
+    echo "# of an older version" | tee "$DIR/status-bar-legacy.sh" "$DIR/tui/tui-core.sh" > "$DIR/.trash-20260817_120000/theme-config.sh"
+    mkdir "$DIR/.trash-20260818_120000"
+    echo "# the user's" | tee "$DIR/mine.sh" > "$DIR/.trash-20260818_120000/mine.sh"
     inner unbind-key -n C-F11
     install "$SRC" --update
     grep -q "Update complete" "$WORK/install.log" || fail "it does not call itself an update"
     cmp "$SRC/src/popup.sh" "$DIR/popup.sh" || fail "popup.sh is still the old one"
-    [ ! -e "$DIR/status-bar-legacy.sh" ] || fail "a script of an older release is still there"
-    compgen -G "$DIR/.trash-*/status-bar-legacy.sh" > /dev/null || fail "the old script was deleted, not set aside"
+    [ ! -e "$DIR/status-bar-legacy.sh" ] && [ ! -e "$DIR/tui" ] || fail "a script of an older release is still there"
+    [ ! -e "$DIR/.trash-20260817_120000" ] || fail "the folder with old scripts is still there"
+    [ -e "$DIR/mine.sh" ] && [ -e "$DIR/.trash-20260818_120000/mine.sh" ] || fail "it took a file that is not from pTTY"
     manager_key_works || fail "the running server still has the old keys"
     keeps console- "$before"
 }
 
-later_than() { [ "$(date +%s)" -gt "$1" ]; }
-
-test_the_users_own_tmux_conf_is_kept() {
+test_an_upgrade_keeps_one_copy_of_the_users_config() {
     echo "set -g status-keys vi # mine" > "$HOME/.tmux.conf"
     cp "$HOME/.tmux.conf" "$WORK/mine"
+    install "$SRC"; install "$SRC" --update; install "$SRC" --update
+    local backups=("$HOME"/.tmux.conf.backup.*)
+    [ "${#backups[@]}" = 1 ] || fail "there are ${#backups[@]} backups: ${backups[*]}"
+    cmp "$WORK/mine" "${backups[0]}" || fail "the backup is not the user's config"
+}
+
+# Somebody's config may be a link into a folder with dotfiles.
+test_a_linked_config_is_not_written_through() {
+    mkdir "$HOME/dotfiles"; echo "# mine" > "$HOME/dotfiles/tmux.conf"
+    ln -s dotfiles/tmux.conf "$HOME/.tmux.conf"
     install "$SRC"
-    # A backup is named after the second it was made in.
-    expect "the clock moves on" later_than "$(date +%s)"
+    [ "$(cat "$HOME/dotfiles/tmux.conf")" = "# mine" ] || fail "the file in the dotfiles folder was overwritten"
+}
+
+test_a_link_whose_file_names_ptty_is_not_written_through() {
+    mkdir "$HOME/dotfiles"
+    echo "source-file ~/.tmux-persistent-console/status-format-v4.tmux" > "$HOME/dotfiles/tmux.conf"
+    ln -s dotfiles/tmux.conf "$HOME/.tmux.conf"
+    cp "$HOME/dotfiles/tmux.conf" "$WORK/mine"
+    install "$SRC"; install "$SRC" --update
+    cmp "$WORK/mine" "$HOME/dotfiles/tmux.conf" || fail "the file in the dotfiles folder was overwritten"
+}
+
+test_a_read_only_config() {
+    install "$SRC"
+    echo "# old" >> "$HOME/.tmux.conf"; chmod 400 "$HOME/.tmux.conf"
     install "$SRC" --update
-    local file
-    for file in "$HOME"/.tmux.conf.backup*; do cmp -s "$WORK/mine" "$file" && return; done
-    fail "no backup holds the user's own config: $(ls -A "$HOME")"
+    tail -n +2 "$HOME/.tmux.conf" | cmp - "$SRC/src/tmux.conf" || fail "the config is still the old one"
+}
+
+test_changes_to_the_files_of_ptty_are_kept() {
+    local unit="$HOME/.config/systemd/user/tmux-console.service" file
+    install "$SRC"
+    mkdir -p "${unit%/*}"; cp "$DIR/tmux-console.service" "$unit"
+    for file in "$DIR/popup.sh" "$DIR/lib/rc-files.sh" "$HOME/bin/ptty" "$unit"; do echo "# mine" >> "$file"; done
+    install "$SRC" --update
+    for file in "$DIR/popup.sh" "$DIR/lib/rc-files.sh" "$HOME/bin/ptty" "$unit"; do
+        [ "$(tail -n 1 "$file".changed-*)" = "# mine" ] || fail "no copy of $file"
+        grep -qF "~${file#"$HOME"} differs from what pTTY installed. " "$WORK/install.log" || fail "it does not name $file"
+    done
+    cmp "$SRC/src/popup.sh" "$DIR/popup.sh" || fail "popup.sh is not the one of this version"
+    [ "$(find "$HOME" -name '*.changed-*' | wc -l)" = 4 ] || fail "copies: $(find "$HOME" -name '*.changed-*')"
+}
+
+test_changes_to_the_ptty_config_are_kept() {
+    install "$SRC"
+    echo "set -g mouse off # mine" >> "$HOME/.tmux.conf"
+    install "$SRC" --update
+    grep -q "# mine" "$HOME"/.tmux.conf.backup.* || fail "the changes are gone"
+    grep -q "~/.tmux.conf differs from what pTTY installed" "$WORK/install.log" || fail "it does not say so"
 }
 
 settings() { tmux -L "$1" show-options -s; tmux -L "$1" show-options -g; tmux -L "$1" show-options -gw; tmux -L "$1" list-keys; }
@@ -76,4 +121,54 @@ test_from_v0_2_1_with_programs_running() {
     [ "$(grep -c '>>> pTTY >>>' "$HOME/.bashrc")" = 1 ] || fail "the pTTY block is in .bashrc twice"
     tmux -L fresh new-session -d
     diff <(settings fresh) <(settings default) || fail "settings of v0.2.1 are left on the server, see above"
+}
+
+test_from_v0_2_1_with_a_program_next_to_the_help() {
+    [ -n "$OLD" ] || skip "the tag v0.2.1 is missing, get it with: git fetch --tags"
+    install "$OLD"
+    attach a 120x30
+    key C-F12
+    expect "the terminal shows the old help" eval '[ "$(client_session)" = help ]'
+    key Prefix; type_text c
+    run_here "sleep 3000"
+    expect "the program runs there" eval 'processes help | grep -q "sleep$"'
+    install "$SRC" --update
+    processes help | grep -q "sleep$" || fail "the upgrade ended the user's program"
+    [ "$(client_session)" = help ] || fail "the terminal was moved away from it"
+    [ "$(inner list-panes -s -t =help: | wc -l)" = 1 ] || fail "the old help still runs"
+}
+
+test_changes_to_the_files_of_v0_2_1_are_kept() {
+    [ -n "$OLD" ] || skip "the tag v0.2.1 is missing, get it with: git fetch --tags"
+    local file files=(safe-exit.sh lib/session-list.sh shortcuts-popup.sh)
+    install "$OLD"
+    for file in "${files[@]}"; do echo "# mine" >> "$DIR/$file"; done
+    install "$SRC" --update
+    for file in "${files[@]}"; do
+        [ "$(tail -n 1 "$DIR/$file".changed-*)" = "# mine" ] || fail "no copy of $file"
+        grep -qF "/$file differs from pTTY 0.2.1. It is kept as ~" "$WORK/install.log" || fail "it does not name $file"
+    done
+    [ "$(find "$HOME" -name '*.changed-*' | wc -l)" = 3 ] || fail "copies: $(find "$HOME" -name '*.changed-*')"
+}
+
+# --no-systemd leaves the service of the old version where it is.
+test_the_service_of_v0_2_1_is_not_a_change() {
+    [ -n "$OLD" ] || skip "the tag v0.2.1 is missing, get it with: git fetch --tags"
+    install "$OLD"
+    mkdir -p "$HOME/.config/systemd/user"
+    cp "$OLD/src/tmux-console.service" "$HOME/.config/systemd/user/"
+    install "$SRC" --no-systemd; install "$SRC" --update
+    [ -z "$(find "$HOME" -name '*.changed-*')" ] || fail "the user has changed nothing: $(grep differs "$WORK/install.log")"
+}
+
+# In a container the installer never sets up the service, so this one cannot tell.
+test_update_keeps_the_choice_of_no_service() {
+    local unit="$HOME/.config/systemd/user/tmux-console.service"
+    cp -r "$SRC" "$WORK/tree"
+    sed -i 's|/\.dockerenv|/nowhere|' "$WORK/tree/install.sh"
+    install_here() { (cd "$WORK/tree" && env -u CI -u CONTAINER bash install.sh "$@") > "$WORK/install.log" 2>&1 || { cat "$WORK/install.log"; fail "install.sh $* failed"; }; }
+    install_here --no-systemd; install_here --update
+    [ ! -e "$unit" ] || fail "the update installed the service"
+    install_here
+    [ -e "$unit" ] || fail "a plain install did not install the service"
 }

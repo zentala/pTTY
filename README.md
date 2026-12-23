@@ -20,7 +20,7 @@ On the server:
 curl -sSL https://raw.githubusercontent.com/zentala/pTTY/main/install.sh | bash
 ```
 
-To read the script first, clone the repo and run `bash install.sh --dry-run`, then `bash install.sh`. The installer adds tmux, fzf and gum when they are missing. `ptty-doctor` checks the result.
+To read the script first, clone the repo and run `bash install.sh --dry-run`, then `bash install.sh`. The installer adds tmux and fzf when they are missing, and lets your user services run without a login (`loginctl enable-linger`); both may use sudo. `ptty-doctor` checks the result and prints a fix for each problem. `uninstall-console` removes pTTY, but not tmux and fzf, and puts your own tmux config back.
 
 ### Connect with one short command
 
@@ -119,7 +119,7 @@ Recipes: [pTTY for agents and scripts](docs/agents.md). To teach your agent the 
 
 ## pTTY or something else?
 
-- **[Herdr](https://herdr.dev)** is built for running many agents: as many terminals as you want, panes side by side, and a state for each agent it knows. Choose it if you manage a fleet. Choose pTTY if you want ten fixed consoles, one key each, and nothing on the server but tmux and a small setup you can read.
+- **[Herdr TUI](https://herdr.dev/tui)** is a terminal app built for running many agents: as many terminals as you want, panes side by side, and a state for each agent it knows. Choose it if you manage a fleet. Choose pTTY if you want ten fixed consoles, one key each, and nothing on the server but tmux and a small setup you can read.
 - **Plain tmux** does all of this if you write the config. pTTY is that config, tested.
 - **[tmux-resurrect](https://github.com/tmux-plugins/tmux-resurrect)** saves the layout and starts programs again after a restart. pTTY keeps the running program, but not through a server restart.
 - **[mosh](https://mosh.org)** keeps the connection alive while you move between networks. It works well together with pTTY.
@@ -133,7 +133,7 @@ Recipes: [pTTY for agents and scripts](docs/agents.md). To teach your agent the 
 
 **A console is gone.** Press its key. An asleep console starts again.
 
-**Will it touch my own tmux sessions?** It manages only `console-1` to `console-10`. It does set your tmux config; the installer backs up the old one.
+**Will it touch my own tmux sessions?** It manages only `console-1` to `console-10`. It does replace your `~/.tmux.conf`; `uninstall-console` puts yours back.
 
 Everything else: [troubleshooting](docs/troubleshooting.md).
 

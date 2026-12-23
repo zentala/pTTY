@@ -31,14 +31,10 @@ if [ -z "${OLD:-}" ]; then
     "$HERE/lib/old-release.sh" "$OLD" || exit 2
 fi
 
-installer_value() { sed -n "s/^$1=\"\(.*\)\"/\1/p" "$ROOT/install.sh"; }
-
 run_on() {
     local base="$1" image="ptty-e2e:${1//:/-}"; shift
-    docker build -q -t "$image" --build-arg BASE="$base" \
-        --build-arg GUM_VERSION="$(installer_value GUM_VERSION)" \
-        --build-arg GUM_SHA256="$(installer_value GUM_SHA256)" \
-        - < "$HERE/Dockerfile" > /dev/null || return
+    docker build -q -t "$image" --build-arg BASE="$base" - \
+        < "$HERE/Dockerfile" > /dev/null || return
     docker run --rm --init --network none \
         -v "$ROOT:/ptty:ro" -v "$SRC:/src-under-test:ro" -v "$OLD:/old:ro" -e OLD=/old \
         "$image" --src /src-under-test "$@"

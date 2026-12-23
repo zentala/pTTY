@@ -6,9 +6,7 @@ for this repository.
 ## Current Release State
 
 - Product: pTTY, an opinionated tmux preset for persistent AI coding terminals.
-- Current milestone: v0.2 pre-release hardening.
-- Release gate: follow `.plan/REVIEW.md` and `.plan/epic-v0.2-ptty/ORCHESTRATOR.md`.
-- Do not prepare a release while `.plan/REVIEW.md` says `NO-GO`.
+- Prepare a release only when the maintainer asks for one.
 
 ## Product Contract
 
@@ -38,15 +36,13 @@ scrollback, running processes, and AI conversation state are gone.
 
 ## Source of Truth
 
-- Product/spec: `docs/SPEC.md`
-- Architecture: `docs/ARCHITECTURE.md`
-- Naming: `docs/NAMING.md`
-- Icons: `docs/ICONS-NETWORK-SET.md`
-- Release review: `.plan/REVIEW.md`
-- Epic execution: `.plan/epic-v0.2-ptty/ORCHESTRATOR.md`
+- What it does, scope and names: [docs/SPEC.md](docs/SPEC.md)
+- How it works: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+- The `ptty` command: [docs/agents.md](docs/agents.md)
+- What the user reads first: [README.md](README.md)
 
-If these files disagree, update the release review and epic task notes before
-changing behavior.
+A change of behavior changes these files in the same commit. When they disagree with
+the code, find out which one is wrong before you change either.
 
 ## Installer Facts
 
@@ -56,8 +52,10 @@ changing behavior.
   release. Do not rename it to `~/.ptty` unless the rename task is explicitly in
   scope.
 - `src/tmux.conf` references installed files under `~/.tmux-persistent-console`.
-  Any new referenced file must be included in the remote download list in
-  `install.sh`.
+  A new file goes into `FILES` in `install.sh` and into `tools/gen-sha256sums.sh`.
+  A file that is no longer installed moves to `RETIRED`, so that upgrades delete it.
+- The uninstaller deletes only what the installer has noted or can recognise as its
+  own. Everything else in the home directory belongs to the user.
 
 ## Branches and Releases
 
@@ -66,8 +64,7 @@ Work on `dev`. A merge to `main` publishes. The full flow is in
 
 - **`scripts/release.sh <version>` on `dev` is the only way to prepare a
   release.** Never edit `PTTY_VERSION`, `MANIFEST_SHA256`, `SHA256SUMS`, the
-  `VERSION` constants in `src/mission-control.sh` and `src/help-reference.sh`, or
-  tags by hand. A hand-made tag without `SHA256SUMS` broke every new install of
+  `VERSION` constant in `src/help-reference.sh`, or tags by hand. A hand-made tag without `SHA256SUMS` broke every new install of
   v0.2.0.
 - The script makes one commit. It pushes and tags nothing. The `Release` workflow
   tags and publishes after the merge to `main` (`scripts/publish-release.sh`).
@@ -91,7 +88,6 @@ promise that the tag exists and holds those files.
 - Keep user-facing docs honest about server reboot behavior.
 - Keep repo docs in English.
 - Use Conventional Commits if committing.
-- Do not revert unrelated local changes in `.plan/BACKLOG.md` or `.plan/reports/`.
 
 ## Local Validation
 

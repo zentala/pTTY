@@ -74,17 +74,33 @@ has_open_block() {
          END { exit !(bad || open) }'
 }
 
-# A file that holds nothing else came from install.sh and goes away.
-clean_rc_file() { # <file>
+# Sets CLEAN_TEXT to the text without the lines of pTTY.
+clean_text() { # <text>
+    CLEAN_TEXT=$(sed -e '/^# >>> pTTY path >>>$/,/^# <<< pTTY path <<<$/d' \
+        -e '/^# >>> pTTY >>>$/,/^# <<< pTTY <<<$/d' <<< "${1}x" | without_unmarked_blocks)
+    CLEAN_TEXT="${CLEAN_TEXT%x}"
+}
+
+# A run that stopped after its last write left the copy. It holds nothing more
+# than the file when both are the same without the lines of pTTY.
+remove_finished_copy() { # <file>
     local text
+    [ -f "$1.before-ptty" ] && read_rc_file "$1" || return 0
+    clean_text "$RC_TEXT"; text="$CLEAN_TEXT"
+    read_rc_file "$1.before-ptty" || return 0
+    clean_text "$RC_TEXT"
+    [ "$text" != "$CLEAN_TEXT" ] || rm -f "$1.before-ptty"
+}
+
+# A file that install.sh made goes away when it holds nothing else.
+clean_rc_file() { # <file> [made]
     [ -f "$1" ] || return 0
+    remove_finished_copy "$1"
     if read_rc_file "$1" && ! has_open_block <<< "$RC_TEXT"; then
-        text=$(sed -e '/^# >>> pTTY path >>>$/,/^# <<< pTTY path <<<$/d' \
-            -e '/^# >>> pTTY >>>$/,/^# <<< pTTY <<<$/d' <<< "${RC_TEXT}x" | without_unmarked_blocks)
-        text="${text%x}"
-        [ "$text" != "$RC_TEXT" ] || return 0
-        if [ -z "${text//[[:space:]]/}" ] && [ ! -L "$1" ]; then rm -f "$1"
-        else write_rc_file "$1" "$text"; fi && echo "   ✓ Removed the pTTY lines from $1" && return
+        clean_text "$RC_TEXT"
+        [ "$CLEAN_TEXT" != "$RC_TEXT" ] || return 0
+        if [ -n "${2:-}" ] && [ -z "${CLEAN_TEXT//[[:space:]]/}" ] && [ ! -L "$1" ]; then rm -f "$1"
+        else write_rc_file "$1" "$CLEAN_TEXT"; fi && echo "   ✓ Removed the pTTY lines from $1" && return
     fi
     echo "   ⚠ Could not change $1. Remove the pTTY lines yourself."
 }

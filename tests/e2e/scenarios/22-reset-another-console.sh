@@ -21,7 +21,6 @@ check_only_3_was_reset() {
 
 test_from_the_tab_menu() {
     tmux_at_least 3.4 || skip "clicks on tabs need tmux 3.4"
-    hide_commands gum
     prepare 213x50
     click_text " F3 " right
     expect "the menu is complete" sees "All consoles"
@@ -32,7 +31,6 @@ test_from_the_tab_menu() {
 }
 
 test_from_another_row_of_the_manager() {
-    hide_commands gum
     prepare
     key C-F11
     expect "the manager opens" manager_lists 10
@@ -61,7 +59,6 @@ test_opens_the_shell_of_the_user() {
 }
 
 test_a_console_with_two_windows() {
-    hide_commands gum
     prepare
     inner new-window -t =console-3: "sleep 4000"
     local second; second=$(pane_info 3 '#{pane_pid}')

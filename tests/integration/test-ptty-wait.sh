@@ -32,11 +32,19 @@ busy=(
     '(echo task | ~/keys.sh; true); touch ended'
     '(~/keys.sh < /dev/null; true); touch ended'
     'for i in 1 2; do echo $i; done | ~/keys.sh; touch ended'
+    '(echo task | ~/keys.sh 10; true); touch ended'
+    '(echo a | more; true); touch ended'
 )
 # An AI CLI or a pager sets the terminal to single keys itself.
 printf '#!/bin/sh\nstty raw -echo; sleep 2; stty sane\n' > "$HOME/raw.sh"
 # The same with its input from a pipe: it opens the terminal again for the keys.
-printf '#!/bin/bash\nexec 7< /dev/tty\nstty raw -echo <&7; sleep 2; stty sane <&7\n' > "$HOME/keys.sh"
+# Claude Code has it as number 10.
+printf '#!/bin/bash\neval "exec ${1:-7}< /dev/tty"\nstty raw -echo < /dev/tty; sleep 2; stty sane < /dev/tty\n' > "$HOME/keys.sh"
+# more reads its keys from standard error. The real one wants a longer text.
+mkdir -p "$HOME/bin"
+cp "$(command -v bash)" "$HOME/bin/more"
+printf 'stty raw -echo <&2; sleep 2; stty sane <&2\n' > "$HOME/more.sh"
+echo 'more() { ~/bin/more ~/more.sh; }' >> "$HOME/.bash_profile"
 chmod +x "$HOME/raw.sh" "$HOME/keys.sh"
 busy_until_done() { # <shell> <command>...
     local shell="$1" command
@@ -52,7 +60,7 @@ busy_until_done bash "${busy[@]}"
 if command -v zsh > /dev/null; then
     echo '{ sleep 600; true } &!' > "$HOME/.zshrc" # stays, and must not count
     ptty send 10 zsh; ptty wait 10 --for idle > /dev/null
-    busy_until_done zsh "${busy[@]:0:6}" "${busy[@]:8:2}" "${busy[@]:11:3}"
+    busy_until_done zsh "${busy[@]:0:6}" "${busy[@]:8:2}" "${busy[@]:11:4}"
 fi
 
 # The shell reads a slow start file first, and says something while it does.
@@ -71,6 +79,12 @@ echo 'sleep 600 &' >> "$HOME/.bash_profile"
 ptty reset 6 --yes
 assert_eq "a job that the start file left behind does not count" idle "$(ptty wait 6 --for idle --timeout 5)"
 cp "$WORK/profile" "$HOME/.bash_profile"
+for job in 'exec 3>&1; sleep 600 &' 'exec 3<&0; (sleep 600; true) &' 'exec 3>&1 > >(tee -a ~/log) 2>&1'; do
+    echo "$job" >> "$HOME/.bash_profile"
+    ptty reset 6 --yes
+    assert_eq "a job with an inherited file does not count: $job" idle "$(ptty wait 6 --for idle --timeout 5)"
+    cp "$WORK/profile" "$HOME/.bash_profile"
+done
 echo 'set +o emacs' >> "$HOME/.bash_profile"
 ptty reset 6 --yes
 assert_eq "a prompt that ptty does not know is named" yes "$(grep -q 'no prompt' "$ERR" && echo yes)"
