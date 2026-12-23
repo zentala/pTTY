@@ -11,15 +11,14 @@ const PORT = 4351
 const root = fileURLToPath(new URL('..', import.meta.url))
 const target = `${root}public/social.png`
 
+/** The first screen of the first page without its menu and buttons: name, headline, the five steps, the terminal. */
 const LAYOUT = `
-  nav, .repo, .get, .story, .controls { display: none !important; }
-  :root:root:root header.wide { min-height: 3rem; padding: 0.5rem 2rem 0; }
+  nav, .tools, .get, .controls, main > :not(.hero), footer { display: none !important; }
+  :root:root:root header.wide { padding-block: 1rem 0; }
   :root:root:root header .name { font-size: 1.75rem; }
-  :root:root:root .hero { grid-template: auto 1fr auto / 2rem minmax(0, 1fr) 2rem 36rem 2rem; height: calc(640px - 3rem); }
-  :root:root:root .hero h1 { grid-area: 1 / 2 / 2 / 5; white-space: nowrap; padding: 0 0 1rem; font-size: 4.25rem; }
-  :root:root:root .hero .pitch { font-size: 2.625rem; line-height: 1.2; }
-  :root:root:root .hero .monitor { grid-row: 2; margin: 0; }
-  :root:root:root .hero > .deck { --gutter: 2rem; grid-row: 3; }
+  :root:root:root .hero { gap: 0.75rem; padding-block: 0.5rem 0; }
+  :root:root:root .hero h1 { font-size: 4.5rem; }
+  :root:root:root .hero .tour { margin-top: 1rem; }
 `
 
 const server = await preview({ root, logLevel: 'error', server: { host: '127.0.0.1', port: PORT } })
