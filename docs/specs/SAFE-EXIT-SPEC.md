@@ -29,6 +29,8 @@ The same note follows `Ctrl+B D` and `Ctrl+D` in the manager.
 When no terminal looks at the console, an agent has sent `exit`. The shell stays, and the
 console says so in one line, with the command for a reset.
 
+In a script that you load with `source`, `exit` leaves too, and the script stops there.
+
 Why no question: leaving loses nothing, and connecting again undoes it. Only a reset
 cannot be undone, and a reset asks.
 

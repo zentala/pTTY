@@ -8,8 +8,8 @@ _ptty_pane() { tmux display-message -p -t "$TMUX_PANE" "$1" 2>/dev/null; }
 # a container) can end without closing the console.
 _ptty_owns_console() {
     local depth="${BASH_SUBSHELL:-0}"
-    [ -z "$ZSH_VERSION" ] || depth="$ZSH_SUBSHELL"
-    [ -n "$TMUX" ] && [ "$depth" -eq 0 ] &&
+    [ -z "${ZSH_VERSION:-}" ] || depth="$ZSH_SUBSHELL"
+    [ -n "${TMUX:-}" ] && [ "$depth" -eq 0 ] &&
         [ "$(_ptty_pane '#{m/r:^console-([1-9]|10)$,#{session_name}} #{pane_pid}')" = "1 $$" ]
 }
 
@@ -23,10 +23,12 @@ safe_exit() {
     # An agent has sent it. Without this check tmux detaches somebody elsewhere.
     if [ "$(_ptty_pane '#{session_attached}')" = 0 ]; then
         echo "Nobody is attached, so exit does nothing. Clean shell: ptty reset $number --yes"
-        return 1
+    else
+        # Without -t: the terminal that typed last.
+        tmux detach-client -E "exec bash ~/.tmux-persistent-console/leave.sh $number"
     fi
-    # Without -t: the terminal that typed last.
-    tmux detach-client -E "exec bash ~/.tmux-persistent-console/leave.sh $number"
+    # The shell stays, but a sourced script must not go on after its `exit`.
+    kill -INT $$
 }
 
 # logout too: a login shell names it in its Ctrl+D warning.
@@ -35,10 +37,10 @@ alias exit='safe_exit' logout='safe_exit'
 # Ctrl+D (EOF) ends the shell without running safe_exit. Make the shell answer
 # with its own "Use "exit" to leave the shell" hint instead. zsh still exits
 # after ten in a row, a limit it does not let us change.
-if [ -n "$PS1" ] && _ptty_owns_console; then
-    if [ -n "$ZSH_VERSION" ]; then
+if [ -n "${PS1:-}" ] && _ptty_owns_console; then
+    if [ -n "${ZSH_VERSION:-}" ]; then
         setopt IGNORE_EOF
-    elif [ -n "$BASH_VERSION" ]; then
+    elif [ -n "${BASH_VERSION:-}" ]; then
         IGNOREEOF=1000
     fi
 fi
