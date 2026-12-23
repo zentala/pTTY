@@ -103,7 +103,7 @@ for name in login icons awake; do
     rejects "$name with two values" 2 "$name must be" set "$name" on off
 done
 rejects "awake 11" 2 "a number from 1 to 10, not '11'" set awake 11
-SHELL=/usr/bin/fish rejects "login with fish" 1 "ssh -t HOST ptty" set login on
+SHELL=/usr/bin/fish rejects "login with fish" 1 "ssh -t HOST bin/ptty" set login on
 assert_eq "a refused setting writes nothing" no "$([ -e "$HOME/.config" ] && echo yes || echo no)"
 rejects "open without a terminal" 1 "ssh -t HOST ptty open 5" open 5
 rejects "asleep: read" 3 "ptty send 3" read 3
