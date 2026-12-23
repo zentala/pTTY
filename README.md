@@ -116,7 +116,7 @@ More: [AI CLI workflow](docs/ai-cli-workflow.md).
 
 ## pTTY or something else?
 
-- **[Herdr](https://herdr.dev)** is built for running many agents: no limit on terminals, panes, and state detection for specific agents. Choose it if you manage a fleet. Choose pTTY if you want ten fixed consoles, one key each, and only tmux on the server.
+- **[Herdr](https://herdr.dev)** is built for running many agents: as many terminals as you want, panes side by side, and a state for every agent. Choose it if you manage a fleet. Choose pTTY if you want ten fixed consoles, one key each, and only tmux on the server.
 - **Plain tmux** does all of this if you write the config. pTTY is that config, tested.
 - **[tmux-resurrect](https://github.com/tmux-plugins/tmux-resurrect)** saves the layout and starts programs again after a restart. pTTY keeps the running program, but not through a server restart.
 - **[mosh](https://mosh.org)** keeps the connection alive while you move between networks. It works well together with pTTY.
@@ -138,6 +138,6 @@ Everything else: [troubleshooting](docs/troubleshooting.md).
 
 Bug reports and pull requests are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md). `just check` runs the local checks. How it works inside: [specification](docs/SPEC.md), [architecture](docs/ARCHITECTURE.md), [Windows Terminal setup](docs/windows-terminal.md), [test guide](tests/README.md).
 
-I built pTTY because I kept losing long ssh sessions to train WiFi and a closed laptop lid. If it saves one of yours, a star helps other people find it.
+I built pTTY because I kept losing ssh sessions to unstable WiFi, a sleeping laptop and moving between places. If it saves one of yours, a star helps other people find it.
 
 [MIT license](LICENSE)
