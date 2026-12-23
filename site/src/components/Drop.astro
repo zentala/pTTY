@@ -5,7 +5,7 @@ import TimelineWide from './TimelineWide.astro'
 
 const KEEPS = ['ssh drops', 'VPN or WiFi changes', 'the laptop sleeps or restarts', 'you close the terminal window']
 const GONE = [
-  { what: 'the server restarts', then: 'A systemd user service starts ten empty consoles again. What ran in them is lost.' },
+  { what: 'the server restarts', then: 'A systemd user service starts consoles 1 to 4 again, empty. What ran before is lost.' },
   { what: 'the tmux server is killed or runs out of memory', then: 'Everything runs inside tmux, so it ends with it.' },
 ]
 ---
