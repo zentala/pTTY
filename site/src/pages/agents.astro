@@ -1,12 +1,13 @@
 ---
 /** For people whose coding agent should use the consoles: the skill first, two examples after. */
+import Command from '../components/Command.astro'
 import Icon from '../components/Icon.astro'
 import Intro from '../components/Intro.astro'
 import More from '../components/More.astro'
 import Skill from '../components/Skill.astro'
 import remote from '../data/remote.json'
 import Page from '../layouts/Page.astro'
-import { doc } from '../lib/links'
+import { AGENT_INSTALL, doc } from '../lib/links'
 
 const title = 'pTTY for agents: a skill and the ptty command'
 const description =
@@ -26,6 +27,11 @@ const EXAMPLES = [
 <Page title={title} description={description}>
   <Intro title="Your agent can use the consoles">It reads a console, types into it and waits for it, over plain ssh.</Intro>
   <Skill />
+  <section class="wide by-agent" id="agent-install">
+    <h2 class="with-icon"><Icon name="install" />Let your agent install pTTY</h2>
+    <p class="lead">Paste this line into your agent. It installs pTTY in five steps, then tells you how to connect.</p>
+    <Command text={AGENT_INSTALL} label="Line to paste into your agent" />
+  </section>
   <section class="section wide">
     <h2 class="with-icon"><Icon name="agents" />Two of its commands</h2>
     <ol>
@@ -48,6 +54,11 @@ const EXAMPLES = [
 </Page>
 
 <style>
+  .by-agent {
+    display: grid;
+    gap: 0.875rem;
+    padding-top: var(--section);
+  }
   ol {
     display: grid;
     gap: 1.75rem;

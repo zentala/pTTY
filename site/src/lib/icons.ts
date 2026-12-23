@@ -20,6 +20,7 @@ import hardDrive from 'lucide-static/icons/hard-drive.svg?raw'
 import history from 'lucide-static/icons/history.svg?raw'
 import keyboard from 'lucide-static/icons/keyboard.svg?raw'
 import laptop from 'lucide-static/icons/laptop.svg?raw'
+import layoutPanelLeft from 'lucide-static/icons/layout-panel-left.svg?raw'
 import logOut from 'lucide-static/icons/log-out.svg?raw'
 import minus from 'lucide-static/icons/minus.svg?raw'
 import monitor from 'lucide-static/icons/monitor.svg?raw'
@@ -53,6 +54,7 @@ const ICONS = {
   use: keyboard,
   agents: bot,
   compare: scale,
+  panes: layoutPanelLeft,
   copy,
   yes: check,
   no: minus,

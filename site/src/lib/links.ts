@@ -6,6 +6,8 @@ export const raw = (path: string) => `https://raw.githubusercontent.com/zentala/
 export const INSTALL = `curl -sSL ${raw('install.sh')} | bash`
 export const UPDATE = `${INSTALL} -s -- --update`
 export const CONNECT = 'ssh -t server ptty'
+/** The line of the README that a person pastes into a coding agent. */
+export const AGENT_INSTALL = `Install pTTY on this server: read ${raw('docs/install-for-agents.md')}`
 
 /** The pages after the first one, in the order of the menu. `line` is what the tile on the first page says. */
 export const PAGES: { href: string; name: string; icon: IconName; line: string }[] = [

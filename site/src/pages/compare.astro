@@ -12,10 +12,14 @@
  *   restore resume.
  * - Size of Herdr: the Linux x86_64 file among the release assets on GitHub, 30 MB,
  *   2026-12-23. The docs give no size.
- * - Size of pTTY: installed scripts about 85 KB. tmux 1.2 MB, fzf 4.5 MB and
- *   libevent-core 0.3 MB are the Installed-Size values of Debian stable (amd64) on
- *   packages.debian.org, 2026-12-23; libjemalloc2 is not counted. TODO(coordinator):
- *   confirm in a Debian container.
+ * - Size of pTTY: measured 2026-12-23 in a clean `debian:13` container (amd64).
+ *   Method: `du -sxk /` without apt's lists, cache and logs, before and after
+ *   `apt-get install -y tmux` and `apt-get install -y fzf`, which is what install.sh
+ *   runs. tmux added 2,436 KB (tmux, libevent-core, libjemalloc2), fzf 4,496 KB:
+ *   6,932 KB together. Then `bash install.sh --no-systemd --icons off` from this
+ *   checkout: ~/.tmux-persistent-console holds 32 files, about 85 KB of text, 168 KB
+ *   on a disk with 4 KB blocks. Sum: 7.1 MB. A server that already has tmux's
+ *   libraries gets less.
  */
 import Icon from '../components/Icon.astro'
 import Intro from '../components/Intro.astro'
@@ -98,7 +102,7 @@ const PRODUCTS = ['pTTY', 'Herdr TUI']
         </tr>
         <tr role="row">
           <th role="rowheader" scope="row"><span class="with-icon"><Icon name="size" />Size on the server's disk</span></th>
-          <td role="cell"><span class="who">pTTY</span><strong>about 6 MB</strong><span class="note">tmux, fzf and 85 KB of scripts you can read</span></td>
+          <td role="cell"><span class="who">pTTY</span><strong>about 7 MB</strong><span class="note">tmux, fzf and 85 KB of scripts you can read</span></td>
           <td role="cell"><span class="who">Herdr TUI</span><strong>30 MB</strong><span class="note">one program</span></td>
         </tr>
       </tbody>
@@ -107,12 +111,12 @@ const PRODUCTS = ['pTTY', 'Herdr TUI']
 
   <section class="section wide choose">
     <div>
-      <h2>Choose pTTY</h2>
+      <h2 class="with-icon"><Icon name="logo" />Choose pTTY</h2>
       <p class="lead">One server, a few long jobs, one key for each. Little to install, all of it readable.</p>
       <a class="button" href="/install/"><Icon name="install" />Install pTTY</a>
     </div>
     <div>
-      <h2>Choose Herdr TUI</h2>
+      <h2 class="with-icon"><Icon name="panes" />Choose Herdr TUI</h2>
       <p class="lead">Many agents at once, in panes, with worktrees and the exact state of each.</p>
       <a class="button plain" href="https://herdr.dev/tui"><Icon name="next" />herdr.dev/tui</a>
     </div>

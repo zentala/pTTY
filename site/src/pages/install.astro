@@ -29,7 +29,10 @@ const description =
       <li>
         <h2 class="with-icon"><Icon name="connect" />Connect from your laptop</h2>
         <Command text={CONNECT} label="Connect command" />
-        <p>Console 1 opens. <code>server</code> is the name or address of your server. After a lost connection, run it again.</p>
+        <p>
+          It opens the console you used last, or console 1 the first time. For another one add its number:
+          <code>ptty 3</code>. <code>server</code> is the name or address of your server.
+        </p>
       </li>
       <li>
         <h2 class="with-icon"><Icon name="next" />Make it shorter</h2>
@@ -54,7 +57,7 @@ const description =
         </div>
         <div>
           <dt><code>ptty set icons on</code></dt>
-          <dd>Icons in the tabs. They need a Nerd Font; pTTY works without one.</dd>
+          <dd>Icons in the status bar, and from 205 columns in every running tab. They need a Nerd Font, so the installer asks whether you see one.</dd>
         </div>
       </dl>
     </div>
@@ -77,6 +80,7 @@ const description =
       <p>It ends what runs in the consoles and puts your own tmux config back. tmux and fzf stay.</p>
     </div>
     <p class="guides">
+      <a class="with-icon" href="/agents/#agent-install"><Icon name="agents" />Let your agent install pTTY</a>
       <a class="with-icon" href={doc('docs/remote-access.md')}><Icon name="guide" />Guide for phones and Windows</a>
       <a class="with-icon" href={doc('docs/troubleshooting.md')}><Icon name="doctor" />Troubleshooting</a>
     </p>

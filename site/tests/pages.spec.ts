@@ -14,7 +14,7 @@ const REPO_FILE = /(?:\/blob\/main\/|raw\.githubusercontent\.com\/zentala\/pTTY\
  * Files the pages link to that reach `main` only with the release that ships this site.
  * Until then their links answer 404 on GitHub. Take a file off the list once it is on `main`.
  */
-const AFTER_RELEASE = ['docs/agents.md', 'skills/ptty/SKILL.md']
+const AFTER_RELEASE = ['docs/agents.md', 'docs/install-for-agents.md', 'skills/ptty/SKILL.md']
 
 /** Whether `main` on GitHub already has the file; undefined where git does not know `origin/main`. */
 function onMain(path: string) {
