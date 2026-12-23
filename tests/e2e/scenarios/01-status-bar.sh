@@ -34,7 +34,8 @@ one_bar_at_the_bottom() { bar_has " F10 " && [ "$(screen | grep -c ' F9 .* F10 '
 test_stays_at_the_bottom_when_output_scrolls() {
     start_ptty 120x30
     run_here "seq 1 500"
-    expect "the output arrived" sees 500
+    # Not 500: the command itself has that number.
+    expect "the output arrived" sees 499
     holds "one bar, on the last line" one_bar_at_the_bottom
 }
 

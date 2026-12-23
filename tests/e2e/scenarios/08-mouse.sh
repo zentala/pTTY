@@ -63,10 +63,11 @@ test_wheel_scrolls_back_and_returns() {
     run_here "seq 1001 1200"
     # Not 1200: the command itself has that number.
     expect "the output arrived" sees 1199
-    not sees 1130 || fail "all output fits, so this case tests nothing"
+    expect "older output is off the screen" not sees 1130
     wheel up 12
     expect "the wheel brings back older output" sees 1130
     wheel down 20
+    expect "the wheel returns to the newest output" sees 1199
     run_here 'echo typed-$((40 + 2))'
     expect "at the bottom the console takes input again" sees typed-42
 }
