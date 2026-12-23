@@ -10,6 +10,7 @@ manager_key_works() { grep -q 'C-F11 .*popup.sh manager' <<< "$(inner list-keys)
 
 test_a_running_server_gets_the_config() {
     inner -f /dev/null new-session -d -s work "sleep 1000"
+    expect "the program runs" eval '[[ "$(processes work)" == *" sleep" ]]'
     local before; before="$(processes work)"
     install "$SRC"
     manager_key_works || fail "Ctrl+F11 is not bound"
