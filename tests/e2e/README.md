@@ -79,6 +79,7 @@ just e2e --src /tmp/v0.2.1
 | 24 ★ | `connect-console`, `ptty-doctor` | 1 of 4 fails | a closed console 1 opens console 10 |
 | 25 | `PTTY_AWAKE` | 5 of 5 fail | new in this version |
 | 26 | Settings for AI programs | 4 of 10 fail | Shift+Enter arrives as Enter, a long output is cut. On tmux 3.2a Esc comes late and programs do not learn that you left |
+| 27 | Demo recorder | skipped | not part of the product. The first recorder ended the default tmux server |
 
 The wheel case, the cases of 18 and 22 to 24, and the clipboard, terminal and shell
 cases of 26 were also seen failing on copies of
