@@ -34,6 +34,7 @@ your laptop and press `Ctrl+F1`:
 | macOS | System Settings, Keyboard: use F1, F2 etc. as standard function keys. Under Keyboard Shortcuts, Keyboard, switch off those on `Ctrl+F1` to `Ctrl+F8` |
 | KDE, GNOME and others | In the keyboard shortcuts of the desktop, remove those on `Ctrl+F1` to `Ctrl+F12` |
 | Windows Terminal | [Windows Terminal setup](windows-terminal.md) |
+| PuTTY | Terminal, Keyboard, "The Function keys and keypad": choose "Xterm 216+". The other modes do not send `Ctrl` with an F-key in a form tmux knows. It needs a PuTTY that has this choice |
 | Phone or tablet | [Remote access](remote-access.md), or tap the tabs |
 
 **Clicks on tabs do nothing.** They need tmux 3.4 or newer on the server.

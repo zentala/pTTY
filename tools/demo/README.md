@@ -4,7 +4,7 @@ Makes the animation and the screenshots in `docs/images` from the real program.
 Record again after a visible change.
 
 ```bash
-tools/demo/record.sh          # Linux: tmux, fzf, gum, python3
+tools/demo/record.sh          # Linux: tmux, fzf, python3
 cd tools/demo && npm ci
 mkdir fonts                   # any Nerd Font: regular.ttf and bold.ttf
 node render.mjs               # Chrome and ffmpeg
