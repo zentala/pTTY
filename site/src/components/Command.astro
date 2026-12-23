@@ -3,10 +3,11 @@
  * A command with its copy button, in one black box. `text` is what lands on the clipboard.
  * With `say`, the box first tells what the line is for.
  *
- * The box has two shapes and nothing between them. In a row, the line stands on
+ * The box has two shapes. In a row, the line stands on
  * one line and the button is the right end of the box. Stacked, the line may wrap
  * and the button sits inside the box, in its lower right corner. The box stacks
- * itself when it is narrower than its line needs.
+ * itself when it is narrower than its line needs. A wide box with `say` is a
+ * row too: the button is its right end, beside both.
  */
 import Button from './Button.astro'
 
@@ -111,6 +112,33 @@ const parts = (line: string) => line.split(/(?<!\|\s)(?<=\s)(?=\S)|(?<=[^/:]\/)(
   @container (width < 52rem) { .need-52 .box { --stacked: 1; } }
   @container (width < 56rem) { .need-56 .box { --stacked: 1; } }
   @container (width < 60rem) { .need-60 .box { --stacked: 1; } }
+  /* Room for all three: a row again, with the button beside the words and the line. */
+  @container (width >= 1140px) {
+    .stacked .box {
+      --stacked: 0;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+    }
+    .stacked .line-box {
+      display: contents;
+    }
+    .stacked pre {
+      padding: 0.375rem 0.25rem 0.75rem 1rem;
+    }
+    .stacked .line-box :global(.button) {
+      grid-area: 1 / 2 / span 2;
+      align-self: stretch;
+      height: auto;
+    }
+  }
+  /* A narrow phone: the longest part of an address still fits on one line. */
+  @media (max-width: 24rem) {
+    pre {
+      padding-inline: 0.625rem;
+      font-size: 0.75rem;
+    }
+  }
   /* On a phone the stacked button is as wide as the box. */
   @container (width < 30rem) {
     .line-box :global(.button) {

@@ -176,6 +176,11 @@ import Icon from '../Icon.astro'
     display: none;
   }
 
+  @media (max-width: 27rem) {
+    .steps {
+      column-gap: 0.25rem;
+    }
+  }
   @media (max-width: 43.99rem) {
     /* On a phone only the current step shows its name; the others are numbers. */
     :global(.js) .step:not([aria-current]) .name {

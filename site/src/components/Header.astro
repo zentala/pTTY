@@ -95,6 +95,13 @@ const here = Astro.url.pathname
       clip-path: inset(50%);
     }
   }
+  /* A narrow phone: the words stay, and Star leads to GitHub too. */
+  @media (max-width: 24rem) {
+    nav :global(.icon),
+    .repo {
+      display: none;
+    }
+  }
   @media (min-width: 60.0625rem) {
     header {
       grid-template-columns: auto 1fr auto;

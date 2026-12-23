@@ -3,8 +3,10 @@ import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 import { heights, overflow, PAGES } from './site'
 
-const WIDTHS = [390, 768, 1280, 1920]
+const WIDTHS = [360, 390, 768, 1280, 1920]
 const SMALLEST_PX = 11
+/** 48 columns on the narrowest phone. */
+const SMALLEST_NARROW_PX = 10
 const HASHED = /\.[\w-]{8}\.woff2$/
 /** The container: 76rem of content and an edge of at most 2rem on each side. */
 const WIDEST_REM = 76 + 2 * 2
@@ -61,9 +63,23 @@ for (const width of WIDTHS) {
         expect(await brokenWords(page, '.command code')).toEqual([])
         expect(await heights(page, 'body > header .tools > *')).toHaveLength(1)
         const sizes = await page.locator('.terminal:visible pre').evaluateAll((all) => all.map((pre) => parseFloat(getComputedStyle(pre).fontSize)))
-        expect(Math.min(SMALLEST_PX, ...sizes)).toBeGreaterThanOrEqual(SMALLEST_PX)
+        const smallest = width < 390 ? SMALLEST_NARROW_PX : SMALLEST_PX
+        expect(Math.min(smallest, ...sizes)).toBeGreaterThanOrEqual(smallest)
       })
     }
+
+    test('all five steps of the demo stay in the container, whichever is open', async ({ page }) => {
+      await calm(page, '/')
+      const circles = page.locator('.steps .step')
+      for (let step = 0; step < 5; step++) {
+        await circles.nth(step).click()
+        const past = await page.locator('.steps').evaluate((list) => {
+          const edge = list.getBoundingClientRect().right
+          return Math.max(...[...list.querySelectorAll('.n, .name')].map((e) => e.getBoundingClientRect().right - edge))
+        })
+        expect(past).toBeLessThanOrEqual(0.5)
+      }
+    })
 
     for (const path of ['/', '/install/', '/agents/']) {
       test(`${path}: every copy button has one look and sits inside its black box`, async ({ page }) => {
