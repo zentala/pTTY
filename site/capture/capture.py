@@ -52,6 +52,7 @@ def outer(*args, **kwargs):
 def clean_up():
     if HOME.exists():
         run("tmux", "kill-server", check=False)
+        outer("kill-server", check=False)  # left by a run that was stopped
     shutil.rmtree(DEMO, ignore_errors=True)
     shutil.rmtree(HOME, ignore_errors=True)
 
