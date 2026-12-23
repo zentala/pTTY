@@ -81,6 +81,18 @@ cat() { return 1; }
 add_to_rc_file "$FILE" top "$PTTY_PATH_BLOCK" > /dev/null
 unset -f cat
 assert_eq "an unreadable file is intact" "export A=1" "$(cat "$FILE")"
+printf 'export A=1\nexport B=2\n' > "$FILE.before-ptty"
+assert_eq "a copy from an interrupted run: says so" 1 "$(add_to_rc_file "$FILE" top "$PTTY_PATH_BLOCK" | grep -c 'interrupted run')"
+assert_eq "a copy from an interrupted run is kept" 2 "$(wc -l < "$FILE.before-ptty" | tr -d ' ')"
+assert_eq "and the file is intact" "export A=1" "$(cat "$FILE")"
+rm "$FILE.before-ptty"
+
+add_both
+grep -v '^# <<< pTTY <<<$' "$FILE" > "$FILE.new"; echo 'export MINE=1' >> "$FILE.new"; mv "$FILE.new" "$FILE"
+before=$(content)
+assert_eq "a lost end mark: says so" 1 "$(clean_rc_file "$FILE" | grep -c 'Could not change')"
+assert_eq "a lost end mark: deletes nothing" "$before" "$(content)"
+printf 'export A=1\n' > "$FILE"
 if [ "$(id -u)" -ne 0 ]; then
     chmod a-w "$FILE"
     add_both > /dev/null

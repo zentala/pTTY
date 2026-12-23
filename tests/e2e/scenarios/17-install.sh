@@ -61,6 +61,23 @@ test_uninstall_leaves_the_users_files_alone() {
     [ "$(consoles)" = 0 ] || fail "consoles are still running"
 }
 
+# Somebody may have a ptty command already: a script, or a link to one.
+test_the_users_own_ptty_steps_aside() {
+    user_home
+    mkdir "$HOME/bin" "$HOME/mine"
+    echo '# calls ~/.tmux-persistent-console/ptty' > "$HOME/mine/ptty"
+    ln -s "$HOME/mine/ptty" "$HOME/bin/ptty"
+    install "$SRC"
+    [ "$(cat "$HOME/mine/ptty")" = '# calls ~/.tmux-persistent-console/ptty' ] || fail "the script behind the link was overwritten"
+    [ -L "$HOME/bin/ptty.before-ptty" ] || fail "the link is gone"
+    echo 'echo second' > "$HOME/bin/ptty"
+    install "$SRC"
+    [ -L "$HOME/bin/ptty.before-ptty" ] || fail "the first own ptty was overwritten"
+    grep -qx 'echo second' "$HOME"/bin/ptty.before-ptty-* || fail "the second own ptty is gone"
+    uninstall
+    [ "$(readlink "$HOME/bin/ptty")" = "$HOME/mine/ptty" ] || fail "the own ptty did not come back"
+}
+
 test_uninstall_leaves_nothing_behind() {
     user_home
     install "$SRC"; install "$SRC"; uninstall

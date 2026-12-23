@@ -69,7 +69,7 @@ just e2e --src /tmp/v0.2.1
 | 14 | Missing fzf or gum | 2 of 2 fail | new in this version |
 | 15 | Two terminals | 4 of 4 fail | new in this version |
 | 16 | Lost connection | passes | |
-| 17 ★ | Install and uninstall | 1 of 6 fails | installing over itself disconnects a terminal that shows the help; one known bug, see below |
+| 17 ★ | Install and uninstall | 2 of 7 fail | installing over itself disconnects a terminal that shows the help; one known bug, see below |
 | 18 | Remote install | 1 of 3 fails | a failed download does not name its causes |
 | 19 | Boot service | 1 of 2 fails | console 1 is skipped while console 10 runs |
 | 20 ★ | Findings of the code review | 9 of 11 fail | console 1 is not created while console 10 runs, `exit` in a subshell asks; four stop because the old manager looks different |

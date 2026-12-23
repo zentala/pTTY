@@ -25,7 +25,9 @@ States: `needs-you`, `running`, `idle`, `asleep`. Exit codes: 0 ok, 1 failure,
 
 1. Run `ptty list` first. Use a console that is `asleep`, or one that is `idle`
    and for which `ptty wait N --for idle --timeout 2` prints `idle`: `list` also
-   calls a running shell script idle. Do not send text to any other console
+   calls a running shell script idle. Then look with `ptty read N --lines 3`: if
+   something is typed after the prompt, your text would be added to it, so take
+   another console. Do not send text to any other console
    unless you started its program or were asked to: a person may be working there.
 2. The normal round is `read --new`, `send`, `wait`, `read --new`. The first read
    marks your place; without it you get only the last 50 lines. Do not poll

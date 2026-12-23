@@ -483,9 +483,11 @@ echo -e "${YELLOW}🔗 Creating command aliases...${NC}"
 
 # Create ptty, the command for shells, scripts and other machines. Another
 # program of that name steps aside; uninstall-console puts it back.
-if [ -e "$BIN_DIR/ptty" ] && ! grep -qs tmux-persistent-console "$BIN_DIR/ptty"; then
-    mv "$BIN_DIR/ptty" "$BIN_DIR/ptty.before-ptty"
-    echo -e "${YELLOW}   Your own ~/bin/ptty is now ~/bin/ptty.before-ptty${NC}"
+if [ -L "$BIN_DIR/ptty" ] || { [ -e "$BIN_DIR/ptty" ] && ! grep -qs tmux-persistent-console "$BIN_DIR/ptty"; }; then
+    OWN_PTTY="ptty.before-ptty"
+    [ ! -e "$BIN_DIR/$OWN_PTTY" ] || OWN_PTTY+="-$(date +%s)"
+    mv "$BIN_DIR/ptty" "$BIN_DIR/$OWN_PTTY"
+    echo -e "${YELLOW}   Your own ~/bin/ptty is now ~/bin/$OWN_PTTY${NC}"
 fi
 cat > "$BIN_DIR/ptty" << 'EOF'
 #!/bin/bash
