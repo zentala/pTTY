@@ -56,7 +56,7 @@ render() {
     echo
     heads "SWITCH" "MANAGE"
     row "Ctrl+F1-F10" "console 1-10"     "Ctrl+F11"   "all consoles"
-    row "Ctrl+Shift+← →" "previous, next awake" "Ctrl+B R"   "reset this one"
+    row "Ctrl+Shift+← →" "previous, next awake" "Ctrl+B R"   "reset this console"
     row "Ctrl+B 1-0"  "if F-keys fail"   "Ctrl+Alt+R" "repair the screen"
     end_pair
     heads "LEAVE" "MOUSE"

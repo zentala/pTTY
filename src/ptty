@@ -58,7 +58,7 @@ ptty - see and drive consoles 1-10, here or over ssh
        [--no-enter]         do not press Enter
   ptty wait N               until the shell is back or the bell rings
        [--for idle|bell|quiet|text] [--seconds S] [--match REGEX] [--timeout S]
-  ptty reset N --yes        stop everything in N, open a clean shell
+  ptty reset N --yes        end what runs in N, start a new shell
   ptty set [NAME VALUE]     settings: login, icons, awake, updates
   ptty update [--check]     install the newest version, or only look for one
   ptty uninstall --yes      end every console, remove pTTY

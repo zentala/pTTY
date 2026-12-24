@@ -78,7 +78,7 @@ and `q` closes it. `console-help` shows the same page in any shell.
 
 ## Reset
 
-A reset stops the program in one console, clears its history and opens a clean shell.
+A reset stops the program in one console, clears its history and starts a new shell.
 You stay connected, and no other console changes. It asks first: `y` resets; `Enter`,
 `Esc` and `n` keep the console.
 

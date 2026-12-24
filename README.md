@@ -83,7 +83,7 @@ To learn the newest version, pTTY downloads one public file from GitHub: when yo
 | `Ctrl+Shift+←` `Ctrl+Shift+→` | previous, next console that is awake |
 | `Ctrl+B` then `1` to `0` | open a console when the terminal takes the F-keys |
 | `Ctrl+B` then `D`, or `exit` | leave; everything keeps running |
-| `Ctrl+B` then `R` | reset this console: stop its program, open a clean shell |
+| `Ctrl+B` then `R` | reset this console: end its program, start a new shell. Press `Ctrl+B`, let go, then press `R` |
 | `Ctrl+Alt+R` | repair a garbled screen |
 
 **Consoles 5 to 10 are asleep at first, with a dark tab. Press the key of one, and it starts.** A click on its tab, the manager and `ptty send` start it too. To have all ten running from the start, run `ptty set awake 10`.

@@ -7,10 +7,8 @@ echo "Console $1 keeps running on this server."
 # command is typed on another computer.
 if [ -n "${PTTY_FROM_LOGIN:-}" ] || [[ "$(ps -o comm= -p "$PPID" 2>/dev/null)" == *sshd* ]]; then
     echo "Come back: the same ssh command"
-    echo "Empty it:  come back, then Ctrl+B and R"
 else
     echo "Come back: ptty $1"
-    echo "Empty it:  ptty reset $1"
 fi
 # Tells login.sh that somebody left, and that the console did not fail.
 [ -z "${PTTY_FROM_LOGIN:-}" ] || exit 10
