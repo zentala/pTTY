@@ -1,8 +1,9 @@
 ---
 /**
  * The five steps of the demo as a stepper: numbers on one line, joined by a line
- * that fills as the demo goes on. Below it stand the keys and the sentence of the
- * current step. Without JavaScript it is a plain numbered list.
+ * that fills for as long as a step lasts. Below it stands the sentence of the
+ * current step, the largest thing beside the terminal, and under it what the
+ * hands do: a command line or keys. Without JavaScript it is a plain numbered list.
  */
 import { STEPS } from '../../lib/demo'
 import Chord from '../Chord.astro'
@@ -17,18 +18,28 @@ import Icon from '../Icon.astro'
           <span class="n">{i + 1}</span>
           <span class="name">{step.name}</span>
         </button>
-        <p class="detail">
-          <span class="how">
+        <div class="detail">
+          <p class="say">{step.say}</p>
+          <p class="how">
+            {step.command && <span class="line"><code>{step.command}</code><i class="caret" /></span>}
             {step.keys && <Chord keys={step.keys} />}
-            {step.command && <code>{step.command}</code>}
             {step.icon && <Icon name={step.icon} />}
-          </span>
-          <span class="say">{step.say}</span>
-        </p>
+          </p>
+        </div>
       </li>
     ))
   }
-  <li class="free needs-js"><p class="detail" data-free></p></li>
+  <li class="free needs-js">
+    <div class="detail">
+      <p class="say" data-free></p>
+      <p class="how" data-own-keys hidden>
+        <span class="chord keyboard small">
+          <button class="key" type="button" data-own="up" aria-label="Arrow up: bring the last command back"><span class="top">↑</span></button>
+          <button class="key mod" type="button" data-own="enter" aria-label="Enter: run the command"><span class="top">Enter</span></button>
+        </span>
+      </p>
+    </div>
+  </li>
 </ol>
 
 <style>
@@ -69,14 +80,22 @@ import Icon from '../Icon.astro'
     font-size: var(--size-small);
     font-variant-numeric: tabular-nums;
     line-height: 1;
+    transition:
+      background-color 0.14s,
+      scale 0.2s var(--ease);
+  }
+  /* Under the pointer the number comes up a tone and grows; the name takes the full ink. */
+  .step:hover {
+    color: var(--ink);
   }
   .step:hover .n {
-    border-color: var(--here);
-    box-shadow: inset 0 0 0 1px var(--here);
+    border-color: var(--ink);
+    background: var(--surface-up);
+    scale: 1.12;
   }
-  .step:hover .name {
-    text-decoration: underline 2px var(--here);
-    text-underline-offset: 0.3em;
+  .step:active .n {
+    background: var(--surface-down);
+    scale: 1;
   }
   .step[data-done] .n {
     border-color: var(--ink);
@@ -95,15 +114,15 @@ import Icon from '../Icon.astro'
     grid-row: 1;
     height: 2px;
     background:
-      linear-gradient(var(--here), var(--here)) left / var(--done, 0%) 100% no-repeat,
+      linear-gradient(var(--ink), var(--ink)) left / var(--done, 0%) 100% no-repeat,
       var(--rail);
   }
   li:has([data-done]) + li::before {
     --done: 100%;
   }
+  /* --step-ms: how long the step on show lasts (src/scripts/demo.ts). */
   :global([data-playing]) li:has([aria-current]) + li::before {
-    /* As long as STEP_MS in src/scripts/demo.ts. */
-    animation: step-fill 4.8s linear;
+    animation: step-fill var(--step-ms, 6s) linear;
   }
   @keyframes step-fill {
     from {
@@ -119,38 +138,67 @@ import Icon from '../Icon.astro'
   }
 
   .detail {
-    display: flex;
+    display: grid;
     grid-area: 2 / 1 / 3 / -1;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem 0.875rem;
     align-content: start;
-    max-width: none;
-    min-height: var(--control);
-    font-size: clamp(1.125rem, 1rem + 0.45vw, 1.3125rem);
-    font-weight: 600;
-    line-height: 1.35;
-    letter-spacing: -0.012em;
+    gap: 0.625rem;
+    min-width: 0;
+    padding-top: 0.25rem;
+  }
+  .say {
+    max-width: 46ch;
+    font-size: clamp(1.25rem, 1.02rem + 0.95vw, 1.75rem);
+    font-weight: 650;
+    line-height: 1.22;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
   }
   .how {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    min-height: var(--control);
+  }
+  .how[hidden] {
+    display: none;
+  }
+  /* A terminal line: the `$` is drawn, the command is written key by key, and the cursor stands behind it. */
+  .line {
     display: inline-flex;
     align-items: center;
-  }
-  .how code {
-    padding: 0.3rem 0.625rem;
+    height: 2rem;
+    padding-inline: 0.625rem;
     border-radius: 4px;
     background: var(--screen);
     color: var(--on-screen);
-    font-size: 0.875rem;
-    font-weight: 400;
-    letter-spacing: 0;
+    font: 400 0.875rem / 1 var(--mono);
+    white-space: pre;
+    user-select: none;
+  }
+  .line::before {
+    content: '$ ';
+    color: var(--on-screen-soft);
+  }
+  .line code {
+    max-width: calc(var(--typed, 60) * 1ch);
+    overflow: hidden;
+    font-size: inherit;
+  }
+  .caret {
+    display: none;
+    width: 1ch;
+    height: 1.15em;
+    background: var(--on-screen);
+  }
+  :global([data-typing]) .caret {
+    display: block;
   }
   .how :global(.icon) {
     width: 1.75rem;
     height: 1.75rem;
   }
-  .say {
-    flex: 1 1 16rem;
+  button.key {
+    cursor: pointer;
   }
   /* Every sentence lies in the same cell, so the tallest one sets the height and nothing below moves. */
   :global(.js) li:not(:has([aria-current])) .detail,
@@ -170,10 +218,14 @@ import Icon from '../Icon.astro'
     grid-area: auto;
   }
   :global(html:not(.js)) .step {
+    align-self: start;
     pointer-events: none;
   }
   :global(html:not(.js)) li::before {
     display: none;
+  }
+  :global(html:not(.js)) .say {
+    font-size: var(--size-lead);
   }
 
   @media (max-width: 27rem) {
@@ -185,13 +237,6 @@ import Icon from '../Icon.astro'
     /* On a phone only the current step shows its name; the others are numbers. */
     :global(.js) .step:not([aria-current]) .name {
       display: none;
-    }
-  }
-  /* From a tablet up the keys stand beside the sentence, and the controls at its end. */
-  @media (min-width: 44rem) {
-    .detail {
-      flex-wrap: nowrap;
-      padding-right: calc(var(--controls) + 1rem);
     }
   }
 </style>

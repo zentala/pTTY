@@ -1,8 +1,9 @@
 /**
  * The recorded screens (see capture/) and what runs in each console.
  * A frame is [seconds, line numbers]; a line is ready-made HTML from capture/ansi.py.
+ * A frame of the laptop's own command line also has the place of its cursor.
  */
-export type Frame = [at: number, rows: number[]]
+export type Frame = [at: number, rows: number[], cursor?: [column: number, row: number]]
 
 export interface Recording {
   cols: number

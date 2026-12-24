@@ -1,9 +1,11 @@
 /**
- * The guided demo of the first page: five steps, and the value comes first. Every
- * screen is recorded from the real program (src/data/stage-*.json, made by
- * capture/capture.py): a new server with four consoles awake and six asleep.
+ * The guided demo of the first page: five steps, told as a small film in which
+ * nothing happens without a cause. Every screen is recorded from the real program
+ * (src/data/stage-*.json, made by capture/capture.py): a new server with four
+ * consoles awake and six asleep.
  */
 import type { IconName } from './icons'
+import { CONNECT } from './links'
 import { frameAt, type Console, type Recording } from './screens'
 
 export const PACKAGES = 480
@@ -13,23 +15,73 @@ export const OPENING_SECOND = 30
 export const SHELL = 'bash'
 export const ASLEEP = 'asleep'
 
+/**
+ * One thing that happens, so many milliseconds into its step. `type`, `recall`
+ * and `enter` are the laptop's command line; `cut` breaks the connection and
+ * `drop` is the moment the laptop notices; a key is pressed, held or released.
+ */
+export type Beat =
+  | [at: number, verb: 'type' | 'recall' | 'enter' | 'connect' | 'cut' | 'drop']
+  | [at: number, verb: 'press' | 'hold' | 'release', key: string]
+  | [at: number, verb: 'open', console: number]
+
 export interface Step {
   name: string
   say: string
-  /** Keys pressed together, or a command typed on the laptop, or an icon. */
-  keys?: string[]
+  /** A command typed on the laptop, keys, or an icon. */
   command?: string
+  keys?: string[]
   icon?: IconName
-  /** The laptop connects, loses the connection, or opens this console. */
-  act: 'connect' | 'cut' | number
+  /** How long the step stays in the automatic run: as long as its content needs. */
+  ms: number
+  beats: Beat[]
+  /** What the step leaves behind: a connection, none, or these consoles opened in turn. */
+  end: 'connect' | 'cut' | number[]
 }
 
 export const STEPS: Step[] = [
-  { name: 'Connect', command: 'ssh -t server ptty', say: 'One command opens console 1. A system upgrade runs there.', act: 'connect' },
-  { name: 'SSH drops', icon: 'cut', say: 'The Wi-Fi is gone. Look at the server: the upgrade goes on.', act: 'cut' },
-  { name: 'Come back', command: 'ssh -t server ptty', say: 'The same command. Console 1 again, and the upgrade never stopped.', act: 'connect' },
-  { name: 'Switch', keys: ['Ctrl', 'F2'], say: 'Ten consoles, one key each. Amber means: this one waits for you.', act: 2 },
-  { name: 'Wake', keys: ['Ctrl', 'F5'], say: 'A dark tab is a sleeping console. It starts when you go to it.', act: 5 },
+  {
+    name: 'Connect',
+    command: CONNECT,
+    keys: ['Enter'],
+    say: 'Type one command on your computer. pTTY opens console 1, where a system upgrade runs.',
+    ms: 7000,
+    beats: [[900, 'type'], [2500, 'press', 'Enter'], [2500, 'enter'], [3700, 'connect']],
+    end: 'connect',
+  },
+  {
+    name: 'SSH drops',
+    icon: 'cut',
+    say: 'The Wi-Fi is gone. Nothing is lost: on the server the upgrade goes on.',
+    ms: 6400,
+    beats: [[1100, 'cut'], [3000, 'drop']],
+    end: 'cut',
+  },
+  {
+    name: 'Come back',
+    command: CONNECT,
+    keys: ['↑', 'Enter'],
+    say: 'Arrow up brings the command back. Console 1 again, and the upgrade never stopped.',
+    ms: 6800,
+    beats: [[1000, 'press', '↑'], [1000, 'recall'], [2200, 'press', 'Enter'], [2200, 'enter'], [3400, 'connect']],
+    end: 'connect',
+  },
+  {
+    name: 'Switch',
+    keys: ['Ctrl', 'F2', 'F3', 'F4'],
+    say: 'Hold Ctrl and press a function key: every console has its own. Amber means it waits for you.',
+    ms: 9000,
+    beats: [[900, 'hold', 'Ctrl'], [1500, 'press', 'F2'], [1500, 'open', 2], [3800, 'press', 'F3'], [3800, 'open', 3], [6100, 'press', 'F4'], [6100, 'open', 4], [7600, 'release', 'Ctrl']],
+    end: [2, 3, 4],
+  },
+  {
+    name: 'Wake',
+    keys: ['Ctrl', 'F5'],
+    say: 'A dark tab is a sleeping console. It starts when you go to it.',
+    ms: 5600,
+    beats: [[900, 'hold', 'Ctrl'], [1500, 'press', 'F5'], [1500, 'open', 5], [2600, 'release', 'Ctrl']],
+    end: [5],
+  },
 ]
 
 const SLEEPER: Omit<Console, 'n'> = { program: '', state: 'asleep', about: 'it was asleep, and you started it' }

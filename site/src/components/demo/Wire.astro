@@ -1,16 +1,19 @@
 ---
-/** The connection between the laptop and the server: a line, an icon and its state. */
+/** The connection between your computer and the server: a line, an icon and its state. */
 import Icon from '../Icon.astro'
 ---
 
 <p class="wire">
   <span class="state on"><span class="plug"><Icon name="connect" /></span><b>SSH</b><span>connected</span></span>
   <span class="state off"><span class="plug"><Icon name="cut" /></span><b>SSH</b><span>no connection</span></span>
+  <span class="state dial"><span class="plug"><Icon name="connect" /></span><b>SSH</b><span>connecting</span></span>
 </p>
 
 <style>
   /* Upright between two machines that stand one above the other. */
   .wire {
+    --wire: var(--here);
+    --wire-line: solid;
     position: relative;
     display: flex;
     align-items: center;
@@ -24,11 +27,11 @@ import Icon from '../Icon.astro'
     content: '';
     position: absolute;
     inset: 0 auto 0 1.5rem;
-    border-left: 4px solid var(--here);
+    border-left: 4px var(--wire-line) var(--wire);
   }
   .state {
     position: relative;
-    display: flex;
+    display: none;
     align-items: center;
     gap: 0 0.5rem;
   }
@@ -37,22 +40,31 @@ import Icon from '../Icon.astro'
     place-items: center;
     width: 2.25rem;
     height: 2.25rem;
-    border: var(--frame) solid var(--here);
+    border: var(--frame) solid var(--wire);
     border-radius: 50%;
     background: var(--ground);
   }
-  .off,
-  :global(.offline) .on {
-    display: none;
-  }
-  :global(.offline) .off {
+  /* Before the script says otherwise, the line is whole. */
+  :global([data-demo]:not([data-wire])) .on,
+  :global([data-wire='on']) .on,
+  :global([data-wire='off']) .off,
+  :global([data-wire='dial']) .dial {
     display: flex;
   }
-  :global(.offline) .wire::before {
-    border-left: 4px dotted var(--line);
+  :global([data-wire='off']) .wire,
+  :global([data-wire='dial']) .wire {
+    --wire: var(--line);
+    --wire-line: dotted;
   }
-  :global(.offline) .plug {
-    border-color: var(--line);
+  /* While the laptop waits for the connection, the plug beats. */
+  :global([data-wire='dial']) .plug {
+    animation: dial 0.6s ease-in-out infinite alternate;
+  }
+  @keyframes dial {
+    to {
+      border-color: var(--here);
+      scale: 1.12;
+    }
   }
 
   /* Lying between two machines that stand side by side. */
@@ -65,12 +77,8 @@ import Icon from '../Icon.astro'
     .wire::before {
       inset: 50% 0 auto;
       border-left: 0;
-      border-top: 4px solid var(--here);
+      border-top: 4px var(--wire-line) var(--wire);
       translate: 0 -50%;
-    }
-    :global(.offline) .wire::before {
-      border-left: 0;
-      border-top: 4px dotted var(--line);
     }
     .state {
       flex-direction: column;
@@ -85,6 +93,7 @@ import Icon from '../Icon.astro'
     .state b + span {
       position: absolute;
       top: calc(100% + 1.625rem);
+      width: min-content;
       font-size: 0.8125rem;
     }
   }

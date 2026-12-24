@@ -1,150 +1,181 @@
 /**
- * The guided demo of the first page. A step shows its sentence and its keys first;
- * a moment later it acts on the terminal. The visitor can also click every tab.
- * The server's meter never waits for a step.
+ * The guided demo of the first page. Every step is a small film (src/lib/demo.ts,
+ * played by stage.ts); the visitor can stop it at any moment by choosing a step,
+ * clicking a tab, closing the window or pressing a key. The server's clock never
+ * waits for a step.
  */
-import { ASLEEP, OPENING_SECOND, packagesDone, PACKAGES, SHELL, STAGE_CONSOLES, STEPS, type Step } from '../lib/demo'
+import { OPENING_SECOND, STAGE_CONSOLES, STEPS } from '../lib/demo'
 import { NARROW_COLS, WIDE_COLS, WIDE_QUERY, type Recording } from '../lib/screens'
 import { Clock } from './clock'
 import { Consoles } from './consoles'
+import { Stage } from './stage'
 
-/** As long as the animation of `.fill` in Steps.astro. */
-const STEP_MS = 4800
-const LEAD_MS = 1300
-const KEY_DOWN_MS = 320
 const TICK_MS = 400
 /** What a click moves the server's clock by, for a visitor who asked for no motion. */
 const CALM_SKIP_S = 12
+/** How much of the terminal must be in view before the film starts. */
+const SEEN = 0.75
+const MOUSE = 'mouse'
 const CALM = window.matchMedia('(prefers-reduced-motion: reduce)')
 const WIDE = window.matchMedia(WIDE_QUERY)
+const LAST = STEPS.length - 1
 
 const root = document.querySelector<HTMLElement>('[data-demo]')!
 const find = <T extends HTMLElement>(selector: string) => root.querySelector<T>(selector)!
-const all = <T extends HTMLElement>(selector: string) => [...root.querySelectorAll<T>(selector)]
-const stepButtons = all<HTMLButtonElement>('[data-step]')
+const stepButtons = [...root.querySelectorAll<HTMLButtonElement>('[data-step]')]
 const [playButton, prevButton, nextButton] = ['[data-play]', '[data-prev]', '[data-next]'].map((s) => find<HTMLButtonElement>(s))
 const free = find('[data-free]')
+const ownKeys = find('[data-own-keys]')
 const say = find('[data-say]')
 
 const recordings = new Map<number, Recording>()
 const columns = () => (WIDE.matches ? WIDE_COLS : NARROW_COLS)
+const recording = () => recordings.get(columns())
 const clock = new Clock(OPENING_SECOND)
-const consoles = new Consoles(root, clock, () => recordings.get(columns()), STAGE_CONSOLES)
+const consoles = new Consoles(root, clock, recording, STAGE_CONSOLES)
+const stage = new Stage(root, clock, consoles, recording)
 let index = 0
 let playing = false
-/** Waits for the action of the step on show, and for the next step of the automatic run. */
-let actTimer: number | undefined
+/** No step has been shown yet: the page still rests where it opened. */
+let untouched = true
 let runTimer: number | undefined
 
-/** The server box: what every console does there, and how far the upgrade is. */
-function paintServer() {
-  all('[data-slot]').forEach((slot, i) => {
-    const state = (slot.dataset.state = consoles.onServer(i + 1))
-    slot.querySelector('[data-name]')!.textContent = state === 'asleep' ? ASLEEP : STAGE_CONSOLES[i]!.program || SHELL
-  })
-  const recording = recordings.get(columns())
-  if (!recording) return
-  const done = packagesDone(recording, clock.now())
-  find('[data-meter]').style.width = `${(done / PACKAGES) * 100}%`
-  find('[data-count]').textContent = String(done)
-}
-
-function apply(step: Step, quiet: boolean) {
-  if (step.act === 'cut') consoles.cut()
-  else if (step.act === 'connect') consoles.connect()
-  else consoles.open(step.act, quiet)
-}
-
-/** The step happens: its keys go down and the terminal changes. */
-function act(i: number) {
-  const keys = stepButtons[i]!.parentElement!.querySelectorAll('.key, code')
-  keys.forEach((key) => key.classList.add('down'))
-  window.setTimeout(() => keys.forEach((key) => key.classList.remove('down')), KEY_DOWN_MS)
-  if (CALM.matches) clock.skip(CALM_SKIP_S)
-  apply(STEPS[i]!, false)
-  paintServer()
-}
-
-/** Show a step: the stage as it was before it, its sentence and keys now, the action after `lead` milliseconds. */
-function show(i: number, lead: number) {
-  window.clearTimeout(actTimer)
+/** The stepper and the sentence of step `i`. */
+function mark(i: number) {
   index = i
   delete root.dataset.exploring
+  root.style.setProperty('--step-ms', `${STEPS[i]!.ms}ms`)
   stepButtons.forEach((button, n) => {
     button.toggleAttribute('data-done', n < i)
     if (n === i) button.setAttribute('aria-current', 'step')
     else button.removeAttribute('aria-current')
   })
   prevButton.disabled = i === 0
-  nextButton.disabled = i === STEPS.length - 1
+  nextButton.disabled = i === LAST
   say.textContent = `${STEPS[i]!.name}. ${STEPS[i]!.say}`
-  consoles.reset()
-  if (i === 0) consoles.cut('laptop')
-  else STEPS.slice(0, i).forEach((step) => apply(step, true))
-  paintServer()
-  if (lead === 0) return act(i)
-  actTimer = window.setTimeout(() => act(i), lead)
+}
+
+/** Step `i` as a film, or as its result for a visitor who asked for no motion. */
+function show(i: number) {
+  untouched = false
+  mark(i)
+  if (CALM.matches) stage.after(i)
+  else stage.play(i)
 }
 
 /** The automatic run: one step after another, once. */
-function run() {
-  if (index === STEPS.length - 1) return setPlaying(false)
-  show(index + 1, LEAD_MS)
-  runTimer = window.setTimeout(run, STEP_MS)
+function run(i: number) {
+  show(i)
+  runTimer = window.setTimeout(() => (i < LAST ? run(i + 1) : setPlaying(false)), STEPS[i]!.ms)
 }
 
 function setPlaying(now: boolean) {
   playing = now
   root.toggleAttribute('data-playing', now)
-  playButton.dataset.state = now ? 'pause' : index === STEPS.length - 1 ? 'replay' : 'play'
-  if (now) return clock.play()
-  clock.pause()
-  window.clearTimeout(runTimer)
+  playButton.dataset.state = now ? 'pause' : index === LAST && !untouched ? 'replay' : 'play'
+  if (!now) window.clearTimeout(runTimer)
 }
 
-/** The visitor chose a step: the run stops, the server's clock goes on. */
+/** The visitor chose a step: the run stops, the film of that step plays. */
 function go(i: number) {
-  if (i < 0 || i >= STEPS.length) return
+  if (i < 0 || i > LAST) return
   setPlaying(false)
-  if (!CALM.matches) clock.play()
-  show(i, CALM.matches ? 0 : LEAD_MS / 2)
+  if (CALM.matches) clock.skip(CALM_SKIP_S)
+  show(i)
+  playButton.dataset.state = 'play'
+}
+
+/** The visitor does something of their own: the run stops, and a sentence says what they see. */
+function tell(text: string, keys = false) {
+  root.dataset.exploring = ''
+  free.textContent = say.textContent = text
+  ownKeys.hidden = !keys
   playButton.dataset.state = 'play'
 }
 
 /** The visitor clicked a tab of the terminal: that console opens, as in pTTY. */
 function explore(n: number) {
   setPlaying(false)
-  if (!CALM.matches) clock.play()
+  stage.halt()
+  if (consoles.offline) return
   consoles.open(n)
-  root.dataset.exploring = ''
-  free.textContent = say.textContent = consoles.describe(n)
-  playButton.dataset.state = 'play'
-  paintServer()
+  stage.paint()
+  tell(consoles.describe(n))
+}
+
+function closeWindow() {
+  setPlaying(false)
+  stage.close()
+  tell('You closed the terminal. On the server every program goes on.')
+  find('[data-open]').focus()
+}
+
+function openWindow() {
+  stage.reopen()
+  tell('A new terminal on your computer. Arrow up brings the last command back, then Enter connects.', true)
+  root.focus()
+}
+
+/** Arrow up, Enter or a click on a laptop that has no connection. */
+function ownKey(key: 'up' | 'enter' | 'any') {
+  if (!consoles.offline || root.classList.contains('closed')) return false
+  setPlaying(false)
+  if (consoles.away === 'typing') return go(0), true
+  stage.halt()
+  const said = stage.nudge(key, () => tell(`Connected. ${consoles.describe(consoles.current)}`))
+  if (said) tell(said, true)
+  return said !== null
 }
 
 async function load() {
   const cols = columns()
   if (!recordings.has(cols)) recordings.set(cols, await (await fetch(`/stage-${cols}.json`)).json())
   consoles.paint()
-  paintServer()
+  stage.paint()
+}
+
+/** The film starts when the visitor can see the terminal it plays in. */
+function startWhenSeen() {
+  const seen = new IntersectionObserver(
+    ([entry]) => {
+      if (!entry!.isIntersecting) return
+      seen.disconnect()
+      if (playing && untouched) run(0)
+    },
+    { threshold: SEEN },
+  )
+  seen.observe(find('.desk'))
 }
 
 playButton.addEventListener('click', () => {
-  if (playing) return setPlaying(false)
-  const ended = index === STEPS.length - 1
-  setPlaying(true)
-  if (ended) show(0, LEAD_MS)
-  runTimer = window.setTimeout(run, ended ? STEP_MS : LEAD_MS)
+  if (!playing) {
+    setPlaying(true)
+    return run(untouched || index === LAST ? 0 : index + 1)
+  }
+  setPlaying(false)
+  stage.after(index)
 })
 prevButton.addEventListener('click', () => go(index - 1))
 nextButton.addEventListener('click', () => go(index + 1))
+/** A mouse opens a tab when its button goes down, as in tmux; its click is the same act. Touch and keys open it by the click. */
+root.addEventListener('pointerdown', (event) => {
+  const tab = (event.target as Element).closest<HTMLElement>('[data-tab]')
+  if (tab && event.pointerType === MOUSE && event.button === 0) explore(Number(tab.dataset.tab))
+})
 root.addEventListener('click', (event) => {
-  const hit = (event.target as Element).closest<HTMLElement>('[data-step], [data-tab]')
-  if (hit?.dataset.step) go(Number(hit.dataset.step))
-  else if (hit) explore(Number(hit.dataset.tab))
+  const hit = (event.target as Element).closest<HTMLElement>('[data-step], [data-tab], [data-close], [data-open], [data-own], .screen')
+  if (!hit) return
+  if (hit.dataset.step) go(Number(hit.dataset.step))
+  else if (hit.dataset.tab) (event as PointerEvent).pointerType !== MOUSE && explore(Number(hit.dataset.tab))
+  else if ('close' in hit.dataset) closeWindow()
+  else if ('open' in hit.dataset) openWindow()
+  else ownKey((hit.dataset.own as 'up' | 'enter' | undefined) ?? 'any')
 })
 root.addEventListener('keydown', (event) => {
   if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+  const onControl = (event.target as Element).closest('button, a') !== null
+  if (event.key === 'ArrowUp' && ownKey('up')) return event.preventDefault()
+  if (event.key === 'Enter' && !onControl && ownKey('enter')) return event.preventDefault()
   const move = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0
   if (!move) return
   event.preventDefault()
@@ -154,17 +185,21 @@ root.addEventListener('keydown', (event) => {
 document.addEventListener('keydown', (event) => {
   const below = event.key === 'Escape' ? consoles.closePopup() : null
   if (below === null) return
-  free.textContent = say.textContent = consoles.describe(below)
-  paintServer()
+  tell(consoles.describe(below))
+  stage.paint()
 })
 WIDE.addEventListener('change', load)
 
-prevButton.disabled = true
+mark(0)
+if (!CALM.matches) clock.play()
 setPlaying(!CALM.matches)
-if (playing) runTimer = window.setTimeout(run, STEP_MS)
-load().then(() =>
+load().then(() => {
   window.setInterval(() => {
     consoles.paintScreen()
-    paintServer()
-  }, TICK_MS),
-)
+    stage.paint()
+  }, TICK_MS)
+  if (!playing) return
+  stage.before(0)
+  root.classList.remove('opening')
+  startWhenSeen()
+})
