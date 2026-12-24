@@ -71,7 +71,7 @@ A recording that plays as a film keeps the cursor with every frame: `[time, rows
 [column, row]]`. The typed command on `/` has one frame for each key. `ssh` prints
 nothing while it connects, so those frames show only the cursor on the next line.
 
-The recorder works in `/tmp/dev` and `/tmp/ptty-site-demo` on two tmux sockets of
+The recorder works in `/home/dev` and `/tmp/ptty-site-demo` on two tmux sockets of
 its own, and removes all of it at the end. It stops if one of the folders exists
 and it did not make it. On a machine with sessions you care about, record in a
 container: `capture/check-safety.sh` first proves there that foreign sessions and

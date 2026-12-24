@@ -29,11 +29,11 @@ export const arrive = (page: Page) => terminalWindow(page).scrollIntoViewIfNeede
 export const lineWord = (page: Page) => page.locator('[data-demo] [data-line-word]')
 export const squeeze = (text: string) => text.replace(/\s+/g, ' ').trim()
 
-/** Write down every text of one element as it comes: on a busy computer a short one is over before a test can look. */
+/** Write down the texts of one element, each change once: on a busy computer a short one is over before a test can look. */
 export const record = (element: Locator) =>
   element.evaluateHandle((node) => {
     const all: string[] = []
-    new MutationObserver(() => all.push(node.textContent!)).observe(node, { childList: true, characterData: true, subtree: true })
+    new MutationObserver(() => all.at(-1) !== node.textContent && all.push(node.textContent!)).observe(node, { childList: true, characterData: true, subtree: true })
     return all
   })
 

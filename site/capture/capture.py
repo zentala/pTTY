@@ -99,10 +99,10 @@ def film_upgrade(screen):
 
 
 def record_list(screen):
-    """The manager as it opens, then the row of every console in its other states.
+    """The manager as it opens, then as it opens from every console, with the preview of that console.
 
     The page puts the rows together, so that the list agrees with the tabs after
-    any order of keys: `here` is the row under the cursor, `seen` the row of a
+    any order of keys: `views` are the ten whole screens, `seen` the row of a
     console that was opened and left again.
     """
     views = {}
@@ -115,7 +115,7 @@ def record_list(screen):
     screen.screens["11"] = [[0, views[1]]]
     screen.list = {
         "top": top,
-        "here": [views[n][top + n - 1] for n in ALL_TEN],
+        "views": [views[n] for n in ALL_TEN],
         "seen": [views[2 if n == 1 else "last"][top + n - 1] for n in ALL_TEN],
     }
 
