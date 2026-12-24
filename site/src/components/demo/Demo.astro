@@ -3,7 +3,6 @@
  * The guided demo of the first page: five steps, their controls, and the picture
  * of computer, connection and server. Story: src/lib/demo.ts. Behaviour: src/scripts/demo.ts.
  */
-import { doc } from '../../lib/links'
 import Button from '../Button.astro'
 import Icon from '../Icon.astro'
 import Stage from './Stage.astro'
@@ -25,12 +24,9 @@ const OPEN_ON_PROMPT = `if (matchMedia('(prefers-reduced-motion: no-preference)'
     <Button icon="forward" label="Next" data-next />
   </div>
   <Stage />
-  <div class="note small soft">
-    <p><b>Recorded:</b> every screen comes from the real program. The upgrade, the agent and the dev server are scripts that print fixed text.</p>
-    <p>
-      <b>Try it:</b> click a tab, close the window, or <a href="/use/#try">try all the keys</a>. Amber needs the terminal bell:
-      <a href={doc('docs/AGENTS.md') + '#make-the-ai-cli-ring-the-bell'}>bell settings</a>.
-    </p>
+  <div class="note">
+    <p class="try"><b><span class="mouse">Click</span><span class="touch">Tap</span> a tab, or close the window.</b> Or <a href="/use/#try">try all the keys</a>.</p>
+    <p class="small soft">Recorded from the real program. The upgrade, the agent and the dev server are scripts that print fixed text.</p>
   </div>
   <p class="hidden" role="status" data-say></p>
   <script is:inline set:html={OPEN_ON_PROMPT} />
@@ -72,8 +68,19 @@ const OPEN_ON_PROMPT = `if (matchMedia('(prefers-reduced-motion: no-preference)'
     font-weight: inherit;
   }
   .note b {
-    color: var(--ink);
     font-weight: 650;
+  }
+  .touch,
+  :global(html:not(.js)) .try {
+    display: none;
+  }
+  @media (pointer: coarse) {
+    .mouse {
+      display: none;
+    }
+    .touch {
+      display: inline;
+    }
   }
   .controls :global(.play) {
     width: 6.75rem;

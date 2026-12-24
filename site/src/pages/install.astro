@@ -8,6 +8,7 @@ import Icon from '../components/Icon.astro'
 import Icons from '../components/install/Icons.astro'
 import Login from '../components/install/Login.astro'
 import LookAround from '../components/install/LookAround.astro'
+import Setting from '../components/install/Setting.astro'
 import Intro from '../components/Intro.astro'
 import More from '../components/More.astro'
 import Next from '../components/Next.astro'
@@ -54,8 +55,8 @@ const description =
         <h2 class="with-icon">Connect from your computer</h2>
         <Command text={CONNECT} label="Connect command" />
         <p>
-          In place of <code>server</code> goes what you type after <code>ssh</code> today, such as <code>you@203.0.113.5</code>. You
-          land in console&nbsp;1; later, in the one you used last.
+          Replace <code>server</code> with your own, such as <code>you@203.0.113.5</code>. You land in console&nbsp;1; later, in the
+          one you used last.
         </p>
       </li>
       <li>
@@ -69,18 +70,18 @@ const description =
   <Band class="settings" id="settings" ghost="settings">
     <h2 class="with-icon"><Icon name="settings" />Settings</h2>
     <p class="lead settings-lead">For later. pTTY works without any of them.</p>
-    <div class="setting">
-      <h3>A shorter way to connect</h3>
+    <Setting title="A shorter way to connect">
+      <Fragment slot="line">Type <code>ssh server</code> and you are in your consoles.</Fragment>
       <Login />
-    </div>
-    <div class="setting">
-      <h3>Icons in the bar</h3>
+    </Setting>
+    <Setting title="Icons in the bar">
+      <Fragment slot="line">For a terminal whose font has them.</Fragment>
       <Icons />
-    </div>
-    <div class="setting">
-      <h3>The rest</h3>
+    </Setting>
+    <Setting title="Other settings">
+      <Fragment slot="line">How many consoles start awake, and whether pTTY looks for new versions.</Fragment>
       <CommandList items={SETTINGS} />
-    </div>
+    </Setting>
   </Band>
 
   <section class="section wide care" id="care">
@@ -129,11 +130,6 @@ const description =
     gap: 0.875rem;
     min-width: 0;
   }
-  h2 {
-    font-size: clamp(1.375rem, 1.1rem + 1.1vw, 2rem);
-    font-stretch: 106%;
-    letter-spacing: -0.025em;
-  }
   /* The number of a step: the circle of the stepper on the first page. */
   .steps h2::before {
     counter-increment: step;
@@ -159,23 +155,7 @@ const description =
     translate: 0 -10%;
   }
   .settings-lead {
-    margin-top: 0.75rem;
-  }
-  .setting {
-    display: grid;
-    gap: 0.875rem;
-    min-width: 0;
-    margin-top: 2.5rem;
-  }
-  .setting :global(dd) {
-    max-width: none;
-    font-size: var(--size-body);
-    letter-spacing: 0;
-  }
-  .setting h3 {
-    font-size: var(--size-lead);
-    font-weight: 700;
-    letter-spacing: -0.02em;
+    margin-block: 0.75rem 1.5rem;
   }
   .care {
     display: grid;
@@ -194,8 +174,8 @@ const description =
   @media (min-width: 60.0625rem) {
     /* One width for every command that stands alone: the longest line of the page fits in it. */
     .steps,
-    .setting,
-    .care {
+    .care,
+    :global(.band.settings) {
       --line: min(100%, 57rem);
     }
     .steps > li > :global(.command),

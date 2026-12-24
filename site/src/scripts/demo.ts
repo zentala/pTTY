@@ -4,9 +4,9 @@
  * clicking a tab, closing the window or pressing a key. The server's clock never
  * waits for a step.
  */
-import { OPENING_SECOND, STAGE_CONSOLES, STEPS } from '../lib/demo'
+import { OPENING_SECOND, STAGE_CONSOLES, STAGE_WIDE_QUERY, STEPS } from '../lib/demo'
 import { LINE } from '../lib/line'
-import { NARROW_COLS, WIDE_COLS, WIDE_QUERY, type Recording } from '../lib/screens'
+import { NARROW_COLS, WIDE_COLS, type Recording } from '../lib/screens'
 import { Clock } from './clock'
 import { Consoles } from './consoles'
 import { Stage } from './stage'
@@ -20,7 +20,8 @@ const MOUSE = 'mouse'
 /** The console whose film is the upgrade. */
 const UPGRADE = '1'
 const CALM = window.matchMedia('(prefers-reduced-motion: reduce)')
-const WIDE = window.matchMedia(WIDE_QUERY)
+const CLICK = window.matchMedia('(pointer: coarse)').matches ? 'Tap' : 'Click'
+const WIDE = window.matchMedia(STAGE_WIDE_QUERY)
 const LAST = STEPS.length - 1
 
 const root = document.querySelector<HTMLElement>('[data-demo]')!
@@ -61,7 +62,7 @@ function mark(i: number) {
   })
   prevButton.disabled = i === 0
   nextButton.disabled = i === LAST
-  say.textContent = `${STEPS[i]!.name}. ${STEPS[i]!.says[0]}`
+  say.textContent = `${STEPS[i]!.name}. ${STEPS[i]!.parts[0]!.say}`
 }
 
 /** The story needs an upgrade that still runs: too near its end, it starts again with the step. */
@@ -106,6 +107,8 @@ function go(i: number) {
 /** The visitor does something of their own: the run stops, a sentence says what they see, and the keys they can press stand under it. */
 function tell(text: string, offer?: keyof typeof ENTER) {
   root.dataset.exploring = ''
+  // No step is on show any more; Play goes on with the one after it.
+  stepButtons[index]!.removeAttribute('aria-current')
   free.textContent = say.textContent = text
   ownKeys.hidden = !offer
   ownKeys.dataset.offer = offer
@@ -139,7 +142,7 @@ function answer() {
 function closeWindow() {
   setPlaying(false)
   stage.close()
-  tell('You closed the terminal. On the server every program goes on.')
+  tell(`You closed the terminal. On the server every program goes on. ${CLICK} Terminal to come back.`)
   find('[data-open]').focus()
 }
 

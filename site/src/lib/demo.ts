@@ -15,29 +15,34 @@ export const OPENING_SECOND = 30
 /** What the server box calls a console that has not started, and one that starts at this moment. */
 export const ASLEEP = 'asleep'
 export const WAKING = 'waking up'
+/** From this width the terminal and the server stand side by side with the wide recording. Below it the narrow one is easier to read. */
+export const STAGE_WIDE_QUERY = '(min-width: 80rem)'
 
 /**
  * One thing that happens, so many milliseconds into its step. `type`, `recall`
  * and `enter` are the laptop's command line; `cut` breaks the connection and
  * `drop` is the moment the laptop notices; a key is pressed, held or released;
  * a console is opened, or the question in it gets its answer; `say` shows the
- * next sentence of the step.
+ * next part of the step.
  */
 export type Beat =
   | [at: number, verb: 'type' | 'recall' | 'enter' | 'connect' | 'cut' | 'drop']
   | [at: number, verb: 'press' | 'hold' | 'release', key: string]
   | [at: number, verb: 'open' | 'answer' | 'say', what: number]
 
-export interface Step {
-  name: string
-  /** The sentences of the step, in the order a `say` beat shows them. The first one opens the step. */
-  says: string[]
-  /** A command typed on the laptop, keys, or an icon. */
+/** One sentence of a step, and what the hands do while it stands there: a command, keys or an icon. */
+export interface Part {
+  say: string
+  /** A command typed on the laptop. */
   command?: string
   keys?: string[]
-  /** A key pressed after those, drawn apart from them. */
-  then?: string[]
   icon?: IconName
+}
+
+export interface Step {
+  name: string
+  /** In the order a `say` beat shows them. The first one opens the step. */
+  parts: Part[]
   /** How long the step stays in the automatic run: as long as its content needs. */
   ms: number
   beats: Beat[]
@@ -47,61 +52,67 @@ export interface Step {
 
 /** When the film presses Enter in its first step: after the last key of the command. */
 const ENTER_AT = 2500
+/** When it presses the F-key of a step, a moment after Ctrl goes down. */
+const AMBER_AT = 3400
+const YES_AT = 7200
+const WAKE_AT = 3000
+const BACK_AT = 8200
 
+/** NOTE(intent): one story of about forty seconds. It leaves a running upgrade, loses the line, and rests on that same upgrade. */
 export const STEPS: Step[] = [
   {
     name: 'Connect',
-    command: CONNECT,
-    keys: ['Enter'],
-    says: ['Type one command on your computer.', 'Connected. pTTY opens console 1, where a system upgrade runs.'],
-    ms: 8000,
+    parts: [
+      { say: 'Type one command on your computer.', command: CONNECT, keys: ['Enter'] },
+      { say: 'Connected. pTTY opens console 1, where a system upgrade runs.' },
+    ],
+    ms: 7600,
     beats: [[900, 'type'], [ENTER_AT, 'press', 'Enter'], [ENTER_AT, 'enter'], [ENTER_AT + DIAL_MS, 'connect'], [ENTER_AT + DIAL_MS, 'say', 1]],
     end: 'connect',
   },
   {
     name: 'SSH drops',
-    icon: 'cut',
-    says: ['The Wi-Fi is gone. Nothing is lost: on the server the upgrade goes on.'],
-    ms: 6800,
+    parts: [{ say: 'The Wi-Fi is gone. Nothing is lost: on the server the upgrade goes on.', icon: 'cut' }],
+    ms: 6600,
     // The line goes as the sentence says so; the laptop notices two seconds later.
     beats: [[300, 'cut'], [2300, 'drop']],
     end: 'cut',
   },
   {
     name: 'Come back',
-    command: CONNECT,
-    keys: ['↑', 'Enter'],
-    says: ['Arrow up brings the command back, Enter runs it.', 'Connected again. Console 1, and the upgrade never stopped.'],
-    ms: 7600,
+    parts: [
+      { say: 'Arrow up brings the command back, Enter runs it.', keys: ['↑', 'Enter'] },
+      { say: 'Connected again. Console 1, and the upgrade never stopped.' },
+    ],
+    ms: 7400,
     beats: [[1000, 'press', '↑'], [1000, 'recall'], [2200, 'press', 'Enter'], [2200, 'enter'], [2200 + DIAL_MS, 'connect'], [2200 + DIAL_MS, 'say', 1]],
     end: 'connect',
   },
   {
     name: 'Switch',
-    keys: ['Ctrl', 'F2', 'F3', 'F4'],
-    then: ['Enter'],
-    says: [
-      'You stay connected and switch consoles. Amber means: an agent waits for you.',
-      'Console 2. The agent asks, and waits for an answer.',
-      'This film presses Enter for you. The agent has its yes and works on.',
-      'Every console has its own key: Ctrl+F3, Ctrl+F4.',
+    parts: [
+      { say: 'Amber means: an agent waits for you. Go to its console.', keys: ['Ctrl', 'F2'] },
+      { say: 'The agent asks. You press Enter for yes, and it works on.', keys: ['Enter'] },
     ],
-    ms: 18600,
+    ms: 10800,
     beats: [
-      [3400, 'hold', 'Ctrl'], [4000, 'press', 'F2'], [4000, 'open', 2], [4000, 'say', 1], [4800, 'release', 'Ctrl'],
-      [8000, 'hold', 'Enter'], [8000, 'answer', 2], [8000, 'say', 2], [8700, 'release', 'Enter'],
-      [12800, 'hold', 'Ctrl'], [13500, 'press', 'F3'], [13500, 'open', 3], [13500, 'say', 3],
-      [15800, 'press', 'F4'], [15800, 'open', 4], [17000, 'release', 'Ctrl'],
+      [AMBER_AT - 600, 'hold', 'Ctrl'], [AMBER_AT, 'press', 'F2'], [AMBER_AT, 'open', 2], [AMBER_AT + 700, 'release', 'Ctrl'], [AMBER_AT + 700, 'say', 1],
+      [YES_AT, 'hold', 'Enter'], [YES_AT, 'answer', 2], [YES_AT + 500, 'release', 'Enter'],
     ],
-    end: [2, 3, 4],
+    end: [2],
   },
   {
     name: 'Wake',
-    keys: ['Ctrl', 'F5'],
-    says: ['A dark tab is a sleeping console. It starts when you go to it.'],
-    ms: 6400,
-    beats: [[900, 'hold', 'Ctrl'], [1500, 'press', 'F5'], [1500, 'open', 5], [2600, 'release', 'Ctrl']],
-    end: [5],
+    parts: [
+      { say: 'A dark tab is a sleeping console. It starts when you go to it.', keys: ['Ctrl', 'F5'] },
+      { say: 'And back to console 1. The upgrade still runs.', keys: ['Ctrl', 'F1'] },
+    ],
+    ms: 10400,
+    beats: [
+      [WAKE_AT - 600, 'hold', 'Ctrl'], [WAKE_AT, 'press', 'F5'], [WAKE_AT, 'open', 5], [WAKE_AT + 700, 'release', 'Ctrl'],
+      [BACK_AT - 1700, 'say', 1], [BACK_AT - 600, 'hold', 'Ctrl'], [BACK_AT, 'press', 'F1'], [BACK_AT, 'open', 1], [BACK_AT + 700, 'release', 'Ctrl'],
+    ],
+    end: [5, 1],
   },
 ]
 

@@ -116,7 +116,7 @@ button.tab {
   button.tab::after {
     content: '';
     position: absolute;
-    inset: -0.875rem 0 -0.25rem;
+    inset: -1.25rem 0 -0.5rem;
   }
 }
 button.tab:hover,

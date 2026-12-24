@@ -10,8 +10,8 @@ import Icon from '../Icon.astro'
 ---
 
 <div class="controls small">
-  <p class="hint needs-js"><Chord keys={['2']} /><span class="keyboard">Press <span data-hint>2</span>, or click a key or a tab.</span><span class="touch">Tap a key or a tab.</span></p>
-  <p class="why keyboard soft needs-js">Ctrl+F2 works here too. But Ctrl+F4 closes a browser tab: press&nbsp;4. For F11 and F12 click the key.</p>
+  <p class="hint needs-js"><Chord keys={['2']} /><span class="by-key">Press <span data-hint>2</span>, or click a key or a tab.</span><span class="touch">Tap a key or a tab.</span></p>
+  <p class="why by-key soft needs-js">In pTTY you press Ctrl+F2. Here a digit is safer: Ctrl+F4 closes a browser tab.</p>
   <p class="no-js">The keys need JavaScript.</p>
   <Button class="needs-js" data-cut data-state="cut">
     <span data-show="cut"><Icon name="cut" />Cut the connection</span>
@@ -38,8 +38,12 @@ import Icon from '../Icon.astro'
   :global([data-line]:not([data-line='on'])) :is(.hint, .why) {
     visibility: hidden;
   }
+  /* A popup says itself how it closes. */
+  :global([data-popup]) :is(.hint, .why) {
+    visibility: hidden;
+  }
   .why {
-    max-width: 34ch;
+    max-width: 32ch;
     line-height: 1.3;
   }
   /* A touch screen has no keys to press. */
@@ -50,7 +54,7 @@ import Icon from '../Icon.astro'
     .touch {
       display: inline;
     }
-    .keyboard {
+    .by-key {
       display: none;
     }
   }

@@ -32,6 +32,11 @@ const WHY = 'I built pTTY because I kept losing SSH sessions to unstable Wi-Fi, 
     align-items: center;
     gap: 1.5rem clamp(1rem, 6vw, 6rem);
   }
+  /* Above the huge star, which is positioned too. */
+  .say,
+  .big-star {
+    position: relative;
+  }
   .say {
     display: grid;
     justify-items: start;
@@ -48,14 +53,11 @@ const WHY = 'I built pTTY because I kept losing SSH sessions to unstable Wi-Fi, 
     letter-spacing: -0.022em;
     text-wrap: pretty;
   }
-  /* The signature stands at the right, close under the last line. */
   figcaption {
     display: flex;
     flex-wrap: wrap;
-    justify-content: flex-end;
     gap: 0 1.5rem;
-    margin-top: 0.125rem;
-    padding-right: 0.5rem;
+    margin-top: 0.25rem;
     color: var(--on-screen-soft);
     font-weight: 650;
   }
@@ -112,9 +114,15 @@ const WHY = 'I built pTTY because I kept losing SSH sessions to unstable Wi-Fi, 
   .big-star:active :global(.icon) {
     scale: 0.97;
   }
+  /* On a phone the words take the whole width, and the star stands in the free corner beside the button. */
   @media (max-width: 43.75rem) {
+    :global(.band.words > .wide) {
+      grid-template-columns: minmax(0, 1fr);
+    }
     .big-star {
-      align-self: end;
+      position: absolute;
+      right: var(--edge);
+      bottom: -0.5rem;
     }
   }
 </style>

@@ -29,6 +29,7 @@ import monitor from 'lucide-static/icons/monitor.svg?raw'
 import moon from 'lucide-static/icons/moon.svg?raw'
 import mouse from 'lucide-static/icons/mouse.svg?raw'
 import mousePointer from 'lucide-static/icons/mouse-pointer-2.svg?raw'
+import palette from 'lucide-static/icons/palette.svg?raw'
 import pause from 'lucide-static/icons/pause.svg?raw'
 import play from 'lucide-static/icons/play.svg?raw'
 import plug from 'lucide-static/icons/plug.svg?raw'
@@ -40,7 +41,6 @@ import server from 'lucide-static/icons/server.svg?raw'
 import shieldCheck from 'lucide-static/icons/shield-check.svg?raw'
 import sliders from 'lucide-static/icons/sliders-horizontal.svg?raw'
 import smartphone from 'lucide-static/icons/smartphone.svg?raw'
-import square from 'lucide-static/icons/square.svg?raw'
 import squareTerminal from 'lucide-static/icons/square-terminal.svg?raw'
 import star from 'lucide-static/icons/star.svg?raw'
 import stethoscope from 'lucide-static/icons/stethoscope.svg?raw'
@@ -74,6 +74,7 @@ const ICONS = {
   cut: unplug,
   connect: plug,
   next: arrowRight,
+  colours: palette,
   here: eye,
   'needs-you': bellRing,
   running: activity,
@@ -82,8 +83,6 @@ const ICONS = {
   laptop,
   server,
   terminal: squareTerminal,
-  'window-low': minus,
-  'window-full': square,
   'window-close': x,
   phone: smartphone,
   mouse,

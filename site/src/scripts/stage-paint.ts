@@ -14,9 +14,9 @@ const CALM = window.matchMedia('(prefers-reduced-motion: reduce)')
 const BLIP: Keyframe[] = [{ opacity: 1, scale: 1 }, { opacity: 0.4, scale: 0.7 }]
 const BLIP_MS = 900
 
-/** One console in the server box: its state, its name, and a sign of life when its screen changes. */
+/** One console in the server box, in the colour of its tab; without a connection nobody is in any of them. */
 function paintSlot(slot: HTMLElement, n: number, consoles: Consoles) {
-  const state = consoles.waking === n ? 'waking' : consoles.onServer(n)
+  const state = consoles.waking === n ? 'waking' : consoles.frozen ? consoles.onServer(n) : consoles.state(n)
   slot.dataset.state = state
   slot.querySelector('[data-name]')!.textContent = state === 'asleep' ? ASLEEP : state === 'waking' ? WAKING : STAGE_CONSOLES[n - 1]!.program || SHELL
   const beat = String(consoles.beat(n))

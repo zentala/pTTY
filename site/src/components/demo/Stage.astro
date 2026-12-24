@@ -13,7 +13,7 @@ import { frameAt, type Recording } from '../../lib/screens'
 import Icon from '../Icon.astro'
 import StatusBar from '../StatusBar.astro'
 import TerminalWindow from '../TerminalWindow.astro'
-import WindowButtons from '../WindowButtons.astro'
+import Close from './Close.astro'
 import Line from './Line.astro'
 import Machine from './Machine.astro'
 import Server from './Server.astro'
@@ -29,7 +29,7 @@ const rows = (recording: Recording) =>
 
 <div class="stage">
   <Machine name="Your computer" icon="laptop" class="laptop">
-    <Fragment slot="strip"><Line /><WindowButtons closable /></Fragment>
+    <Fragment slot="strip"><Line /><Close /></Fragment>
     <div class="desk">
       {
         recordings.map((recording) => (
@@ -54,11 +54,7 @@ const rows = (recording: Recording) =>
     min-width: 0;
   }
   .stage :global(.laptop) {
-    max-width: 32rem;
     background: var(--screen);
-  }
-  .stage :global(.laptop .buttons) {
-    margin-left: auto;
   }
   .desk {
     position: relative;
@@ -95,7 +91,7 @@ const rows = (recording: Recording) =>
     display: grid;
   }
   :global(.closed) .desk :global(.window),
-  :global(.closed) :global(.laptop .buttons) {
+  :global(.closed) :global(.laptop .close) {
     visibility: hidden;
   }
   .app {
@@ -139,25 +135,28 @@ const rows = (recording: Recording) =>
     translate: 0 2px;
     box-shadow: none;
   }
-  /* A phone has room for one mark, the one that does something. */
-  @media (max-width: 27rem) {
-    .stage :global(.laptop .marks) {
-      display: none;
+  /* On a phone the server is a low box above the terminal, so that a lost connection shows both in one view. */
+  @media (max-width: 43.99rem) {
+    .stage {
+      max-width: 32rem;
+    }
+    .stage :global(.server) {
+      order: -2;
+    }
+    .stage :global(.wire) {
+      order: -1;
     }
   }
-  /* Side by side, with the narrow recording. */
+  /* Side by side. Up to a laptop with the narrow recording, whose letters stay large. */
   @media (min-width: 44rem) {
     .stage {
-      grid-template-columns: minmax(0, 1fr) 3.5rem 13rem;
+      grid-template-columns: minmax(0, 28rem) minmax(3.5rem, 7rem) minmax(13rem, 1fr);
     }
   }
-  /* One above the other, with the wide recording. */
-  @media (min-width: 60rem) {
+  /* With the wide recording. At 1280 px the terminal gets every column it can: its text is 12 px there. */
+  @media (min-width: 80rem) {
     .stage {
-      grid-template-columns: none;
-    }
-    .stage :global(.laptop) {
-      max-width: none;
+      grid-template-columns: minmax(0, 1fr) 4rem 14.5rem;
     }
     .desk :global(.window:first-of-type) {
       display: block;
@@ -166,15 +165,15 @@ const rows = (recording: Recording) =>
       display: none;
     }
   }
-  /* Side by side, with the wide recording. At 1280 px the terminal gets every column it can: its text is 12 px there. */
-  @media (min-width: 80rem) {
-    .stage {
-      grid-template-columns: minmax(0, 1fr) 4rem 14.5rem;
-    }
-  }
   @media (min-width: 90rem) {
     .stage {
       grid-template-columns: minmax(0, 1fr) 6rem 16rem;
+    }
+  }
+  /* On a low screen the terminal gives up width, and with it height, so that its tabs stay in view. */
+  @media (min-width: 80rem) and (max-height: 45rem) {
+    .stage {
+      grid-template-columns: minmax(0, 52rem) 1fr 17rem;
     }
   }
 </style>

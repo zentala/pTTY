@@ -167,6 +167,7 @@ export class Consoles {
 
   paint() {
     this.root.classList.toggle('offline', this.offline)
+    this.root.toggleAttribute('data-popup', this.popup !== null)
     for (const tab of this.root.querySelectorAll<HTMLElement>('[data-tab]')) {
       const n = Number(tab.dataset.tab)
       tab.dataset.state = this.tabState(n)

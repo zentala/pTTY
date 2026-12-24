@@ -92,6 +92,12 @@ const programs = CONSOLES.filter((c) => c.program && c.program !== SHELL)
     background: var(--yes);
     animation: beats 1.2s ease-in-out infinite alternate;
   }
+  /* Without a connection nothing here is green: this dot speaks of the screen in front of the visitor. */
+  [data-state^='lost'] .dot {
+    border-color: var(--ink-soft);
+    background: none;
+    animation: none;
+  }
   @keyframes beats {
     to {
       opacity: 0.35;

@@ -21,7 +21,7 @@ interface Props {
 const { text, label, say, prompt = true } = Astro.props
 /** One character of the line, and the padding with the button, in rem. */
 const CHAR = 0.525
-const BESIDE = 9
+const BESIDE = 9.5
 const WIDEST = 60
 const PROMPT = prompt ? 2 : 0
 /** The width at which the line and the button fit without a wrap. */
@@ -95,7 +95,7 @@ const parts = (line: string) => line.split(/(?<!\|\s)(?<=\s)(?=\S)|(?<=\/)(?=\w)
     text-indent: 0;
   }
   .box :global(.button) {
-    min-width: 6.75rem;
+    min-width: 7.25rem;
     height: auto;
     min-height: var(--control);
   }

@@ -21,6 +21,6 @@ export const AGENT_SKILL = `Read ${raw('skills/ptty/SKILL.md')} and save it as y
 export const PAGES: { href: string; name: string; icon: IconName; line: string }[] = [
   { href: '/install/', name: 'Install', icon: 'install', line: 'One command, then connect.' },
   { href: '/use/', name: 'Use', icon: 'use', line: 'Keys, colours, mouse, phone.' },
-  { href: '/agents/', name: 'Agents', icon: 'agents', line: 'SKILL.md for your agent.' },
+  { href: '/agents/', name: 'Agents', icon: 'agents', line: 'Your agent reads and types in consoles.' },
   { href: '/compare/', name: 'Compare', icon: 'compare', line: 'Plain SSH, pTTY or Herdr TUI?' },
 ]

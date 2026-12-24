@@ -39,8 +39,8 @@ const SITE = {
     <div class="get">
       <Command text={INSTALL} label="Install command, run it on the server" />
       <Button href={REPO} icon="star" data-star>Star on GitHub</Button>
+      <p class="where small soft">Run it on your Linux server. <a href="/install/">All steps</a></p>
     </div>
-    <p class="fine small soft"><span>For Linux servers. <a href="/install/">All steps</a></span> <span class="name">pTTY is short for persistent TTY.</span></p>
     <h2 class="hidden">pTTY in five steps</h2>
     <Demo />
   </section>
@@ -89,23 +89,17 @@ const SITE = {
     display: grid;
     gap: 0.625rem 0.75rem;
   }
-  .fine {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.125rem 1.5rem;
+  .where {
     max-width: none;
   }
   /* On a phone the demo comes before the command: nobody sets up a server from there. */
-  .get,
-  .fine {
+  .facts,
+  .get {
     order: 1;
-  }
-  .facts {
-    margin-top: -0.5rem;
   }
   @media (min-width: 60.0625rem) {
     .hero {
-      grid-template: 'title title' 'lead lead' 'get get' 'facts fine' 'demo demo' / auto 1fr;
+      grid-template: 'title' 'lead' 'facts' 'get' 'demo' / minmax(0, 1fr);
       gap: 0.75rem 1.5rem;
     }
     h1 {
@@ -116,21 +110,16 @@ const SITE = {
     }
     .facts {
       grid-area: facts;
-      margin: 0;
-    }
-    .fine {
-      grid-area: fine;
-      align-items: center;
     }
     .get {
       grid-area: get;
-      grid-template-columns: minmax(0, max-content) auto;
+      grid-template-columns: minmax(0, max-content) auto auto;
+      align-items: center;
       justify-content: start;
-      margin-top: 0.125rem;
     }
     .hero > :global([data-demo]) {
       grid-area: demo;
-      margin-top: 0.25rem;
+      margin-top: 0.5rem;
     }
     /* The box cannot take its width from its line (it is a size container), so it says what the line needs. */
     .get :global(.command) {
@@ -143,18 +132,42 @@ const SITE = {
     .get :global([data-star]) {
       display: none;
     }
+    .get {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
-  /* On a low screen the heading gives way, so that the terminal shows down to its tabs. */
-  @media (min-width: 60.0625rem) and (max-height: 52rem) {
+  @media (min-width: 75rem) {
+    .where {
+      max-width: 11rem;
+      line-height: 1.35;
+    }
+  }
+  /* A laptop: the two facts stand beside the heading, so that the terminal below shows down to its tabs. */
+  @media (min-width: 80rem) and (max-height: 52rem) {
     .hero {
-      row-gap: 0.625rem;
-      padding-top: 0.5rem;
+      grid-template: 'title facts' 'lead lead' 'get get' 'demo demo' / 1fr auto;
+      padding-top: 0.25rem;
     }
     h1 {
-      font-size: clamp(2.5rem, 3.4vw, 2.75rem);
+      font-size: clamp(2.5rem, 3.45vw, 2.78rem);
     }
     .lead {
       font-size: 1.25rem;
+    }
+    .facts {
+      flex-direction: column;
+      align-self: center;
+      font-size: 1rem;
+      line-height: 1.4;
+    }
+  }
+  @media (min-width: 80rem) and (max-height: 45rem) {
+    .hero {
+      row-gap: 0.4375rem;
+      padding-top: 0;
+    }
+    .hero > :global([data-demo]) {
+      margin-top: 0.125rem;
     }
   }
 </style>

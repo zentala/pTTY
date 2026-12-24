@@ -47,7 +47,7 @@ export const CONSOLES: Console[] = [
 /** What a console with only a shell is called. */
 export const SHELL = 'bash'
 
-/** From this window width a page shows the wide recording. */
+/** From this window width "Use" shows the wide recording. */
 export const WIDE_QUERY = '(min-width: 60rem)'
 export const WIDE_COLS = 120
 export const NARROW_COLS = 48

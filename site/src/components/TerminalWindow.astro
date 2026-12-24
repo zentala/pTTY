@@ -6,7 +6,6 @@
  * bar and the frame, for a place that draws its own (demo/Stage.astro).
  */
 import Icon from './Icon.astro'
-import WindowButtons from './WindowButtons.astro'
 
 interface Props {
   /** What runs in the window, as a command. */
@@ -26,7 +25,6 @@ const { title, away, cols, bare = false } = Astro.props
       <div class="titlebar">
         <Icon name="terminal" />
         <span class="title"><code class="there">{title}</code>{away && <code class="away">{away}</code>}</span>
-        <WindowButtons />
       </div>
     )
   }

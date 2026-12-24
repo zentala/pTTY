@@ -51,7 +51,7 @@ export class Stage {
     this.clear()
     STEPS.slice(0, i).forEach((step) => this.finish(step))
     if (i === 0) this.consoles.cut('typing')
-    this.typed(STEPS[i]!.command ? 0 : null)
+    this.typed(STEPS[i]!.parts[0]!.command ? 0 : null)
     this.say(i, 0)
     this.paint()
   }
@@ -61,7 +61,7 @@ export class Stage {
     this.clear()
     STEPS.slice(0, i + 1).forEach((step) => this.finish(step))
     this.typed(null)
-    this.say(i, STEPS[i]!.says.length - 1)
+    this.say(i, STEPS[i]!.parts.length - 1)
     this.paint()
   }
 
@@ -71,10 +71,10 @@ export class Stage {
     for (const beat of STEPS[i]!.beats) this.at(beat[0], () => this.perform(beat, i))
   }
 
-  /** Sentence `phase` of step `i`: on the page, and for a screen reader. */
+  /** Part `phase` of step `i`: its sentence and its keys on the page, and the sentence for a screen reader. */
   private say(i: number, phase: number) {
-    this.all(`[data-says='${i}'] .say`).forEach((sentence, n) => sentence.toggleAttribute('data-on', n === phase))
-    this.root.querySelector('[data-say]')!.textContent = `${STEPS[i]!.name}. ${STEPS[i]!.says[phase]}`
+    this.all(`[data-says='${i}'] .part`).forEach((part, n) => part.toggleAttribute('data-on', n === phase))
+    this.root.querySelector('[data-say]')!.textContent = `${STEPS[i]!.name}. ${STEPS[i]!.parts[phase]!.say}`
   }
 
   private clear() {
@@ -94,7 +94,7 @@ export class Stage {
     const consoles = this.consoles
     if (verb === 'type') this.type()
     else if (verb === 'say') this.say(i, what as number)
-    else if (verb === 'recall') this.recall(STEPS[i]!.command!.length)
+    else if (verb === 'recall') this.recall()
     else if (verb === 'enter') this.enter()
     else if (verb === 'connect') this.connect()
     else if (verb === 'cut') consoles.freeze()
@@ -116,9 +116,8 @@ export class Stage {
     }
   }
 
-  private recall(length: number) {
+  private recall() {
     this.consoles.cut(this.consoles.away, 1)
-    this.typed(length)
   }
 
   private enter() {
@@ -141,7 +140,7 @@ export class Stage {
   }
 
   private key(name: string, verb: 'press' | 'hold' | 'release') {
-    const key = this.all('.steps li:has([aria-current]) .key').find((cap) => cap.textContent === name)
+    const key = this.all('.steps li:has([aria-current]) .part[data-on] .key').find((cap) => cap.textContent === name)
     if (!key) return
     key.classList.toggle('down', verb !== 'release')
     if (verb === 'press') this.at(KEY_DOWN_MS, () => key.classList.remove('down'))
@@ -168,8 +167,7 @@ export class Stage {
     if (!consoles.offline || this.dialing) return null
     if (consoles.frame === 0) {
       if (key === 'enter') return null
-      this.recall(0)
-      this.typed(null)
+      this.recall()
       this.paint()
       return 'The command is back. Enter connects.'
     }
