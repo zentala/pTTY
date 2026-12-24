@@ -1,0 +1,51 @@
+#!/bin/bash
+# Stand-in for the Codex CLI, for recordings only. It prints fixed text in the
+# layout of the real program: the conversation, then the request for approval,
+# which takes the place of the input field. It rings the terminal bell, as Codex
+# does when its notifications are set to the bell. It runs no command.
+# NOTE(intent): the text follows the snapshots in the Codex source
+# (codex-rs/tui): "› " before what the user wrote, "• " before what the agent
+# says or ran, "└" before a result, and the wording of the approval request.
+printf '\033]2;Migrate billing to v2\007'
+bold=$'\033[1m' soft=$'\033[38;5;245m' off=$'\033[0m'
+read -r _ cols < <(stty size)
+readonly COMMAND='npm run db:migrate'
+
+# One paragraph: a mark before its first line, and lines that wrap under the text.
+say() {
+    local mark=$1 indent=$2 style=$3 line
+    while IFS= read -r line; do
+        printf '%s%s%s%s\n' "$mark" "$style" "${line% }" "$off"
+        mark=$indent
+    done < <(fold -s -w $((cols - ${#indent} - 1)) <<< "$4")
+}
+
+talk() {
+    say '› ' '  ' "$bold" 'Move billing to the v2 client'
+    echo
+    say '• ' '  ' '' 'Switched 14 callers to billing/v2/client.ts'
+    echo
+    printf '• %sRan%s npm test\n' "$bold" "$off"
+    printf '  %s└%s 118 passed\n' "$soft" "$off"
+}
+
+ask() {
+    printf '\n\n'
+    say '  ' '  ' "$bold" 'Would you like to run the following command?'
+    printf '\n  $ %s\n\n\n' "$COMMAND"
+    printf '%s› 1. Yes, proceed (y)%s\n' "$bold" "$off"
+    say '  ' '     ' '' '2. No, and tell Codex what to do differently (esc)'
+    # No line end after the last row: a full screen would lose a row at the top.
+    printf '\n  %sPress enter to confirm or esc to cancel%s' "$soft" "$off"
+}
+
+talk
+ask
+sleep 1.5
+printf '\a'
+read -rs -n 1
+clear
+talk
+printf '\n%s✔%s You approved codex to run %s this time\n\n' "$soft" "$off" "$COMMAND"
+printf '• %sRan%s %s\n  %s└%s 3 migrations applied\n' "$bold" "$off" "$COMMAND" "$soft" "$off"
+sleep 9999
