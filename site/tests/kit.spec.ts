@@ -3,7 +3,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 import { ASLEEP_TAB, KIT, PAGES } from './site'
 
-const PARTS = ['Button', 'Card', 'Command', 'AgentLine', 'Logo', 'Icon', 'Key', 'Chord', 'TerminalWindow', 'StatusBar', 'Tab', 'Band']
+const PARTS = ['Button', 'Card', 'Command', 'CommandList', 'AgentLine', 'Transport', 'Logo', 'Icon', 'Key', 'Chord', 'TerminalWindow', 'StatusBar', 'Tab', 'Band']
 const BUTTON_PX = 47
 /** The one main action of a band is a size larger. */
 const LARGE = '.button.large'

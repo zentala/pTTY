@@ -1,12 +1,14 @@
 ---
-/** Kit: Card, Command, AgentLine, Logo and the icon set. The button has its own file: Buttons.astro. */
+/** Kit: Card, Command, CommandList, AgentLine, Transport, Logo and the icon set. The button has its own file: Buttons.astro. */
 import { ICON_NAMES } from '../../lib/icons'
 import { AGENT_INSTALL, CONNECT, INSTALL, PAGES } from '../../lib/links'
 import AgentLine from '../AgentLine.astro'
 import Card from '../Card.astro'
 import Command from '../Command.astro'
+import CommandList from '../CommandList.astro'
 import Icon from '../Icon.astro'
 import Logo from '../Logo.astro'
+import Transport from '../use/Transport.astro'
 import Spec from './Spec.astro'
 
 const [install, use] = PAGES
@@ -15,9 +17,9 @@ const [install, use] = PAGES
 <Spec name="Card" file="src/components/Card.astro">
   <Fragment slot="note">A darker, half transparent ground. As a link it has a low edge and an arrow; under the pointer its tone, its icons and the arrow answer, and pressed it goes down.</Fragment>
   <div class="cards">
-    <Card href={install!.href} icon={install!.icon} ghost={install!.icon} title={install!.name}>{install!.line}</Card>
-    <Card href={use!.href} icon={use!.icon} ghost={use!.icon} title={use!.name} data-look="hover">{use!.line} (hover)</Card>
-    <Card href={use!.href} icon={use!.icon} ghost={use!.icon} title={use!.name} data-look="pressed">{use!.line} (pressed)</Card>
+    <Card href={install!.href} icon={install!.icon} ghost={install!.icon} title={install!.name}><span>{install!.line}</span></Card>
+    <Card href={use!.href} icon={use!.icon} ghost={use!.icon} title={use!.name} data-look="hover"><span>{use!.line} (hover)</span></Card>
+    <Card href={use!.href} icon={use!.icon} ghost={use!.icon} title={use!.name} data-look="pressed"><span>{use!.line} (pressed)</span></Card>
     <Card title="Not a link">A card can hold anything.</Card>
   </div>
 </Spec>
@@ -28,9 +30,19 @@ const [install, use] = PAGES
   <Command text={INSTALL} label="Install command" say="Run this on your server:" />
 </Spec>
 
+<Spec name="CommandList" file="src/components/CommandList.astro" stacked>
+  <Fragment slot="note">Short commands that nobody copies as a whole: a black chip each, and one sentence. A number never leaves its word.</Fragment>
+  <CommandList items={[{ command: 'ptty set', text: 'Shows every setting.' }, { command: 'ptty read 5 --lines 50', text: 'Read the last 50 lines of console 5.' }]} />
+</Spec>
+
 <Spec name="AgentLine" file="src/components/AgentLine.astro" stacked>
   <Fragment slot="note">A line for a coding agent as one box: what it is for, the line with Copy, and what the agent then does.</Fragment>
   <AgentLine nested icon="agents" title="Or let your agent do it" text={AGENT_INSTALL} label="Line that makes your agent install pTTY">It installs pTTY, then tells you how to connect.</AgentLine>
+</Spec>
+
+<Spec name="Transport" file="src/components/use/Transport.astro" stacked>
+  <Fragment slot="note">The life of a recording: Play or Pause, the state in a word, the clock and a line that fills. Here it stands still; <code>src/scripts/player.ts</code> drives it on “Use”.</Fragment>
+  <Transport />
 </Spec>
 
 <Spec name="Logo" file="src/components/Logo.astro">

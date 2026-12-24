@@ -141,10 +141,30 @@ test('the list of files that wait for the release is exact', async ({ page }) =>
   expect(missing.sort()).toEqual([...AFTER_RELEASE].sort())
 })
 
-test('the guide for agents is linked by what it is, not by its file name', async ({ page }) => {
+test('the guide for agents is linked by its name in capitals, with what it is', async ({ page }) => {
   await page.goto('/agents/')
   const guide = page.locator('a[href$="/docs/AGENTS.md"]')
-  await expect(guide).toHaveText('Guide for agents')
+  await expect(guide).toHaveText('AGENTS.md: the whole guide')
   const names = await page.locator('main a').evaluateAll((all) => all.map((a) => a.textContent!.trim()))
   expect(names.filter((name) => /^\S+\.md$/.test(name))).toEqual([])
+})
+
+/** A word and its number, with a plain space between them: a line could break there. */
+const LOOSE_NUMBER = /\b(?:[Cc]onsoles?|[Dd]igits|tmux) \d|\d (?:columns|consoles|terminals|MB|KB)\b/g
+
+test('a number never leaves its word', async ({ page }) => {
+  for (const path of PAGES) {
+    await page.goto(path, { waitUntil: 'networkidle' })
+    const loose = await page.locator('main').evaluate((main, pattern) => {
+      const texts = document.createTreeWalker(main, NodeFilter.SHOW_TEXT)
+      const found: string[] = []
+      while (texts.nextNode()) {
+        const node = texts.currentNode
+        if (node.parentElement!.closest('pre, code, .terminal, .hidden, script, style')) continue
+        found.push(...(node.textContent!.match(new RegExp(pattern, 'g')) ?? []))
+      }
+      return found
+    }, LOOSE_NUMBER.source)
+    expect(loose, path).toEqual([])
+  }
 })
