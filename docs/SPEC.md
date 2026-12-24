@@ -149,9 +149,15 @@ keeps running, and a note on your own terminal says how to come back:
 - Files of pTTY that you changed are copied to `<file>.changed-<date>` before an
   upgrade replaces or uninstall deletes them. When no copy can be made, uninstall
   removes nothing.
-- Setup switches on lingering, with sudo if it must, so that the service starts without
-  a login. Uninstall switches it off again unless something else needs it.
-- `--update` keeps your choice of `--no-systemd`. A plain install sets up the service.
+- Setup switches on lingering, with sudo if it must. Without it systemd would end every
+  program in the consoles when you log out, so then, or where systemd does not answer,
+  pTTY runs without the service and a console starts when you open it. Uninstall switches
+  lingering off again unless something else needs it.
+- `--update` keeps an install without the service as it is. A plain install tries to set
+  the service up.
+- fzf is optional. When it cannot be installed, everything but the manager works.
+- A tmux that runs already with sessions of yours is not changed. The installer prints the
+  command that switches it over.
 - `ptty uninstall --yes` ends the consoles, removes what the installer made and lists what
   it kept. Without `--yes` it removes nothing and says what it would do. It does not remove
   tmux, fzf or your settings in `~/.config/ptty/config`. When it was stopped, finish with

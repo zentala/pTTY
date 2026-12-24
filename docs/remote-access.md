@@ -63,7 +63,7 @@ A profile makes it one click. Its command is `ssh -t HOST ptty`.
 
 | Terminal | Where |
 |---|---|
-| Windows Terminal | `commandline` of a profile. [Full setup](windows-terminal.md) |
+| Windows Terminal | Settings, Add a new profile, Command line |
 | iTerm2 | Settings, Profiles, General, Command |
 | macOS Terminal | save the command in a file `pTTY.command` on the desktop, then `chmod +x` it |
 

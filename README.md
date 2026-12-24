@@ -17,10 +17,12 @@ It is tmux, set up for you, in plain Bash. You install it on the server; your la
 On the server:
 
 ```bash
-curl -sSL https://raw.githubusercontent.com/zentala/pTTY/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/zentala/pTTY/main/install.sh | bash
 ```
 
-To read the script first, clone the repo and run `bash install.sh --dry-run`, then `bash install.sh`. The installer adds tmux and fzf when they are missing, and lets your user services run without a login (`loginctl enable-linger`); both may use sudo. `ptty doctor` checks the result and prints a fix for each problem. `ptty uninstall --yes` removes pTTY, but not tmux and fzf, and puts your own tmux config back. In an older pTTY that command is `uninstall-console`.
+Already using tmux on this server? Your `~/.tmux.conf` is set aside, and `ptty uninstall --yes` puts it back. pTTY needs its own status bar and takes `Ctrl+B` `0` to `9` for the consoles. A tmux that already runs with sessions of yours stays as it is until you switch it over; the installer prints the command.
+
+To read the script first, clone the repo and run `bash install.sh --dry-run`, then `bash install.sh`. The installer adds tmux and fzf when they are missing, and switches on lingering (`loginctl enable-linger`), so that systemd leaves your programs alone when you log out; both may use sudo. Without sudo pTTY works too, if tmux is there: then no console starts by itself after a reboot. `ptty doctor` checks the result and prints a fix for each problem. `ptty uninstall --yes` removes pTTY, but not tmux and fzf, and puts your own tmux config back. In an older pTTY that command is `uninstall-console`.
 
 Or let an agent do it. Paste this into it:
 
@@ -38,7 +40,7 @@ ssh -t you@your-server.example.com ptty
 
 This opens the console you used last. Leave with `exit`, or `Ctrl+B` then `D` in a running program. When the connection drops, run the same command again.
 
-**Make a plain `ssh` enough.** Run this once on the server:
+**Make a plain `ssh` enough.** Run this once on the server, in a new shell:
 
 ```bash
 ptty set login on
@@ -68,7 +70,7 @@ ptty update
 Running programs are not touched. The help (`Ctrl+F12`) and `ptty doctor` say when a new version is out; `ptty update --check` asks at once. An older pTTY does not know this command. Then use:
 
 ```bash
-curl -sSL https://raw.githubusercontent.com/zentala/pTTY/main/install.sh | bash -s -- --update
+curl -fsSL https://raw.githubusercontent.com/zentala/pTTY/main/install.sh | bash -s -- --update
 ```
 
 To learn the newest version, pTTY downloads one public file from GitHub: when you open the help, at most once a day, and when you run `ptty doctor`. It sends nothing about you or your server; GitHub sees the IP address, as with every download. `ptty set updates off` stops it.
@@ -85,6 +87,7 @@ To learn the newest version, pTTY downloads one public file from GitHub: when yo
 | `Ctrl+B` then `D`, or `exit` | leave; everything keeps running |
 | `Ctrl+B` then `R` | reset this console: end its program, start a new shell. Press `Ctrl+B`, let go, then press `R` |
 | `Ctrl+Alt+R` | repair a garbled screen |
+| `Shift` and drag | select text to copy it. In iTerm2 hold `Option`, in macOS Terminal `Fn` |
 
 **Consoles 5 to 10 are asleep at first, with a dark tab. Press the key of one, and it starts.** A click on its tab, the manager and `ptty send` start it too. To have all ten running from the start, run `ptty set awake 10`.
 
@@ -171,13 +174,13 @@ Recipes: [pTTY for agents and scripts](docs/AGENTS.md). To teach your agent the 
 
 **A console is gone.** Press its key. An asleep console starts again.
 
-**Will it touch my own tmux sessions?** It manages only `console-1` to `console-10`. It does replace your `~/.tmux.conf`; `ptty uninstall --yes` puts yours back.
+**Will it touch my own tmux sessions?** It starts, resets and closes only `console-1` to `console-10`. But status bar and keys belong to the whole tmux server, so in your own sessions you see the bar of pTTY too, and `Ctrl+B` with a digit opens a console, not a window. After an uninstall a tmux that still runs keeps them until you restart it.
 
 Everything else: [troubleshooting](docs/troubleshooting.md).
 
 ## Contributing
 
-Bug reports and pull requests are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md). `just check` runs the local checks. How it works inside: [specification](docs/SPEC.md), [architecture](docs/ARCHITECTURE.md), [Windows Terminal setup](docs/windows-terminal.md), [test guide](tests/README.md).
+Bug reports and pull requests are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md). `just check` runs the local checks. How it works inside: [specification](docs/SPEC.md), [architecture](docs/ARCHITECTURE.md), [test guide](tests/README.md).
 
 I built pTTY because I kept losing ssh sessions to unstable WiFi, a sleeping laptop and moving between places. If it saves one of yours, a star helps other people find it.
 

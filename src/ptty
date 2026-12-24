@@ -91,6 +91,11 @@ cmd_open() {
 # A person who types `ptty` in a console is there already.
 in_console() { [ -n "${TMUX:-}" ] && [[ "$(tmux display-message -p '#{session_name}')" == console-* ]]; }
 
+# `ssh HOST ptty` without -t is a likely first try, and it prints only the help.
+hint_no_terminal() {
+    [ -z "${SSH_CONNECTION:-}" ] || [ -t 0 ] || printf '\nTo open a console over ssh add -t: ssh -t HOST ptty\n' >&2
+}
+
 cmd_reset() {
     resolve_session "${1:-}"
     [ $# -le 2 ] || usage_error "reset takes one console and --yes."
@@ -105,8 +110,8 @@ main() {
     local command="${1:-}"
     [ $# -gt 0 ] && shift
     case "$command" in
-        "")                  if [ -t 0 ] && [ -t 1 ] && ! in_console; then cmd_open "$(last_console)"; else cmd_help; fi ;;
-        [1-9]|10)            cmd_open "$command" "$@" ;;
+        "")                  if [ -t 0 ] && [ -t 1 ] && ! in_console; then cmd_open "$(last_console)"; else cmd_help; hint_no_terminal; fi ;;
+        [1-9]|10|[fF][1-9]|[fF]10|console-[1-9]|console-10) cmd_open "$command" "$@" ;;
         open)                cmd_open "$@" ;;
         list)                cmd_list "$@" ;;
         read)                cmd_read "$@" ;;

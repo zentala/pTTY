@@ -25,7 +25,7 @@ _ptty_login() {
         [ $? -ne 10 ] || \exit 0
     fi
     echo "No console is open, so this is a normal shell."
-    echo "To always get one: ptty set login off"
+    echo "To switch the login to pTTY off: ptty set login off"
 }
 _ptty_login || :
 unset -f _ptty_login

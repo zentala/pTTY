@@ -35,3 +35,33 @@ test_stop_leaves_other_sessions_alone() {
     stop_service
     [ "$(names)" = "console-notes work" ] || fail "sessions left: $(names)"
 }
+
+# Without lingering systemd ends what a user service has started when the user logs out.
+# Seen on Debian 13: every program in the consoles was gone 11 seconds after the logout.
+no_service_is_used() { # <what it says>
+    build_release
+    sed -i 's|/\.dockerenv|/not-in-a-container|' "$RELEASE/install.sh"
+    printf '#!/bin/bash\necho "$*" >> "%s/systemctl.log"\n%s\n' "$WORK" "$2" > "$WORK/bin/systemctl"
+    chmod +x "$WORK/bin/systemctl"
+    INNER=default
+    (cd "$HOME" && env -u CI -u CONTAINER bash "$RELEASE/install.sh" --icons off) > "$WORK/install.log" 2>&1 ||
+        { cat "$WORK/install.log"; fail "the installation stopped"; }
+    grep -qF "$1" "$WORK/install.log" || { cat "$WORK/install.log"; fail "it does not say: $1"; }
+    not grep -qE -- "enable|start" "$WORK/systemctl.log" || fail "it uses the service: $(cat "$WORK/systemctl.log")"
+    [ -e "$HOME/.tmux-persistent-console/.no-systemd" ] || fail "an update would set the service up"
+    [ "$(names)" = "console-1 console-2 console-3 console-4" ] || fail "sessions are: $(names)"
+}
+
+test_no_service_without_lingering() {
+    command -v fzf > /dev/null || skip "fzf is not installed"
+    source "$HERE/release.sh"
+    printf '#!/bin/sh\nexit 1\n' | tee "$WORK/bin/loginctl" > "$WORK/bin/sudo"
+    no_service_is_used "Lingering is off" 'exit 0'
+}
+
+# `su - user`, LXC and WSL often have systemctl, and no systemd that answers.
+test_no_service_when_systemd_does_not_answer() {
+    command -v fzf > /dev/null || skip "fzf is not installed"
+    source "$HERE/release.sh"
+    no_service_is_used "systemd does not answer" 'echo "Failed to connect to user scope bus" >&2; exit 1'
+}

@@ -4,6 +4,12 @@
 
 VERSION="0.2.1"  # `ptty version` prints it too; only scripts/release.sh changes it
 
+# Without a UTF-8 locale bash counts the bytes of an arrow, and the columns shift.
+case "${LC_ALL:-${LC_CTYPE:-${LANG:-}}}" in
+    *[Uu][Tt][Ff]-8*|*[Uu][Tt][Ff]8*) ;;
+    *) unset LC_ALL; export LC_CTYPE=C.UTF-8 ;;
+esac
+
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # The help must open without these too.
 # shellcheck source=lib/config.sh
@@ -53,7 +59,6 @@ if [ "$(printf '3.4\n%s\n' "${tmux_version#next-}" | sort -V | head -1)" != "3.4
 fi
 
 render() {
-    echo
     heads "SWITCH" "MANAGE"
     row "Ctrl+F1-F10" "console 1-10"     "Ctrl+F11"   "all consoles"
     row "Ctrl+Shift+← →" "previous, next awake" "Ctrl+B R"   "reset this console"
@@ -63,6 +68,7 @@ render() {
     row "exit"        "leave, keep all"  "Click"      "$click"
     row "Ctrl+B D"    "same, in any program" "Right-click" "$menu"
     row "Lost SSH?"   "just reconnect"   "Wheel"      "scroll back"
+    row '\exit'       "really end the shell" "Shift+drag" "select to copy"
     end_pair
     # Every line fits 37 columns on a narrow screen, so no word breaks there.
     local nl="" more=" " sep=" · "

@@ -84,6 +84,12 @@ versioning is [SemVer](https://semver.org/).
 - `exit` in a shell started inside a console (`bash`, `nix-shell`), in a split pane and
   in tmux sessions of your own is the normal one.
 
+- `Ctrl+B` then `r` resets a console as `Ctrl+B` `R` does. Before, it worked only with Shift.
+- Alt+1 to Alt+6 go to the program. pTTY used them for tmux windows, which it hides.
+- fzf is optional: when it cannot be installed, only the manager is missing.
+- Installing on a server where tmux runs with sessions of your own leaves that tmux as it
+  is and prints the command that switches it over.
+
 ### Upgrading
 - Consoles that run are kept, all ten of them. After the next server restart only
   1 to 4 start.
@@ -94,6 +100,16 @@ versioning is [SemVer](https://semver.org/).
   can stop console 10.
 
 ### Fixed
+- Your programs ended when you logged out, if the installer could not switch on lingering
+  (a user without sudo). pTTY now runs without its systemd service there.
+- The one-line install stopped, or went on from the middle of the script, when it had to
+  install a package: on Arch, on RHEL and its relatives without EPEL, with old package
+  lists, and for a user without sudo. It works for root without sudo too.
+- The install stopped half way where systemd is there but does not answer, as in many
+  containers and after `su`.
+- `exit` ended the console in zsh when there was no `~/.zshrc`.
+- On a server without a UTF-8 locale a row of the help was broken.
+- `ptty f5` and `ptty console-5` were refused, though the help named them.
 - `y`, `n` and Esc did nothing in the reset question on machines where the installer
   had put gum.
 - An install over one of the first versions, which ran from `~/.vps/sessions`, left
