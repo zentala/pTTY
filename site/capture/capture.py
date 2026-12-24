@@ -18,7 +18,7 @@ import subprocess
 import sys
 import time
 
-from screen import CONNECT, Screen
+from screen import Screen
 from stage import APP, ENV, HOME, ROOT, clean_up, prepare, run, tmux
 
 DATA = ROOT / "site/src/data"
@@ -112,7 +112,7 @@ def record_list(screen):
 def record_leave(screen):
     """What the laptop shows after `exit` in a console: the note of leave.sh."""
     screen.laptop()
-    screen.press("ssh -t server ptty 3", "Enter", wait=1.5)
+    screen.press("ssh -t server ptty 3", "Enter", wait=2.5)
     screen.press("exit", "Enter", wait=1.5)
     screen.still("leave")
 
@@ -123,7 +123,7 @@ def record(cols, rows, name, asleep, fill):
     start_consoles(asleep)
     screen = Screen(cols, rows)
     screen.still("laptop")
-    screen.press(CONNECT, "Enter")
+    screen.type_connect()
     # A console takes the size of the client that looks at it.
     for number in [n for n in ALL_TEN if n not in asleep][1:] + [1]:
         screen.press(f"C-F{number}", wait=0.3)

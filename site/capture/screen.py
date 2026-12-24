@@ -4,18 +4,25 @@ import os
 import time
 
 from ansi import to_html_lines
-from stage import outer, tmux
+from stage import DEMO, outer, tmux
 
 FRAME_SECONDS = 0.4
 PROMPT = "PS1=$'\\e[38;5;246myou@laptop\\e[0m:~$ '"
-# NOTE(intent): there is no sshd on the stage. "ssh -t server ptty 3" runs the real
-# ptty with the mark that login.sh and sshd leave, so leave.sh prints what it
-# prints over ssh.
-SSH = 'ssh() { shift 2; PTTY_FROM_LOGIN=1 env -u TMUX "$@"; }'
 CONNECT = "ssh -t server ptty"
-# NOTE(intent): there is no network on the stage to lose. This ssh prints the line
-# that OpenSSH prints when the connection is gone, and ends the way it ends then.
-LOST_SSH = "ssh() { echo 'client_loop: send disconnect: Broken pipe'; return 255; }"
+# While this file exists, the network of the stage is "gone".
+LOST = DEMO / "lost"
+# NOTE(intent): there is no sshd and no network on the stage. "ssh -t server ptty 3"
+# runs the real ptty with the mark that login.sh and sshd leave, so leave.sh prints
+# what it prints over ssh. One second stands for the time a real connection takes;
+# OpenSSH prints nothing in that time when it logs in with a key. Without a
+# network this ssh prints the line that OpenSSH prints when the connection is
+# gone, and ends the way it ends then.
+SSH = (f"ssh() {{ if [ -e {LOST} ]; then echo 'client_loop: send disconnect: Broken pipe'; return 255; fi; "
+       'shift 2; sleep 1; PTTY_FROM_LOGIN=1 env -u TMUX "$@"; }')
+# A terminal that was opened again still knows the last command: arrow up brings it back.
+REMEMBER = f'history -s "{CONNECT}"'
+KEY_SECONDS = 0.08
+CONNECT_SECONDS = 2.5
 
 
 class Screen:
@@ -30,9 +37,38 @@ class Screen:
             outer("set", "-g", *option.split(" "))
         self.laptop()
 
-    def laptop(self):
+    def laptop(self, remember=False):
         """A clean laptop prompt."""
-        self.press(f"{PROMPT}; {SSH}; clear", "Enter")
+        self.press(f"{PROMPT}; {SSH}; {REMEMBER if remember else ':'}; clear", "Enter")
+
+    def frame(self, at):
+        """The screen with the place of its cursor: column, row."""
+        column, row = outer("display-message", "-p", "-t", "view", "#{cursor_x} #{cursor_y}").split()
+        return [at, self.grab(), [int(column), int(row)]]
+
+    def enter(self, frames):
+        """Enter, the moment before the connection is there, and then the connection."""
+        self.press("Enter", wait=0.35)
+        frames.append(self.frame(len(frames)))
+        time.sleep(CONNECT_SECONDS)
+
+    def type_connect(self):
+        """The command typed key by key, one frame a key, then Enter."""
+        frames = [self.frame(0)]
+        for key in CONNECT:
+            outer("send-keys", "-l", "-t", "view", key)
+            time.sleep(KEY_SECONDS)
+            frames.append(self.frame(len(frames)))
+        self.enter(frames)
+        self.screens["typing"] = frames
+
+    def recall(self, name):
+        """From a prompt: arrow up brings the command back, Enter runs it."""
+        frames = [self.frame(0)]
+        self.press("Up", wait=0.3)
+        frames.append(self.frame(1))
+        self.enter(frames)
+        self.screens[name] = frames
 
     def press(self, *keys, wait=1.0):
         outer("send-keys", "-t", "view", *keys)
@@ -60,18 +96,27 @@ class Screen:
             time.sleep(FRAME_SECONDS)
         self.screens[name] = frames
 
-    def drop(self):
-        """A client that dies without saying goodbye is what a lost connection leaves."""
+    def lose(self, remember=False):
+        """A client that dies without saying goodbye is what a lost connection leaves. Then a clean laptop."""
         pid = tmux("list-clients", "-F", "#{client_pid}").split()[0]
         outer("send-keys", "-R", "-t", "view")
         os.kill(int(pid), 9)
         time.sleep(1)
         outer("respawn-pane", "-k", "-t", "view", "bash", "--norc")
+        self.laptop(remember)
+
+    def drop(self):
+        """The laptop after a lost connection, the way back in, and a terminal that was closed and opened again."""
+        self.lose()
         # The laptop's own screen is back: the command that connected, what ssh said, the prompt.
-        self.laptop()
-        self.press(f"{LOST_SSH}; clear", "Enter")
+        LOST.touch()
         self.press(CONNECT, "Enter")
         self.still("drop")
+        LOST.unlink()
+        self.recall("again")
+        self.lose(remember=True)
+        self.recall("fresh")
+        self.lose()
 
     def save(self, path):
         data = {"cols": self.cols, "rows": self.rows, "lines": self.lines, "list": self.list, "screens": self.screens}
