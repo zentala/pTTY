@@ -1,6 +1,6 @@
 /** The visitor takes over the demo: with the mouse on the terminal, on a laptop without a connection, and by closing the window. */
 import { expect, test } from '@playwright/test'
-import { arrive, bar, count, demo, screen, step, tab, terminalWindow } from './demo'
+import { arrive, bar, count, demo, record, screen, step, tab, terminalWindow } from './demo'
 
 test.describe('taking over the demo', () => {
   test.beforeEach(async ({ page }) => {
@@ -43,19 +43,20 @@ test.describe('taking over the demo', () => {
     await expect(page.locator('[data-free]')).toHaveText('The command is back. Enter connects.')
     expect((await screen(page).innerText()).match(/ssh -t server ptty/g)).toHaveLength(2)
     await page.keyboard.press('Enter')
-    await expect(demo(page)).toHaveAttribute('data-wire', 'dial')
+    await expect(demo(page)).toHaveAttribute('data-line', 'dial')
     await expect(bar(page)).toBeVisible()
     await expect(page.locator('[data-free]')).toContainText('Connected. Console 1')
   })
 
   test('more clicks while ssh connects change nothing: the sentence still ends with "Connected"', async ({ page }) => {
     await step(page, 2).click()
+    const said = await record(page.locator('[data-free]'))
     await screen(page).click({ clickCount: 3 })
-    await expect(page.locator('[data-free]')).toHaveText('Connecting.')
     await page.keyboard.press('Enter')
     await expect(bar(page)).toBeVisible()
     await expect(page.locator('[data-free]')).toContainText('Connected. Console 1')
     await expect(page.locator('[data-own-keys]')).toBeHidden()
+    expect((await said.jsonValue()).at(-2)).toBe('Connecting.')
   })
 
   test('the cross closes the window; the desktop opens it again, and arrow up and Enter connect', async ({ page }) => {
@@ -66,8 +67,8 @@ test.describe('taking over the demo', () => {
     await expect(app).toBeVisible()
     await expect(app).toHaveText('Terminal')
     await expect(app).toBeFocused()
-    await expect(demo(page)).toHaveAttribute('data-wire', 'off')
-    await expect(page.locator('[data-free]')).toContainText('On the server every program goes on.')
+    await expect(demo(page)).toHaveAttribute('data-line', 'none')
+    await expect(page.locator('[data-free]')).toContainText('The server works on.')
     // By keyboard.
     await page.keyboard.press('Enter')
     await expect(terminalWindow(page)).toBeVisible()
@@ -91,6 +92,8 @@ test.describe('taking over the demo', () => {
 test('minutes later the story still has an upgrade that runs', async ({ page }) => {
   await page.clock.install()
   await page.goto('/', { waitUntil: 'networkidle' })
+  // A chosen step ends the automatic run; the server's clock goes on.
+  await step(page, 1).click()
   await page.clock.fastForward('03:00')
   await expect(page.locator('[data-count]')).toHaveText('480')
   await step(page, 2).click()

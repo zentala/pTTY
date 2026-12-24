@@ -4,6 +4,8 @@ import type { Page } from '@playwright/test'
 export const PAGES = ['/', '/install/', '/use/', '/agents/', '/compare/'] as const
 /** The internal page of components: built and tested, but not in the menu and not in the sitemap. */
 export const KIT = '/kit/'
+/** The words for a state of the SSH line: the same ones on the first page and on "Use". */
+export const LINE = { none: 'Not connected', dial: 'Connecting', on: 'Connected', lost: 'Connection lost' } as const
 
 /**
  * A sleeping console's tab is dark in pTTY, and the page shows the program's own colours.

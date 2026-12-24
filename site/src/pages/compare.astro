@@ -7,13 +7,13 @@ import Next from '../components/Next.astro'
 import Page from '../layouts/Page.astro'
 import { REPO } from '../lib/links'
 
-const title = 'Plain SSH, pTTY or Herdr TUI: what each one does'
+const title = 'pTTY, plain SSH or Herdr TUI: what each one does'
 const description =
-  'Plain SSH, pTTY and Herdr TUI side by side: what happens to your programs, how you work, and what each needs. Ten consoles with one key each, or many agents in panes.'
+  'pTTY takes the place of your plain SSH command. What happens to your programs when the connection drops, when the server restarts, and what Herdr TUI does instead.'
 ---
 
 <Page title={title} description={description}>
-  <Intro title="Plain SSH, pTTY or Herdr TUI?">pTTY still connects over SSH. The first column is SSH alone, so you see what pTTY adds. Herdr TUI manages more.</Intro>
+  <Intro title="Plain SSH, pTTY or Herdr TUI?">pTTY takes the place of your plain <code>ssh server</code>. It still connects over SSH, and the table shows what you gain. Herdr TUI manages more.</Intro>
 
   <section class="wide">
     <Table />
@@ -21,7 +21,7 @@ const description =
 
   <section class="section wide choose">
     <div>
-      <h2 class="with-icon"><Icon name="logo" />Choose pTTY when you want SSH that survives.</h2>
+      <h2 class="with-icon"><Icon name="logo" />Choose pTTY when your programs must outlive SSH.</h2>
       <p class="lead">One server, a few long jobs, one key for each. Little to install, in scripts you can read.</p>
       <a class="button primary" href="/install/"><Icon name="install" />Install pTTY</a>
     </div>
@@ -30,10 +30,15 @@ const description =
       <p class="lead">Panes, worktrees and the state of each agent, in one program.</p>
       <a class="button" href="https://herdr.dev/tui"><Icon name="next" />herdr.dev/tui</a>
     </div>
-    <p class="small soft marks">
-      Plain tmux does what pTTY does if you write the config. pTTY is that config, tested.
-      <a href={`${REPO}#ptty-or-something-else`}>More tools like these</a>. The name and the logo of Herdr belong to Herdr, Inc.
-    </p>
+    <div class="all">
+      <h2 class="with-icon"><Icon name="terminal" />Keep your own tmux when it does the job.</h2>
+      <p class="lead">
+        pTTY is tmux underneath. It adds what you would have to write: ten consoles with one key each, an <code>exit</code> that
+        does not end them, a tab that turns amber, and commands for agents.
+      </p>
+      <p><a href={`${REPO}#ptty-or-something-else`}>More tools like these</a></p>
+    </div>
+    <p class="small soft all">The name and the logo of Herdr belong to Herdr, Inc.</p>
   </section>
   <Next />
 </Page>
@@ -51,19 +56,15 @@ const description =
   }
   h2 {
     align-items: flex-start;
-    font-size: clamp(1.5rem, 1.15rem + 1.4vw, 2.25rem);
   }
   h2 :global(.icon) {
-    margin-top: 0.2em;
-  }
-  .marks {
-    max-width: none;
+    margin-top: 0.1em;
   }
   @media (min-width: 43.75rem) {
     .choose {
       grid-template-columns: 1fr 1fr;
     }
-    .marks {
+    .all {
       grid-column: 1 / -1;
     }
   }

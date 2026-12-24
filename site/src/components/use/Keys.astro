@@ -91,18 +91,14 @@ const what = (c: (typeof CONSOLES)[number]) =>
     font-weight: 500;
     letter-spacing: -0.01em;
   }
-  /* The digit that opens the same console: small and faint, at the right of the cap. */
+  /* The digit that opens the same console, at the right of the cap. In a browser it is the safe way. */
   .digit {
     position: absolute;
     top: 0.3rem;
     right: 0.4375rem;
     font-size: 0.6875rem;
-    font-weight: 600;
-    opacity: 0.5;
-  }
-  /* Without the digits no key shows one. */
-  :global([data-player]:has([data-digits]:not(:checked))) .digit {
-    visibility: hidden;
+    font-weight: 700;
+    opacity: 0.75;
   }
   :global(.offline) .key[data-key] {
     --top: var(--case);
@@ -110,6 +106,19 @@ const what = (c: (typeof CONSOLES)[number]) =>
     --legend: var(--ink-soft);
   }
 
+  /* Narrow keys: a state of two words takes two lines, and the digit stays clear of the name. */
+  @media (min-width: 60.01rem) and (max-width: 74.99rem) {
+    .top {
+      font-size: 0.9375rem;
+    }
+    .what {
+      line-height: 1.05;
+      white-space: normal;
+    }
+    .digit {
+      right: 0.25rem;
+    }
+  }
   @media (max-width: 60rem) {
     .keys {
       grid-template-columns: repeat(4, 1fr);

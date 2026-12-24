@@ -1,34 +1,45 @@
 ---
 /** The first page is for choosing: what you gain, one demo that shows it, install or star. */
 import Button from '../components/Button.astro'
-import Chord from '../components/Chord.astro'
 import Command from '../components/Command.astro'
 import Demo from '../components/demo/Demo.astro'
+import Icon from '../components/Icon.astro'
 import Ideas from '../components/Ideas.astro'
 import Next from '../components/Next.astro'
 import Words from '../components/Words.astro'
 import Page from '../layouts/Page.astro'
 import { INSTALL, REPO } from '../lib/links'
 
-const title = 'pTTY: SSH drops, your programs keep running'
+const title = 'pTTY: persistent SSH terminals, your programs keep running'
 const description =
-  'pTTY gives your server ten persistent terminals, on Ctrl+F1 to Ctrl+F10. Lose the SSH connection and every program keeps running; connect again and carry on.'
+  'Use pTTY in place of plain SSH. The connection drops, your programs keep running in ten terminals on the server. It is tmux, set up for you.'
+/** The name a search engine shows for the site. */
+const SITE = {
+  '@context': 'https://schema.org',
+  '@type': 'WebSite',
+  name: 'pTTY',
+  alternateName: ['pTTY persistent terminal', 'ptty.labs.zentala.agency'],
+  url: new URL('/', Astro.site).href,
+}
 ---
 
-<Page title={title} description={description}>
+<Page title={title} description={description} data={SITE}>
   <section class="hero wide">
     <h1><span>SSH drops.</span> <span>Your programs keep running.</span></h1>
-    <div class="pitch">
-      <p class="lead">
-        pTTY gives your server ten persistent terminals, on <Chord keys={['Ctrl', 'F1']} inline /> to <Chord keys={['Ctrl', 'F10']} inline />, like the
-        consoles of Linux itself. You and your agent can connect again and carry on where you left off.
-      </p>
-      <p class="name soft">pTTY is short for persistent TTY.</p>
-    </div>
+    {/*
+      NOTE(intent): one message, in the words the page had room for (tests/home.spec.ts counts them). pTTY takes the
+      place of plain SSH; what changes is that the terminals wait. It never says the connection holds: it drops, the
+      programs do not. The keys left this sentence: the steps and the card "One key per console" show them.
+    */}
+    <p class="lead">Use pTTY instead of plain SSH. Ten persistent terminals wait on your server. Come back days later and carry on.</p>
+    <ul class="facts">
+      <li><Icon name="yes" />Nothing to install on your computer</li>
+      <li><Icon name="yes" />tmux, set up for you</li>
+    </ul>
     <div class="get">
       <Command text={INSTALL} label="Install command, run it on the server" />
       <Button href={REPO} icon="star" data-star>Star on GitHub</Button>
-      <p class="small soft">On your Linux server. <a href="/install/">All steps</a></p>
+      <p class="where small soft">Run it on your Linux server. <a href="/install/">All steps</a></p>
     </div>
     <h2 class="hidden">pTTY in five steps</h2>
     <Demo />
@@ -55,43 +66,115 @@ const description =
   h1 span {
     display: inline-block;
   }
-  .pitch {
-    display: grid;
-    gap: 0.25rem;
-  }
-  .pitch p {
-    max-width: none;
-  }
-  /* The keys stand in the sentence without pushing its lines apart. */
   .lead {
-    max-width: 62ch;
-    line-height: 1.5;
+    max-width: none;
+    line-height: 1.4;
+    text-wrap: balance;
   }
-  .lead :global(.chord) {
-    vertical-align: 0.08em;
+  .facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.125rem 1.5rem;
+    font-weight: 600;
+  }
+  .facts li {
+    display: flex;
+    align-items: center;
+    gap: 0.4375rem;
+  }
+  .facts :global(.icon) {
+    color: var(--yes);
   }
   .get {
     display: grid;
     gap: 0.625rem 0.75rem;
+  }
+  .where {
+    max-width: none;
+  }
+  /* On a phone the demo comes before the command: nobody sets up a server from there. */
+  .facts,
+  .get {
     order: 1;
   }
   @media (min-width: 60.0625rem) {
     .hero {
-      gap: 0.875rem;
+      grid-template: 'title' 'lead' 'facts' 'get' 'demo' / minmax(0, 1fr);
+      gap: 0.75rem 1.5rem;
+    }
+    h1 {
+      grid-area: title;
+    }
+    .lead {
+      grid-area: lead;
+    }
+    .facts {
+      grid-area: facts;
     }
     .get {
-      grid-template-columns: minmax(0, max-content) auto;
+      grid-area: get;
+      grid-template-columns: minmax(0, max-content) auto auto;
+      align-items: center;
       justify-content: start;
-      order: 0;
-      margin-bottom: 0.25rem;
+    }
+    .hero > :global([data-demo]) {
+      grid-area: demo;
+      margin-top: 0.5rem;
     }
     /* The box cannot take its width from its line (it is a size container), so it says what the line needs. */
     .get :global(.command) {
       width: var(--need);
       max-width: 100%;
     }
-    .get p {
+  }
+  /* Between a tablet and a laptop the command needs the whole line; the header holds a Star button too. */
+  @media (min-width: 60.0625rem) and (max-width: 74.99rem) {
+    .get :global([data-star]) {
+      display: none;
+    }
+    .get {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  /* Beside the star, where the command leaves room for it; below that it has its own line. */
+  @media (min-width: 75rem) and (max-width: 84.99rem) {
+    .where {
       grid-column: 1 / -1;
+      margin-top: -0.25rem;
+    }
+  }
+  @media (min-width: 85rem) {
+    .where {
+      max-width: 11rem;
+      line-height: 1.35;
+    }
+  }
+  /* A laptop: the two facts stand beside the heading, so that the terminal below shows down to its tabs. */
+  @media (min-width: 80rem) and (max-height: 52rem) {
+    .hero {
+      grid-template: 'title facts' 'lead lead' 'get get' 'demo demo' / 1fr auto;
+      padding-top: 0.25rem;
+    }
+    h1 {
+      font-size: clamp(2.375rem, 3.35vw, 2.78rem);
+    }
+    .lead {
+      font-size: 1.25rem;
+    }
+    .facts {
+      flex-direction: column;
+      align-self: center;
+      font-size: 1rem;
+      line-height: 1.4;
+    }
+  }
+  @media (min-width: 80rem) and (max-height: 43.99rem) {
+    .hero {
+      row-gap: 0.4375rem;
+      padding-top: 0;
+    }
+    .hero > :global([data-demo]) {
+      margin-top: 0.125rem;
     }
   }
 </style>

@@ -1,0 +1,66 @@
+---
+/** The first minute inside: three things to try, each with the key or the mark that does it. */
+import Chord from '../Chord.astro'
+import Icon from '../Icon.astro'
+
+/* SOURCE: docs/SPEC.md, keys. A closed terminal window ends the ssh client, never a console. */
+---
+
+<ul class="look">
+  <li>
+    <Chord keys={['Ctrl', 'F2']} small={false} />
+    <p>Opens console&nbsp;2. <b>Ctrl+F1</b> brings you back.</p>
+  </li>
+  <li>
+    <Chord keys={['Ctrl', 'F12']} small={false} />
+    <p>Shows every key. Any key closes it.</p>
+  </li>
+  <li>
+    <span class="cross" aria-hidden="true"><Icon name="window-close" /></span>
+    <p>Close the window. Everything goes on, and the same command brings you back.</p>
+  </li>
+</ul>
+
+<style>
+  .look {
+    display: grid;
+    gap: 1rem 2rem;
+  }
+  li {
+    display: grid;
+    grid-template-columns: 7.25rem minmax(0, 1fr);
+    align-items: center;
+    justify-items: start;
+    gap: 0.75rem;
+  }
+  b {
+    font-weight: 650;
+    white-space: nowrap;
+  }
+  /* The corner of a window, as the demo of the first page draws it. */
+  .cross {
+    display: grid;
+    place-items: center;
+    width: 3.5rem;
+    height: 2.875rem;
+    border-radius: var(--radius);
+    background: var(--chrome);
+    color: #e4e4e4;
+  }
+  .cross :global(.icon) {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+  @media (min-width: 60.0625rem) {
+    .look {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    li {
+      grid-template-columns: none;
+      align-content: start;
+    }
+    p {
+      max-width: 32ch;
+    }
+  }
+</style>

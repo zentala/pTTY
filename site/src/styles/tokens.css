@@ -76,7 +76,7 @@
   --size-small: 0.9375rem;
   --size-body: 1.0625rem;
   --size-lead: clamp(1.1875rem, 1.05rem + 0.6vw, 1.5rem);
-  --size-heading: clamp(1.75rem, 1.2rem + 2.2vw, 3rem);
+  --size-heading: clamp(1.625rem, 1.35rem + 1.1vw, 2.125rem);
   --size-title: clamp(2.25rem, 5.6vw, 4.75rem);
 
   --edge: clamp(1rem, 2.6vw, 2rem);

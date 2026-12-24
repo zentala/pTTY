@@ -87,7 +87,8 @@ const Tag = href ? 'a' : 'button'
       translate 0.2s var(--ease),
       scale 0.2s var(--ease),
       rotate 0.2s var(--ease),
-      fill 0.14s;
+      fill 0.14s,
+      color 0.14s;
   }
   .button:hover,
   .button[data-look='hover'] {
@@ -109,19 +110,17 @@ const Tag = href ? 'a' : 'button'
   .button:is(:hover, [data-look='hover']) .icon-replay {
     rotate: -50deg;
   }
+  /* The star and its line become one yellow shape. */
   .button:is(:hover, [data-look='hover']) .icon-star {
     fill: var(--star);
+    color: var(--star);
   }
-  /* Pressed, and the chosen one of a group: down on its edge, a tone darker. */
+  /* Pressed: down on its edge, a tone darker. */
   .button:active,
-  .button[data-look='pressed'],
-  .button[aria-pressed='true'] {
+  .button[data-look='pressed'] {
     translate: 0 var(--b-rise);
     background: var(--b-down);
     box-shadow: 0 0 0 var(--b-ledge);
-  }
-  .button[aria-pressed='true'] {
-    border-color: var(--b-ink);
   }
   .button[data-look='focus'] {
     outline: 3px solid var(--ink);
@@ -157,8 +156,19 @@ const Tag = href ? 'a' : 'button'
   .joined > .button:last-child {
     border-radius: 0 var(--radius) var(--radius) 0;
   }
-  /* The line of the chosen one lies over the lines of its neighbours. */
-  .joined > .button[aria-pressed='true'] {
-    position: relative;
+  /*
+   * One of a group is chosen: the frame of the group stays where it is. The
+   * chosen button lies lower inside it, a tone darker, with a shadow under its
+   * upper edge. The same while a finger is on one of them.
+   */
+  .joined > .button:is([aria-pressed='true'], [aria-pressed]:active) {
+    translate: none;
+    background: light-dark(var(--b-down), color-mix(in srgb, var(--b-down) 55%, #000));
+    box-shadow:
+      0 var(--b-rise) 0 var(--b-ledge),
+      inset 0 3px 0 light-dark(rgb(0 0 0 / 0.22), rgb(0 0 0 / 0.7));
+  }
+  .joined > .button:is([aria-pressed='true'], [aria-pressed]:active) .icon {
+    translate: 0 1px;
   }
 </style>

@@ -1,24 +1,31 @@
 ---
-/** The connection between your computer and the server: a line, an icon and its state. */
+/**
+ * The connection between your computer and the server: a line and an icon. Its
+ * state in words stands once, in the strip of your computer (Line.astro). Which
+ * picture shows follows data-line on the demo.
+ */
+import type { IconName } from '../../lib/icons'
+import { LINE, type Line } from '../../lib/line'
 import Icon from '../Icon.astro'
+
+const ICONS: Record<Line, IconName> = { none: 'connect', dial: 'connect', on: 'connect', lost: 'cut' }
+const states = Object.keys(LINE) as Line[]
 ---
 
 <p class="wire">
-  <span class="state on"><span class="plug"><Icon name="connect" /></span><b>SSH</b><span>connected</span></span>
-  <span class="state off"><span class="plug"><Icon name="cut" /></span><b>SSH</b><span>no connection</span></span>
-  <span class="state dial"><span class="plug"><Icon name="connect" /></span><b>SSH</b><span>connecting</span></span>
+  {states.map((state) => <span class="state" data-when={state}><span class="plug"><Icon name={ICONS[state]} /></span><b>SSH</b></span>)}
 </p>
 
 <style>
-  /* Upright between two machines that stand one above the other. */
+  /* Upright on a phone, where the server stands above the terminal. */
   .wire {
-    --wire: var(--here);
-    --wire-line: solid;
+    --wire: var(--line);
+    --wire-line: dotted;
     position: relative;
     display: flex;
     align-items: center;
     max-width: none;
-    height: 3.5rem;
+    height: 2.75rem;
     padding-left: 0.5rem;
     font-size: var(--size-small);
     line-height: 1.2;
@@ -45,19 +52,20 @@ import Icon from '../Icon.astro'
     background: var(--ground);
   }
   /* Before the script says otherwise, the line is whole. */
-  :global([data-demo]:not([data-wire])) .on,
-  :global([data-wire='on']) .on,
-  :global([data-wire='off']) .off,
-  :global([data-wire='dial']) .dial {
+  :global([data-demo]:not([data-line])) [data-when='on'],
+  :global([data-line='none']) [data-when='none'],
+  :global([data-line='dial']) [data-when='dial'],
+  :global([data-line='on']) [data-when='on'],
+  :global([data-line='lost']) [data-when='lost'] {
     display: flex;
   }
-  :global([data-wire='off']) .wire,
-  :global([data-wire='dial']) .wire {
-    --wire: var(--line);
-    --wire-line: dotted;
+  :global([data-demo]:not([data-line])) .wire,
+  :global([data-line='on']) .wire {
+    --wire: var(--here);
+    --wire-line: solid;
   }
   /* While the laptop waits for the connection, the plug beats. */
-  :global([data-wire='dial']) .plug {
+  :global([data-line='dial']) .plug {
     animation: dial 0.6s ease-in-out infinite alternate;
   }
   @keyframes dial {
@@ -68,7 +76,7 @@ import Icon from '../Icon.astro'
   }
 
   /* Lying between two machines that stand side by side. */
-  @media (min-width: 44rem) and (max-width: 59.99rem), (min-width: 80rem) {
+  @media (min-width: 44rem) {
     .wire {
       justify-content: center;
       height: auto;
@@ -89,12 +97,6 @@ import Icon from '../Icon.astro'
     .state b {
       position: absolute;
       top: calc(100% + 0.375rem);
-    }
-    .state b + span {
-      position: absolute;
-      top: calc(100% + 1.625rem);
-      width: min-content;
-      font-size: 0.8125rem;
     }
   }
 </style>

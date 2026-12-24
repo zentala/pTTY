@@ -52,6 +52,10 @@
   --side: var(--needs-you-side);
   --legend: var(--on-signal);
 }
+/* A console that works has its program in green, as its tab has. */
+.key[data-state='running'] :is(.legend, .what) {
+  color: light-dark(var(--yes), #a9e6a9);
+}
 /* A sleeping console is dark, on the keys as in the status bar. */
 .key[data-state='asleep'] {
   --top: var(--case);

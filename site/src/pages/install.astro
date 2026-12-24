@@ -1,28 +1,29 @@
 ---
-/** Installing, connecting, the two optional settings, updating and removing. */
+/** Installing, connecting and the first minute; then, for later, the settings, updating and removing. */
 import AgentLine from '../components/AgentLine.astro'
+import Band from '../components/Band.astro'
 import Command from '../components/Command.astro'
-import Ghost from '../components/Ghost.astro'
 import CommandList from '../components/CommandList.astro'
 import Icon from '../components/Icon.astro'
 import Icons from '../components/install/Icons.astro'
 import Login from '../components/install/Login.astro'
+import LookAround from '../components/install/LookAround.astro'
+import Setting from '../components/install/Setting.astro'
 import Intro from '../components/Intro.astro'
+import More from '../components/More.astro'
 import Next from '../components/Next.astro'
 import Page from '../layouts/Page.astro'
 import { AGENT_INSTALL, CONNECT, doc, INSTALL, UPDATE, UPDATE_BY_INSTALLER } from '../lib/links'
 
-const title = 'Install pTTY: one command on the server'
+const title = 'Install pTTY on a Linux server with one command'
 /* SOURCE: `ptty set` with no argument, and src/lib/config.sh. */
 const SETTINGS = [
   { command: 'ptty set', text: 'Shows every setting.' },
   { command: 'ptty set awake 10', text: 'How many consoles run from the start. The others sleep until you go to them.' },
-  { command: 'ptty set login off', text: 'Back to a normal shell at login.' },
-  { command: 'ptty set icons off', text: 'Plain characters in the bar again.' },
   { command: 'ptty set updates off', text: 'pTTY stops looking for new versions by itself.' },
 ]
 const description =
-  'Install pTTY on a Linux server with one command, connect with ssh -t server ptty, and change settings with ptty set. Update with ptty update. How to check and remove it.'
+  'One command installs pTTY on a Linux server. Your computer needs only SSH. What it asks for, how to connect, how to update it and how to remove it.'
 ---
 
 <Page title={title} description={description}>
@@ -33,11 +34,18 @@ const description =
       <li>
         <h2 class="with-icon">Install on the server</h2>
         <Command text={INSTALL} label="Install command" />
-        <p>
-          It needs Linux with Bash, and adds tmux and fzf when they are missing, which may ask for sudo. A tmux you already have
-          must be 3.2 or newer.
-        </p>
-        <p class="small">To see first what it would do, clone the repository and run <code>bash install.sh --dry-run</code>.</p>
+        {/* SOURCE: install.sh: sudo for the packages, and for lingering, without which systemd ends the consoles at logout. */}
+        <p>It needs Linux with Bash. It adds tmux and fzf when they are missing, and lets your programs run on after you log out. Both may ask for sudo.</p>
+        <More title="What it changes, and what if you use tmux already">
+          {/* SOURCE: `bash install.sh --dry-run`; a running tmux with sessions of the user's own is not reloaded. */}
+          <ul>
+            <li>It puts its own <code>~/.tmux.conf</code> in place and keeps yours aside.</li>
+            <li>It adds a few lines to the start files of bash and zsh, and a systemd service of your user.</li>
+            <li><code>ptty uninstall --yes</code> takes all of it back.</li>
+            <li>Your tmux must be 3.2 or newer. Sessions that run stay as they are, and the installer tells you how to add the pTTY keys to them.</li>
+            <li>To look first, clone the repository and run <code>bash install.sh --dry-run</code>.</li>
+          </ul>
+        </More>
         <AgentLine nested icon="agents" title="Or let your agent do it" text={AGENT_INSTALL} label="Line that makes your agent install pTTY">
           {/* SOURCE: docs/install-for-agents.md, steps 2 and 5, and "Tell the person". */}
           It installs pTTY and sets up the bell, so its tab turns amber when it has a question. Then it tells you how to connect.
@@ -47,28 +55,34 @@ const description =
         <h2 class="with-icon">Connect from your computer</h2>
         <Command text={CONNECT} label="Connect command" />
         <p>
-          It opens the console you used last, or console&nbsp;1 the first time. For another one add its number:
-          <code>ptty 3</code>. <code>server</code> is the name or address of your server.
+          Replace <code>server</code> with your own, such as <code>you@203.0.113.5</code>. You land in console&nbsp;1; later, in the
+          one you used last.
         </p>
       </li>
       <li>
-        <h2 class="with-icon"><span>Make it shorter <span class="optional">(optional)</span></span></h2>
-        <Login />
-      </li>
-      <li>
-        <h2 class="with-icon"><span>Icons <span class="optional">(optional)</span></span></h2>
-        <Icons />
+        <h2 class="with-icon">Look around</h2>
+        <LookAround />
+        <p>That is all. You can also <a href="/use/#try">try the keys in your browser</a> before you install anything.</p>
       </li>
     </ol>
   </section>
 
-  <section class="band settings" id="settings">
-    <Ghost name="settings" />
-    <div class="wide">
-      <h2 class="with-icon"><Icon name="settings" />Settings</h2>
+  <Band class="settings" id="settings" ghost="settings">
+    <h2 class="with-icon"><Icon name="settings" />Settings</h2>
+    <p class="lead settings-lead">For later. pTTY works without any of them.</p>
+    <Setting title="A shorter way to connect">
+      <Fragment slot="line">Type <code>ssh server</code> and you are in your consoles.</Fragment>
+      <Login />
+    </Setting>
+    <Setting title="Icons in the bar">
+      <Fragment slot="line">For a terminal whose font has them.</Fragment>
+      <Icons />
+    </Setting>
+    <Setting title="Other settings">
+      <Fragment slot="line">How many consoles start awake, and whether pTTY looks for new versions.</Fragment>
       <CommandList items={SETTINGS} />
-    </div>
-  </section>
+    </Setting>
+  </Band>
 
   <section class="section wide care" id="care">
     <div class="update">
@@ -80,7 +94,9 @@ const description =
         The help (Ctrl+F12) says when a new version is out. For that pTTY reads one public file on GitHub, once a day at most and
         when you run <code>ptty doctor</code>, and sends nothing about you. <code>ptty set updates off</code> stops it.
       </p>
-      <Command say="An older pTTY has no update command. Then use:" text={UPDATE_BY_INSTALLER} label="Update command for an older pTTY" />
+      <More title="An older pTTY that does not know this command">
+        <Command text={UPDATE_BY_INSTALLER} label="Update command for an older pTTY" />
+      </More>
     </div>
     <div>
       <h2 class="with-icon"><Icon name="doctor" />Check</h2>
@@ -107,17 +123,12 @@ const description =
     padding-bottom: var(--section);
     counter-reset: step;
   }
-  .steps li,
+  .steps > li,
   .care > div {
     display: grid;
     align-content: start;
     gap: 0.875rem;
     min-width: 0;
-  }
-  h2 {
-    font-size: clamp(1.375rem, 1.1rem + 1.1vw, 2rem);
-    font-stretch: 106%;
-    letter-spacing: -0.025em;
   }
   /* The number of a step: the circle of the stepper on the first page. */
   .steps h2::before {
@@ -134,18 +145,17 @@ const description =
     font-stretch: 100%;
     letter-spacing: 0;
   }
-  .optional {
-    color: var(--ink-soft);
-    font-weight: 400;
-  }
-  .steps li > :global(.agent-line) {
+  .steps > li > :global(.agent-line) {
     margin-top: 0.5rem;
   }
-  .settings {
-    padding-block: var(--section);
+  /* The large icon stands beside the heading, where the band is empty. */
+  :global(.band.settings > .ghost) {
+    top: 0;
+    width: clamp(12rem, 30vw, 24rem);
+    translate: 0 -10%;
   }
-  .settings :global(.command-list) {
-    margin-top: 1.5rem;
+  .settings-lead {
+    margin-block: 0.75rem 1.5rem;
   }
   .care {
     display: grid;
@@ -164,12 +174,13 @@ const description =
   @media (min-width: 60.0625rem) {
     /* One width for every command that stands alone: the longest line of the page fits in it. */
     .steps,
-    .care {
-      --line: min(100%, 57rem);
+    .care,
+    :global(.band.settings) {
+      --command: min(100%, 57rem);
     }
-    .steps li > :global(.command),
+    .steps > li > :global(.command),
     .update > :global(.command) {
-      width: var(--line);
+      width: var(--command);
     }
     .care {
       grid-template-columns: repeat(2, minmax(0, 1fr));

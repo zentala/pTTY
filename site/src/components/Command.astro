@@ -5,7 +5,7 @@
  * box tells what the line is for.
  *
  * The box is one row at every width: the line, which may wrap, and at its right
- * end the button, level with the first line. In a narrow box the button shows
+ * end the button, as tall as the box. In a narrow box the button shows
  * only its icon. The `$` is drawn, so nobody selects or copies it.
  */
 import Button from './Button.astro'
@@ -21,7 +21,7 @@ interface Props {
 const { text, label, say, prompt = true } = Astro.props
 /** One character of the line, and the padding with the button, in rem. */
 const CHAR = 0.525
-const BESIDE = 9
+const BESIDE = 9.5
 const WIDEST = 60
 const PROMPT = prompt ? 2 : 0
 /** The width at which the line and the button fit without a wrap. */
@@ -53,7 +53,7 @@ const parts = (line: string) => line.split(/(?<!\|\s)(?<=\s)(?=\S)|(?<=\/)(?=\w)
   .box {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
-    align-items: start;
+    align-items: stretch;
     border-radius: var(--radius);
     background: var(--screen);
     box-shadow: 0 2px 0 #000;
@@ -64,7 +64,7 @@ const parts = (line: string) => line.split(/(?<!\|\s)(?<=\s)(?=\S)|(?<=\/)(?=\w)
     outline-color: var(--on-screen);
     outline-offset: -3px;
   }
-  /* The first line stands level with the middle of the button. */
+  /* A line that does not wrap stands level with the middle of the button. */
   pre {
     --hang: 0ch;
     min-width: 0;
@@ -95,7 +95,9 @@ const parts = (line: string) => line.split(/(?<!\|\s)(?<=\s)(?=\S)|(?<=\/)(?=\w)
     text-indent: 0;
   }
   .box :global(.button) {
-    min-width: 6.75rem;
+    min-width: 7.25rem;
+    height: auto;
+    min-height: var(--control);
   }
   /* After a copy the button shows a tick for a moment. */
   .box :global(.done),

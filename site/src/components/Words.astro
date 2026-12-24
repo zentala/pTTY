@@ -1,6 +1,9 @@
 ---
-/** The author's own sentence from the README, signed. Then the ask, the button and a large star: all three open GitHub. */
-import { AUTHOR, REPO } from '../lib/links'
+/**
+ * The author's own sentence from the README, signed. Then the ask, the button and a large star: all three open GitHub.
+ * Behind them lies one huge faint star, cut by the edges of the band; it takes no click.
+ */
+import { AGENCY, AUTHOR, REPO } from '../lib/links'
 import { tie } from '../lib/words'
 import Band from './Band.astro'
 import Button from './Button.astro'
@@ -10,10 +13,11 @@ const WHY = 'I built pTTY because I kept losing SSH sessions to unstable Wi-Fi, 
 ---
 
 <Band tone="black" class="words">
+  <span class="sky" aria-hidden="true"><Icon name="star" /></span>
   <div class="say">
     <figure>
       <blockquote>{tie(WHY)}</blockquote>
-      <figcaption><a class="menu-link" href={AUTHOR.href}><Icon name="linkedin" />{AUTHOR.name}</a></figcaption>
+      <figcaption><a class="menu-link" href={AUTHOR.href}><Icon name="linkedin" />{AUTHOR.name}</a><a class="menu-link" href={AGENCY.href}>{AGENCY.name}</a></figcaption>
     </figure>
     <p class="ask">If pTTY saves your work, give it a star.</p>
     <Button href={REPO} icon="star" primary large data-star>Star on GitHub</Button>
@@ -27,6 +31,11 @@ const WHY = 'I built pTTY because I kept losing SSH sessions to unstable Wi-Fi, 
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
     gap: 1.5rem clamp(1rem, 6vw, 6rem);
+  }
+  /* Above the huge star, which is positioned too. */
+  .say,
+  .big-star {
+    position: relative;
   }
   .say {
     display: grid;
@@ -44,14 +53,32 @@ const WHY = 'I built pTTY because I kept losing SSH sessions to unstable Wi-Fi, 
     letter-spacing: -0.022em;
     text-wrap: pretty;
   }
-  /* The signature stands at the right, close under the last line. */
   figcaption {
     display: flex;
-    justify-content: flex-end;
-    margin-top: 0.125rem;
-    padding-right: 0.5rem;
+    flex-wrap: wrap;
+    gap: 0 1.5rem;
+    margin-top: 0.25rem;
     color: var(--on-screen-soft);
     font-weight: 650;
+  }
+  /* Far larger than the band, so only a part of it is ever seen. */
+  .sky {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(70rem, 110vw);
+    aspect-ratio: 1;
+    translate: -42% -46%;
+    rotate: -12deg;
+    color: var(--star);
+    opacity: 0.1;
+    pointer-events: none;
+  }
+  .sky :global(.icon) {
+    width: 100%;
+    height: 100%;
+    fill: currentColor;
+    stroke-width: 0;
   }
   .ask {
     font-size: var(--size-lead);
@@ -87,9 +114,20 @@ const WHY = 'I built pTTY because I kept losing SSH sessions to unstable Wi-Fi, 
   .big-star:active :global(.icon) {
     scale: 0.97;
   }
+  /* On a phone the words take the whole width, and the star stands in the free corner beside the button. */
   @media (max-width: 43.75rem) {
+    :global(.band.words > .wide) {
+      grid-template-columns: minmax(0, 1fr);
+    }
     .big-star {
-      align-self: end;
+      position: absolute;
+      right: var(--edge);
+      bottom: -0.5rem;
+    }
+  }
+  @media (max-width: 21.99rem) {
+    .big-star {
+      display: none;
     }
   }
 </style>

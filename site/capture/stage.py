@@ -12,7 +12,7 @@ import time
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 DEMO = pathlib.Path("/tmp/ptty-site-demo")
-HOME = pathlib.Path("/tmp/dev")  # short, because it shows up on the screens
+HOME = pathlib.Path("/home/dev")  # it shows up on the screens
 MARKER = ".made-by-ptty-site-capture"
 APP = HOME / ".tmux-persistent-console"
 OUTER = DEMO / "outer.sock"

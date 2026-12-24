@@ -1,0 +1,83 @@
+---
+/**
+ * The state of the SSH line in one word, in the strip of your computer: the same
+ * word the sentences use (src/lib/line.ts). Painted by src/scripts/stage-paint.ts.
+ */
+import { LINE } from '../../lib/line'
+---
+
+<span class="line-state"><i class="lamp"></i><span class="hidden">SSH: </span><span data-line-word>{LINE.on}</span></span>
+
+<style>
+  /* It stands behind the name of the computer and nothing follows it, so no word moves anything else. */
+  .line-state {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-left: 0.25rem;
+    padding: 0.1875rem 0.75rem 0.1875rem 0.625rem;
+    border: var(--border) solid var(--on-screen-soft);
+    border-radius: 999px;
+    color: #fff;
+    font-size: 1rem;
+    font-weight: 650;
+    line-height: 1.25;
+    white-space: nowrap;
+    transition:
+      background-color 0.2s,
+      border-color 0.2s;
+  }
+  .lamp {
+    width: 0.625rem;
+    height: 0.625rem;
+    border-radius: 50%;
+    background: var(--on-screen-soft);
+  }
+  /* Before the script says otherwise, the line is whole. */
+  :global([data-demo]:not([data-line])) .line-state,
+  :global([data-line='on']) .line-state {
+    border-color: var(--here);
+    background: var(--here);
+    color: var(--on-signal);
+  }
+  :global([data-demo]:not([data-line])) .lamp,
+  :global([data-line='on']) .lamp {
+    background: var(--on-signal);
+  }
+  :global([data-line='dial']) .line-state {
+    border-color: var(--here);
+  }
+  :global([data-line='dial']) .lamp {
+    background: var(--here);
+    animation: lamp 0.6s ease-in-out infinite alternate;
+  }
+  :global([data-line='lost']) .line-state {
+    border-color: #fff;
+    background: #fff;
+    color: var(--on-signal);
+  }
+  :global([data-line='lost']) .lamp {
+    background: none;
+    box-shadow: inset 0 0 0 2px var(--on-signal);
+  }
+  /* A phone has room for the word, not for the lamp: the colour of the pill says the same. */
+  @media (max-width: 27rem) {
+    .line-state {
+      margin-left: 0;
+      padding-inline: 0.5rem;
+    }
+    .lamp {
+      display: none;
+    }
+  }
+  @media (max-width: 24rem) {
+    .line-state {
+      font-size: var(--size-small);
+    }
+  }
+  @keyframes lamp {
+    to {
+      opacity: 0.25;
+    }
+  }
+</style>

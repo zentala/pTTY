@@ -1,0 +1,39 @@
+---
+/** The cross of the terminal window. The visitor may close it: that is what pTTY is for (src/scripts/demo.ts). */
+import Icon from '../Icon.astro'
+---
+
+<button class="close needs-js" type="button" data-close aria-label="Close the terminal window"><Icon name="window-close" /></button>
+
+<style>
+  .close {
+    display: grid;
+    place-items: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    margin: 0 -0.375rem 0 auto;
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    background: none;
+    color: #a8a8a8;
+    transition:
+      background-color 0.14s,
+      color 0.14s;
+  }
+  .close:hover {
+    background: #c7392b;
+    color: #fff;
+  }
+  .close:active {
+    background: #96281d;
+  }
+  .close:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 0;
+  }
+  .close :global(.icon) {
+    width: 1rem;
+    height: 1rem;
+  }
+</style>

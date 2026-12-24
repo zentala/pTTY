@@ -6,6 +6,8 @@ const tab = (page: Page, n: number) => page.locator(`.monitor [data-tab='${n}']:
 const screen = (page: Page) => page.locator('.monitor .terminal:visible')
 /** Long enough for a few steps of the meter. */
 const CUT_MS = 5000
+/** "Connect again" types the command and waits for ssh: about four seconds. */
+const REDIAL_MS = 10_000
 const packagesDone = async (page: Page) => Number(/(\d+) of 480/.exec(await screen(page).innerText())?.[1])
 const isOpen = (page: Page, n: number) => expect(key(page, n)).toHaveAttribute('aria-pressed', 'true')
 
@@ -54,6 +56,15 @@ test('Ctrl+F2 works as on the server, and Ctrl goes down with the key', async ({
   await expect(key(page, 2)).not.toHaveClass(/down/)
 })
 
+test('Ctrl+F11 and Ctrl+F12 open the list and the help here too', async ({ page }) => {
+  await page.keyboard.press('Control+F11')
+  await isOpen(page, 11)
+  await expect(screen(page)).toContainText('Consoles')
+  await page.keyboard.press('Control+F12')
+  await isOpen(page, 12)
+  await expect(screen(page)).toContainText('Help')
+})
+
 for (const [n, text] of [
   [11, 'Consoles'],
   [12, 'Help'],
@@ -90,20 +101,13 @@ test('keys that belong to the browser stay with the browser', async ({ page }) =
   const taken = await page.evaluate(() => {
     const chords: KeyboardEventInit[] = [
       ...['F1', 'F5', 'F6', 'F11', 'F12', 'Tab', 'r'].map((name) => ({ key: name })),
-      ...['F4', 'F5', 'F11', 'F12', '1', 'r', 'l'].map((name) => ({ key: name, ctrlKey: true })),
+      ...['F4', 'F5', '1', 'r', 'l'].map((name) => ({ key: name, ctrlKey: true })),
       { key: 'I', ctrlKey: true, shiftKey: true },
       { key: '1', altKey: true },
     ]
     return chords.filter((init) => !document.body.dispatchEvent(new KeyboardEvent('keydown', { ...init, bubbles: true, cancelable: true })))
   })
   expect(taken).toEqual([])
-})
-
-test('digits can be switched off', async ({ page }) => {
-  await page.keyboard.press('3')
-  await page.locator('[data-digits]').uncheck()
-  await page.keyboard.press('7')
-  await isOpen(page, 3)
 })
 
 test('the work goes on while the line is cut, and the button says what it will do', async ({ page }) => {
@@ -116,18 +120,18 @@ test('the work goes on while the line is cut, and the button says what it will d
   await expect(key(page, 2)).toHaveAttribute('aria-disabled', 'true')
   await page.waitForTimeout(CUT_MS)
   await page.locator('[data-cut]').click()
-  // Read once: a later read would also pass when the work only resumed now.
+  await expect(page.locator('[data-caption]')).toHaveText('Connected. The upgrade never stopped.', { timeout: REDIAL_MS })
+  // Read once, at the moment the screen is back: a later read would also pass when the work only resumed now.
   const after = await packagesDone(page)
-  // One step of the meter could fall into the moments around the cut, so ask for more.
-  expect(after).toBeGreaterThan(before + 1)
-  await expect(page.locator('[data-caption]')).toHaveText('Connected. The upgrade never stopped.')
+  // The meter does about three packages a second: work that only resumed now would show far fewer.
+  expect(after).toBeGreaterThan(before + 10)
 })
 
 test('connecting again opens the console you used last', async ({ page }) => {
   await key(page, 3).click()
   await page.locator('[data-cut]').click()
   await page.locator('[data-cut]').click()
-  await isOpen(page, 3)
+  await expect(key(page, 3)).toHaveAttribute('aria-pressed', 'true', { timeout: REDIAL_MS })
 })
 
 /** Every word a visitor can read in the player. */
@@ -155,17 +159,6 @@ for (const n of [1, 10]) {
   }
 }
 
-test('the agent keeps its question until you open console 2, then gets its answer and works on', async ({ page }) => {
-  // Longer than the recorded wait for the answer: the question must still stand.
-  await page.waitForTimeout(4000)
-  await key(page, 2).click()
-  await expect(screen(page)).toContainText('Would you like to run the following command?')
-  await expect(screen(page)).not.toContainText('You approved')
-  await expect(screen(page)).toContainText('You approved codex to run npm run db:migrate', { timeout: 6000 })
-  await expect(screen(page)).toContainText('Ask Codex to do anything')
-  await expect(screen(page)).toContainText('3 migrations applied', { timeout: 8000 })
-})
-
 test('the recording shows its state, its clock and how far it is', async ({ page }) => {
   const life = page.locator('[data-life]')
   const clock = () => life.locator('[data-life-clock]').innerText()
@@ -180,9 +173,9 @@ test('the recording shows its state, its clock and how far it is', async ({ page
   await page.waitForTimeout(WATCH_MS)
   expect(await clock()).toBe(stopped)
   await page.locator('[data-cut]').click()
-  await expect(life.locator('[data-life-state]')).toHaveText('No connection, paused')
+  await expect(life.locator('[data-life-state]')).toHaveText('Connection lost, paused')
   await page.locator('[data-pause]').click()
-  await expect(life.locator('[data-life-state]')).toHaveText('No connection')
+  await expect(life.locator('[data-life-state]')).toHaveText('Connection lost')
   await expect.poll(clock).not.toBe(stopped)
 })
 

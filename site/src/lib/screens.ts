@@ -9,8 +9,8 @@ export interface Recording {
   cols: number
   rows: number
   lines: string[]
-  /** The rows of the manager: under the cursor, and of a console that was opened and left. */
-  list: { top: number; here: number[]; seen: number[] }
+  /** The manager as it opens from each of the ten consoles, and the row of a console that was opened and left. */
+  list: { top: number; views: number[][]; seen: number[] }
   screens: Record<string, Frame[]>
 }
 
@@ -24,24 +24,28 @@ export interface Console {
   about: string
 }
 
-/** The agent of console 2: its question stands until somebody opens the console. Two seconds later the recording answers yes. */
-export const AGENT_ABOUT = 'an agent asks before it migrates the database. The recording answers yes, and it goes on'
+export const AGENT_ANSWERED = 'the agent has its yes and works on'
+/** The line of the recorded question that is its first answer. */
+export const AGENT_YES = 'Yes, proceed'
 
 /** "Use": what the bar and the keys show before the visitor touches anything. */
 export const CONSOLES: Console[] = [
   { n: 1, program: 'apt', state: 'here', about: 'a system upgrade' },
-  { n: 2, program: 'codex', state: 'needs-you', about: AGENT_ABOUT },
+  { n: 2, program: 'codex', state: 'needs-you', about: AGENT_ANSWERED },
   { n: 3, program: 'bash', state: 'idle', about: 'the git log of pTTY itself' },
   { n: 4, program: 'vite', state: 'running', about: 'a dev server' },
   { n: 5, program: 'bash', state: 'idle', about: 'ptty list, for scripts and agents' },
   { n: 6, program: 'bash', state: 'idle', about: 'a clean shell' },
   { n: 7, program: 'bash', state: 'idle', about: 'a test run that has finished' },
   { n: 8, program: 'less', state: 'running', about: 'less, reading one of the scripts pTTY is made of' },
-  { n: 9, program: '', state: 'asleep', about: 'it was asleep, and your key started it' },
-  { n: 10, program: '', state: 'asleep', about: 'it was asleep, and your key started it' },
+  { n: 9, program: '', state: 'asleep', about: 'a clean shell' },
+  { n: 10, program: '', state: 'asleep', about: 'a clean shell' },
 ]
 
-/** From this window width a page shows the wide recording. */
+/** What a console with only a shell is called. */
+export const SHELL = 'bash'
+
+/** From this window width "Use" shows the wide recording. */
 export const WIDE_QUERY = '(min-width: 60rem)'
 export const WIDE_COLS = 120
 export const NARROW_COLS = 48
@@ -57,12 +61,14 @@ export const STATE_NAMES: Record<State, string> = {
   asleep: 'asleep',
 }
 
-/** The last frame at or before a moment. */
-export function frameAt(frames: Frame[], second: number): number[] {
-  let rows = frames[0]![1]
-  for (const [at, next] of frames) {
-    if (at > second) break
-    rows = next
-  }
-  return rows
+/** The number of the last frame at or before a moment; before the film starts, its first frame. */
+export function frameIndexAt(frames: Frame[], second: number) {
+  let index = 0
+  frames.forEach(([at], i) => {
+    if (at <= second) index = i
+  })
+  return index
 }
+
+/** The rows of that frame. */
+export const frameAt = (frames: Frame[], second: number): number[] => frames[frameIndexAt(frames, second)]![1]

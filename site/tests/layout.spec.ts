@@ -5,6 +5,7 @@ import { heights, overflow, PAGES } from './site'
 
 const WIDTHS = [360, 390, 768, 1280, 1920]
 const SMALLEST_PX = 11
+const SMALLEST_PHONE_PX = 320
 /** 48 columns on the narrowest phone. */
 const SMALLEST_NARROW_PX = 10
 const HASHED = /\.[\w-]{8}\.woff2$/
@@ -45,6 +46,14 @@ const visualLines = (page: Page, selector: string) =>
     return [...lines.values()].map((line) => line.trim())
   })
 
+for (const path of PAGES) {
+  test(`${path} does not scroll sideways on the smallest phone`, async ({ page }) => {
+    await page.setViewportSize({ width: SMALLEST_PHONE_PX, height: 640 })
+    await calm(page, path)
+    expect(await overflow(page)).toBeLessThanOrEqual(0)
+  })
+}
+
 for (const width of WIDTHS) {
   test.describe(`${width} px`, () => {
     test.use({ viewport: { width, height: 900 } })
@@ -82,13 +91,12 @@ for (const width of WIDTHS) {
     })
 
     for (const path of ['/', '/install/', '/agents/']) {
-      test(`${path}: Copy is the right end of the first line of its command, never below it`, async ({ page }) => {
+      test(`${path}: Copy is the right end of its command, as tall as the box`, async ({ page }) => {
         await calm(page, path)
         const boxes = await page.locator('.command .box').evaluateAll((all) =>
           all.map((box) => {
             const [button, pre] = [box.querySelector('.button')!, box.querySelector('pre')!]
             const [outer, inner, line] = [box, button, pre].map((element) => element.getBoundingClientRect())
-            const first = pre.querySelector('.part')!.getBoundingClientRect()
             const px = (element: Element) => parseFloat(getComputedStyle(element).borderTopRightRadius)
             return {
               text: pre.textContent!.slice(0, 24),
@@ -97,7 +105,7 @@ for (const width of WIDTHS) {
               top: Math.round(inner!.top - outer!.top),
               corner: Math.round(px(box) - px(button)),
               beside: inner!.left >= line!.right - 0.5,
-              offLine: Math.abs((inner!.top + inner!.bottom) / 2 - (first.top + first.bottom) / 2),
+              short: Math.round(outer!.bottom - inner!.bottom),
               icon: button.querySelectorAll('svg.icon').length,
             }
           }),
@@ -107,7 +115,7 @@ for (const width of WIDTHS) {
         for (const box of boxes) {
           expect({ right: box.right, top: box.top, corner: box.corner }, box.text).toEqual({ right: 0, top: 0, corner: 0 })
           expect(box.beside, `${box.text}: the button stands beside the line`).toBe(true)
-          expect(box.offLine, `${box.text}: level with the first line`).toBeLessThanOrEqual(2)
+          expect(box.short, `${box.text}: no black under the button`).toBeLessThanOrEqual(1)
           expect(box.icon).toBeGreaterThan(0)
         }
       })
@@ -117,7 +125,7 @@ for (const width of WIDTHS) {
       test(`${path}: the install command is one line, or breaks between its parts`, async ({ page }) => {
         await calm(page, path)
         const lines = await visualLines(page, '.command pre >> nth=0')
-        expect(lines.join(' ').replaceAll('/ ', '/')).toBe('curl -sSL https://raw.githubusercontent.com/zentala/pTTY/main/install.sh | bash')
+        expect(lines.join(' ').replaceAll('/ ', '/')).toBe('curl -fsSL https://raw.githubusercontent.com/zentala/pTTY/main/install.sh | bash')
         if (width >= ONE_LINE_FROM) expect(lines).toHaveLength(1)
         for (const line of lines) expect(line).not.toMatch(/^[/|]?$/)
         expect(lines.at(-1)).toMatch(/bash$/)
@@ -142,9 +150,10 @@ for (const width of WIDTHS) {
       expect(await page.locator('.command.prompt').count(), 'a line for an agent is not a shell line').toBe(0)
     })
 
-    test('no command in a sentence leaves its card', async ({ page }) => {
+    test('no command in a sentence leaves its line', async ({ page }) => {
       await calm(page, '/install/')
-      const past = await page.locator('.card li code').evaluateAll((all) =>
+      for (const setting of await page.locator('#settings summary').all()) await setting.click()
+      const past = await page.locator('#settings li code').evaluateAll((all) =>
         all.map((code) => code.getBoundingClientRect().right - code.closest('li')!.getBoundingClientRect().right),
       )
       expect(past.length).toBeGreaterThan(3)
@@ -154,19 +163,21 @@ for (const width of WIDTHS) {
     test('the install steps read from top to bottom', async ({ page }) => {
       await calm(page, '/install/')
       const boxes = await page.locator('.steps > li').evaluateAll((all) => all.map((li) => li.getBoundingClientRect()))
-      expect(boxes).toHaveLength(4)
+      expect(boxes).toHaveLength(3)
       for (const [i, box] of boxes.entries()) if (i > 0) expect(box.top).toBeGreaterThanOrEqual(boxes[i - 1]!.bottom)
     })
 
     test('a heading that takes two lines keeps its icon on the first', async ({ page }) => {
-      await calm(page, '/')
-      const offsets = await page.locator('.ideas h3.with-icon').evaluateAll((all) =>
+      await calm(page, '/agents/')
+      const below = await page.locator(':is(h2, h3).with-icon').evaluateAll((all) =>
         all.map((heading) => {
           const icon = heading.querySelector('.icon')!.getBoundingClientRect()
-          return Math.round(icon.top - heading.getBoundingClientRect().top)
+          const line = parseFloat(getComputedStyle(heading).lineHeight)
+          return Math.round(icon.bottom - heading.getBoundingClientRect().top - line)
         }),
       )
-      expect(new Set(offsets).size).toBe(1)
+      expect(below.length).toBeGreaterThan(3)
+      expect(Math.max(...below)).toBeLessThanOrEqual(3)
     })
 
     test('the control bar is one tidy row: equal heights, an icon in every button', async ({ page }) => {
@@ -186,7 +197,7 @@ for (const width of WIDTHS) {
         await expect(button.locator('.icon:visible')).toHaveCount(1)
         await expect(button).toHaveText(/\w/)
       }
-      await expect(page.locator('.controls .hint .key')).toHaveText(['Ctrl', 'F2'])
+      await expect(page.locator('.controls .hint .key')).toHaveText(['2'])
       expect(await heights(page, '.keys button:nth-of-type(-n + 4)')).toHaveLength(1)
     })
 

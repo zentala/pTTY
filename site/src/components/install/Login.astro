@@ -20,8 +20,8 @@ import { CONNECT, doc } from '../../lib/links'
       </div>
     </dl>
   </div>
-  <div class="card safe">
-    <h3 class="with-icon"><Icon name="privacy" />You cannot lock yourself out</h3>
+  <div class="safe">
+    <h4 class="with-icon"><Icon name="privacy" />You cannot lock yourself out</h4>
     {/* SOURCE: docs/remote-access.md, "If pTTY breaks". `just test-ssh` breaks pTTY in each of these ways over a real connection. */}
     <ul>
       <li><Icon name="yes" /><span>If pTTY or tmux fails, you get a normal shell.</span></li>
@@ -68,10 +68,12 @@ import { CONNECT, doc } from '../../lib/links'
     }
   }
   .safe {
+    display: grid;
+    align-content: start;
     gap: 0.625rem;
     min-width: 0;
   }
-  h3 {
+  h4 {
     font-size: 1.25rem;
   }
   li {
@@ -90,7 +92,7 @@ import { CONNECT, doc } from '../../lib/links'
     }
     .login > :global(.command) {
       grid-column: 1 / -1;
-      width: var(--line);
+      width: var(--command);
     }
     .safe {
       justify-self: start;

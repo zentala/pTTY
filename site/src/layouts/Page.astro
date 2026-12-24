@@ -11,10 +11,12 @@ import '../styles/terminal.css'
 interface Props {
   title: string
   description: string
-  /** An internal page: search engines leave it out. */
+  /** Search engines leave the page out. */
   noindex?: boolean
+  /** Structured data (schema.org) for search engines. */
+  data?: Record<string, unknown>
 }
-const { title, description, noindex = false } = Astro.props
+const { title, description, noindex = false, data } = Astro.props
 const canonical = new URL(Astro.url.pathname, Astro.site)
 const picture = new URL('/social.png', Astro.site)
 ---
@@ -27,7 +29,9 @@ const picture = new URL('/social.png', Astro.site)
     <title>{title}</title>
     <meta name="description" content={description} />
     {noindex && <meta name="robots" content="noindex" />}
-    <link rel="canonical" href={canonical} />
+    {!noindex && <link rel="canonical" href={canonical} />}
+    {data && <script type="application/ld+json" is:inline set:html={JSON.stringify(data)} />}
+    <link rel="icon" href="/favicon.png" type="image/png" sizes="96x96" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="sitemap" href="/sitemap.xml" />
     <link rel="preload" href={archivo} as="font" type="font/woff2" crossorigin />
@@ -44,7 +48,7 @@ const picture = new URL('/social.png', Astro.site)
     <meta property="og:image:height" content="640" />
     <meta
       property="og:image:alt"
-      content="pTTY: SSH drops. Your programs keep running. A terminal window on a laptop runs a system upgrade above a bar of ten tabs, and a line joins it to a server."
+      content="pTTY: SSH drops. Your programs keep running. The terminal on your computer has lost its connection. On your server the upgrade in console 1 is still working."
     />
     <meta name="twitter:card" content="summary_large_image" />
     <!-- NOTE(intent): runs before the first paint, and the styles are inline above the body, so no theme and no unstyled page ever flashes. -->

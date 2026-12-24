@@ -15,21 +15,21 @@ stage() { (cd "$COPY/site/capture" && python3 -c "import stage; stage.$1()" 2>&1
 # shellcheck disable=SC2329  # the checks are called through "$@"
 decoy_lives() { env -u TMUX_TMPDIR tmux has-session -t decoy 2>/dev/null; }
 # shellcheck disable=SC2329  # the checks are called through "$@"
-foreign_file_lives() { [ "$(cat /tmp/dev/foreign 2>/dev/null)" = "keep me" ]; }
+foreign_file_lives() { [ "$(cat /home/dev/foreign 2>/dev/null)" = "keep me" ]; }
 # shellcheck disable=SC2329  # the checks are called through "$@"
-nothing_left() { [ ! -e /tmp/dev ] && [ ! -e /tmp/ptty-site-demo ]; }
+nothing_left() { [ ! -e /home/dev ] && [ ! -e /tmp/ptty-site-demo ]; }
 
 cp -R /ptty "$COPY" && cd / || exit 1
 git config --global --add safe.directory '*'
 tmux new-session -d -s decoy
 
 # 1. The state that ended the default server: HOME is there, the socket folder is not.
-mkdir /tmp/dev && echo "keep me" > /tmp/dev/foreign
+mkdir /home/dev && echo "keep me" > /home/dev/foreign
 said=$(stage prepare)
-check "a foreign /tmp/dev stops the recorder" grep -q "did not make it" <<< "$said"
+check "a foreign /home/dev stops the recorder" grep -q "did not make it" <<< "$said"
 check "the session on the default socket survives" decoy_lives
 check "the foreign file survives" foreign_file_lives
-rm -r /tmp/dev
+rm -r /home/dev
 
 # 2. A foreign demo folder.
 mkdir /tmp/ptty-site-demo && said=$(stage prepare)

@@ -1,0 +1,48 @@
+---
+/**
+ * A terminal line beside a step: the `$` is drawn, the command is written key
+ * by key (--typed, set by src/scripts/stage.ts), and the cursor stands behind it.
+ */
+interface Props {
+  command: string
+}
+const { command } = Astro.props
+---
+
+<span class="line" style={`--chars: ${command.length}`}><code>{command}</code><i class="caret"></i></span>
+
+<style>
+  .line {
+    display: inline-flex;
+    align-items: center;
+    box-sizing: border-box;
+    /* The room of the whole command, its $ and its cursor from the start: nothing beside it moves while it is typed. */
+    min-width: calc((var(--chars) + 3) * 1ch + 1.25rem);
+    height: 2rem;
+    padding-inline: 0.625rem;
+    border-radius: 4px;
+    background: var(--screen);
+    color: var(--on-screen);
+    font: 400 0.875rem / 1 var(--mono);
+    white-space: pre;
+    user-select: none;
+  }
+  .line::before {
+    content: '$ ';
+    color: var(--on-screen-soft);
+  }
+  code {
+    max-width: calc(var(--typed, 60) * 1ch);
+    overflow: hidden;
+    font-size: inherit;
+  }
+  .caret {
+    display: none;
+    width: 1ch;
+    height: 1.15em;
+    background: var(--on-screen);
+  }
+  :global([data-typing]) .caret {
+    display: block;
+  }
+</style>
