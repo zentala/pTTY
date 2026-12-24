@@ -12,4 +12,4 @@ a meaning. Four pictures come from elsewhere and live here as files:
 | `github.svg` | the GitHub mark, next to links to the repository | [Simple Icons](https://simpleicons.org/?q=github) | CC0; GitHub's [logo rules](https://github.com/logos) allow the mark for a link to GitHub |
 | `herdr.png` | the logo of Herdr, in the head of its column on "Compare" | [`assets/logo.png`](https://github.com/herdrdev/herdr/blob/master/assets/logo.png) of Herdr's public repository, read 2026-12-23 | [Apache 2.0](https://github.com/herdrdev/herdr/blob/master/LICENSE); made smaller, 512 px to 112 px, nothing else changed. The repository has no brand rules. The name and the logo belong to Herdr, Inc.; the page says so under the table |
 
-`public/favicon.svg` is `console-network.svg` on a cyan key.
+The icons in `public/` are drawn by `npm run icons` (`capture/icons.mjs`): the same logo with a blue screen and heavier lines.

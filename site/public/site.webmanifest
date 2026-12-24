@@ -1,0 +1,12 @@
+{
+  "name": "pTTY: persistent SSH terminals",
+  "short_name": "pTTY",
+  "start_url": "/",
+  "display": "browser",
+  "background_color": "#1e2022",
+  "theme_color": "#1e2022",
+  "icons": [
+    { "src": "/ptty-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "/ptty-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

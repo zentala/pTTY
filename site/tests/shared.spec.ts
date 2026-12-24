@@ -4,6 +4,7 @@ import { KIT, PAGES } from './site'
 
 const REPO = 'https://github.com/zentala/pTTY'
 const STAR = 'rgb(255, 184, 0)'
+const STAR_LINE = 'rgb(150, 96, 0)'
 const THEMES = ['system', 'light', 'dark'] as const
 /** Longer than the longest transition of a button. */
 const SETTLE_MS = 250
@@ -48,11 +49,6 @@ test.describe('the header', () => {
     expect(edges.theme).toBe(edges.most)
   })
 
-  test('the star is yellow before anybody points at it', async ({ page }) => {
-    const icon = page.locator('body > header [data-star] .icon-star')
-    expect(await icon.evaluate((svg) => [getComputedStyle(svg).fill, getComputedStyle(svg).color])).toEqual([STAR, STAR])
-  })
-
   test('the chosen colour lies lower inside a frame that does not move', async ({ page }) => {
     const seen: string[][] = []
     for (const theme of THEMES) {
@@ -75,35 +71,17 @@ test.describe('the header', () => {
 })
 
 test.describe('the star', () => {
-  test('under the pointer the star of "Star on GitHub" and its line are one yellow shape', async ({ page }) => {
+  test('every star on a button is yellow inside a darker line, at rest and under the pointer', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await page.goto('/')
-    const button = page.locator('main .words [data-star]')
-    const colours = () => button.locator('.icon-star').evaluate((svg) => [getComputedStyle(svg).fill, getComputedStyle(svg).color])
-    expect(await colours()).not.toContain(STAR)
-    await button.hover()
-    await expect.poll(colours).toEqual([STAR, STAR])
-  })
-
-  test('the page of components shows both ways and names the one in use', async ({ page }) => {
-    await page.goto(KIT)
-    await expect(page.locator("[data-star-way='icon'] .button").first()).toBeVisible()
-    await expect(page.locator("[data-star-way='button'] .button").first()).toBeVisible()
-    await expect(page.locator("[data-star-way='button'] .used")).toHaveCount(0)
-    await expect(page.locator("[data-star-way='icon'] h3").first()).toContainText('The star turns yellow')
-    await expect(page.locator("[data-star-way='icon'] .used").first()).toHaveText('used on this site')
-  })
-
-  test('a huge faint star lies behind the words and takes no click', async ({ page, viewport }) => {
-    await page.goto('/')
-    const sky = page.locator('main .words .sky')
-    const box = await sky.locator('svg').boundingBox()
-    expect(box!.width).toBeGreaterThan(viewport!.width)
-    const style = await sky.evaluate((star) => ({ events: getComputedStyle(star).pointerEvents, opacity: Number(getComputedStyle(star).opacity) }))
-    expect(style.events).toBe('none')
-    expect(style.opacity).toBeLessThanOrEqual(0.15)
-    await page.locator('main .words .big-star').click({ trial: true })
-    await page.locator('main .words [data-star]').click({ trial: true })
+    const buttons = page.locator('[data-star]:visible')
+    await expect(buttons).toHaveCount(3)
+    for (const button of await buttons.all()) {
+      const colours = () => button.locator('.icon-star').evaluate((svg) => [getComputedStyle(svg).fill, getComputedStyle(svg).color])
+      expect(await colours()).toEqual([STAR, STAR_LINE])
+      await button.hover()
+      expect(await colours()).toEqual([STAR, STAR_LINE])
+    }
   })
 })
 

@@ -8,7 +8,8 @@
     "preview": "astro preview",
     "test": "playwright test",
     "lighthouse": "node tests/lighthouse.mjs",
-    "social": "node capture/social.mjs"
+    "social": "node capture/social.mjs",
+    "icons": "node capture/icons.mjs"
   },
   "dependencies": {
     "astro": "^7.5.3"

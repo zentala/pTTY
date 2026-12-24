@@ -53,8 +53,12 @@ export interface Step {
 /** When the film presses Enter in its first step: after the last key of the command. */
 const ENTER_AT = 2500
 /** When it presses the F-key of a step, a moment after Ctrl goes down. */
-const AMBER_AT = 3400
-const YES_AT = 7200
+const AMBER_AT = 2400
+const YES_AT = 5200
+/** Then it walks along the consoles, one key after another, so that nobody misses what a key does. */
+const WALK = [1, 2, 3, 4]
+const WALK_AT = 8600
+const WALK_MS = 950
 const WAKE_AT = 3000
 const BACK_AT = 8200
 
@@ -93,13 +97,17 @@ export const STEPS: Step[] = [
     parts: [
       { say: 'Amber means: an agent waits for you. Go to its console.', keys: ['Ctrl', 'F2'] },
       { say: 'The agent asks. You press Enter for yes, and it works on.', keys: ['Enter'] },
+      { say: 'One key, one console. Hold Ctrl and walk through them.', keys: ['Ctrl', ...WALK.map((n) => `F${n}`)] },
     ],
-    ms: 10800,
+    ms: 13400,
     beats: [
       [AMBER_AT - 600, 'hold', 'Ctrl'], [AMBER_AT, 'press', 'F2'], [AMBER_AT, 'open', 2], [AMBER_AT + 700, 'release', 'Ctrl'], [AMBER_AT + 700, 'say', 1],
       [YES_AT, 'hold', 'Enter'], [YES_AT, 'answer', 2], [YES_AT + 500, 'release', 'Enter'],
+      [WALK_AT - 1700, 'say', 2], [WALK_AT - 600, 'hold', 'Ctrl'],
+      ...WALK.flatMap((n, i): Beat[] => [[WALK_AT + i * WALK_MS, 'press', `F${n}`], [WALK_AT + i * WALK_MS, 'open', n]]),
+      [WALK_AT + WALK.length * WALK_MS, 'release', 'Ctrl'],
     ],
-    end: [2],
+    end: [2, 4],
   },
   {
     name: 'Wake',
