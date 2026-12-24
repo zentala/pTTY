@@ -1,8 +1,8 @@
 /** What the specs of the demo share. */
 import { expect, type Page } from '@playwright/test'
 
-/** The five steps take about forty seconds; the rest is a margin. */
-export const RUN_MS = 50_000
+/** The five steps take about 48 seconds; the rest is a margin. */
+export const RUN_MS = 62_000
 
 export const demo = (page: Page) => page.locator('[data-demo]')
 export const terminalWindow = (page: Page) => page.locator('[data-demo] .window:visible')
@@ -14,11 +14,13 @@ export const current = (page: Page, n: number) => expect(step(page, n)).toHaveAt
 export const count = async (page: Page) => Number(await page.locator('[data-count]').innerText())
 /** Scroll until the terminal is in view: the film waits for that. */
 export const arrive = (page: Page) => terminalWindow(page).scrollIntoViewIfNeeded()
+/** The state of the line, in words, beside "Your computer". */
+export const lineWord = (page: Page) => page.locator('[data-demo] [data-line-word]')
 export const squeeze = (text: string) => text.replace(/\s+/g, ' ').trim()
 
 /**
  * Write down, in order, what happens on the stage from now on: every change of
- * the wire, of the open tab, of a key beside the steps, and of the last line of
+ * the line, of the open tab, of a key beside the steps, and of the last line of
  * the laptop's own screen. Read it back with `seen`.
  */
 export const watch = (page: Page) =>
@@ -27,7 +29,7 @@ export const watch = (page: Page) =>
     const log: string[] = []
     const note = (entry: string) => log.at(-1) !== entry && log.push(entry)
     const look = () => {
-      note(`wire ${root.dataset.wire}`)
+      note(`wire ${root.dataset.line}`)
       const shown = [...root.querySelectorAll<HTMLElement>('.window')].find((frame) => frame.checkVisibility())!
       const open = shown.querySelector<HTMLElement>("[data-tab][data-state='here'], [data-tab][data-state='waking']")
       if (!root.classList.contains('offline') && open) note(`tab ${open.dataset.tab}`)

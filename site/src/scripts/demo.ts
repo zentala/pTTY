@@ -5,6 +5,7 @@
  * waits for a step.
  */
 import { OPENING_SECOND, STAGE_CONSOLES, STEPS } from '../lib/demo'
+import { LINE } from '../lib/line'
 import { NARROW_COLS, WIDE_COLS, WIDE_QUERY, type Recording } from '../lib/screens'
 import { Clock } from './clock'
 import { Consoles } from './consoles'
@@ -28,6 +29,9 @@ const stepButtons = [...root.querySelectorAll<HTMLButtonElement>('[data-step]')]
 const [playButton, prevButton, nextButton] = ['[data-play]', '[data-prev]', '[data-next]'].map((s) => find<HTMLButtonElement>(s))
 const free = find('[data-free]')
 const ownKeys = find('[data-own-keys]')
+const enterKey = find("[data-own='enter']")
+/** What Enter does for the visitor: run the command on a laptop without a connection, or answer the agent. */
+const ENTER = { connect: 'Enter: run the command', answer: 'Enter: answer yes' }
 const say = find('[data-say]')
 
 const recordings = new Map<number, Recording>()
@@ -36,6 +40,7 @@ const recording = () => recordings.get(columns())
 const clock = new Clock(OPENING_SECOND)
 const consoles = new Consoles(root, clock, recording, STAGE_CONSOLES)
 const stage = new Stage(root, clock, consoles, recording)
+consoles.painted = () => stage.paint()
 let index = 0
 let playing = false
 /** No step has been shown yet: the page still rests where it opened. */
@@ -56,7 +61,7 @@ function mark(i: number) {
   })
   prevButton.disabled = i === 0
   nextButton.disabled = i === LAST
-  say.textContent = `${STEPS[i]!.name}. ${STEPS[i]!.say}`
+  say.textContent = `${STEPS[i]!.name}. ${STEPS[i]!.says[0]}`
 }
 
 /** The story needs an upgrade that still runs: too near its end, it starts again with the step. */
@@ -98,13 +103,18 @@ function go(i: number) {
   playButton.dataset.state = 'play'
 }
 
-/** The visitor does something of their own: the run stops, and a sentence says what they see. */
-function tell(text: string, keys = false) {
+/** The visitor does something of their own: the run stops, a sentence says what they see, and the keys they can press stand under it. */
+function tell(text: string, offer?: keyof typeof ENTER) {
   root.dataset.exploring = ''
   free.textContent = say.textContent = text
-  ownKeys.hidden = !keys
+  ownKeys.hidden = !offer
+  ownKeys.dataset.offer = offer
+  if (offer) enterKey.setAttribute('aria-label', ENTER[offer])
   playButton.dataset.state = 'play'
 }
+
+/** What console `n` shows, and Enter under it while its agent waits for an answer. */
+const tellConsole = (n: number) => tell(consoles.describe(n), consoles.asking ? 'answer' : undefined)
 
 /** The visitor clicked a tab of the terminal: that console opens, as in pTTY. */
 function explore(n: number) {
@@ -113,8 +123,17 @@ function explore(n: number) {
   if (consoles.offline) return
   if (CALM.matches) clock.skip(CALM_SKIP_S)
   consoles.open(n)
-  stage.paint()
-  tell(consoles.describe(n))
+  tellConsole(n)
+}
+
+/** The visitor answers the agent: Enter, y, or a click on its first answer. Nobody else does. */
+function answer() {
+  if (!consoles.asking) return false
+  setPlaying(false)
+  stage.halt()
+  consoles.answer(consoles.current)
+  tellConsole(consoles.current)
+  return true
 }
 
 function closeWindow() {
@@ -126,20 +145,21 @@ function closeWindow() {
 
 function openWindow() {
   stage.reopen()
-  tell('A new terminal on your computer. Arrow up brings the last command back, then Enter connects.', true)
+  tell('A new terminal on your computer. Arrow up brings the last command back, then Enter connects.', 'connect')
   root.focus()
 }
 
-/** Arrow up, Enter or a click on a laptop that has no connection. */
+/** Arrow up, Enter or a click on a laptop that has no connection; Enter also answers the agent. */
 function ownKey(key: 'up' | 'enter' | 'any') {
+  if (key === 'enter' && answer()) return true
   if (!consoles.offline || root.classList.contains('closed')) return false
   // ssh is on its way: one more key changes nothing, as in a real terminal.
   if (stage.dialing) return true
   setPlaying(false)
   if (consoles.away === 'typing') return go(0), true
   stage.halt()
-  const said = stage.nudge(key, () => tell(`Connected. ${consoles.describe(consoles.current)}`))
-  if (said) tell(said, true)
+  const said = stage.nudge(key, () => tell(`${LINE.on}. ${consoles.describe(consoles.current)}`, consoles.asking ? 'answer' : undefined))
+  if (said) tell(said, 'connect')
   return said !== null
 }
 
@@ -181,9 +201,10 @@ root.addEventListener('pointerdown', (event) => {
   if (tab && event.pointerType === MOUSE && event.button === 0) explore(Number(tab.dataset.tab))
 })
 root.addEventListener('click', (event) => {
-  const hit = (event.target as Element).closest<HTMLElement>('[data-step], [data-tab], [data-close], [data-open], [data-own], .screen')
+  const hit = (event.target as Element).closest<HTMLElement>('[data-step], [data-tab], [data-close], [data-open], [data-own], [data-yes], .screen')
   if (!hit) return
-  if (hit.dataset.step) go(Number(hit.dataset.step))
+  if ('yes' in hit.dataset) answer()
+  else if (hit.dataset.step) go(Number(hit.dataset.step))
   else if (hit.dataset.tab) (event as PointerEvent).pointerType !== MOUSE && explore(Number(hit.dataset.tab))
   else if ('close' in hit.dataset) closeWindow()
   else if ('open' in hit.dataset) openWindow()
@@ -191,9 +212,14 @@ root.addEventListener('click', (event) => {
 })
 root.addEventListener('keydown', (event) => {
   if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
-  const onControl = (event.target as Element).closest('button, a') !== null
+  const target = event.target as Element
+  const onControl = target.closest('button:not([data-tab]), a') !== null
+  // Enter on the tab of the open console is a key in that console; on another tab it opens that tab.
+  const tab = target.closest<HTMLElement>('[data-tab]')
+  const inConsole = tab ? consoles.asking && Number(tab.dataset.tab) === consoles.current : !onControl
   if (event.key === 'ArrowUp' && ownKey('up')) return event.preventDefault()
-  if (event.key === 'Enter' && !onControl && ownKey('enter')) return event.preventDefault()
+  if (event.key === 'y' && answer()) return event.preventDefault()
+  if (event.key === 'Enter' && inConsole && ownKey('enter')) return event.preventDefault()
   const move = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0
   if (!move) return
   event.preventDefault()
@@ -202,9 +228,7 @@ root.addEventListener('keydown', (event) => {
 /** Escape closes the manager or the help, as in the program. */
 document.addEventListener('keydown', (event) => {
   const below = event.key === 'Escape' ? consoles.closePopup() : null
-  if (below === null) return
-  tell(consoles.describe(below))
-  stage.paint()
+  if (below !== null) tellConsole(below)
 })
 WIDE.addEventListener('change', load)
 

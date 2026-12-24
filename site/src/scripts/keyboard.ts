@@ -20,13 +20,26 @@ export function isTyping(event: KeyboardEvent) {
   return target instanceof HTMLElement && (target.isContentEditable || target.matches(TAKES_TEXT))
 }
 
-/** The console a key press asks for, or null. */
-export function consoleOf(event: KeyboardEvent, digits: boolean) {
+/** The console a key press asks for, or null. Digits come first: they are safe in every browser. */
+export function consoleOf(event: KeyboardEvent) {
   if (event.altKey || event.metaKey || event.shiftKey) return null
   if (event.ctrlKey) {
     const n = Number(/^F(\d+)$/.exec(event.key)?.[1])
     return SAFE_CHORDS.has(n) ? n : null
   }
-  if (!digits || !/^\d$/.test(event.key)) return null
+  if (!/^\d$/.test(event.key)) return null
   return event.key === '0' ? 10 : Number(event.key)
+}
+
+/**
+ * Whether a key press answers the question in console `open`: y, or Enter that
+ * no other control wants. On the key or the tab of that console, Enter is a key in it.
+ */
+export function isAnswer(event: KeyboardEvent, open: number) {
+  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return false
+  if (event.key === 'y') return true
+  if (event.key !== 'Enter') return false
+  const target = event.target as Element
+  const cap = target.closest<HTMLElement>('[data-key], [data-tab]')
+  return cap ? Number(cap.dataset.key ?? cap.dataset.tab) === open : target.closest('a, button, summary') === null
 }

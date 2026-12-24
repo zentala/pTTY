@@ -31,7 +31,7 @@
   height: 1.27em;
   background: var(--on-screen);
 }
-[data-wire='dial'] .screen[data-caret]::after {
+[data-line='dial'] .screen[data-caret]::after {
   animation: caret 1s steps(2, jump-none) infinite;
 }
 @keyframes caret {
@@ -46,6 +46,13 @@
 }
 .row i {
   font-style: normal;
+}
+/* The first answer of a question that waits for the visitor: a click on it says yes. */
+.row[data-yes] {
+  cursor: pointer;
+}
+.row[data-yes]:hover {
+  background: #2a2a2a;
 }
 
 /* xterm's 256 colours, only the ones that occur in the recordings. */

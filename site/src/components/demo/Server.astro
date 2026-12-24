@@ -2,9 +2,12 @@
 /**
  * The server as its own box: the ten consoles that live on it. Console 1 carries
  * the meter of its upgrade, which goes on whether a computer is connected or
- * not. While nothing is connected, that row is what the eye is led to.
+ * not. While nothing is connected, that row is what the eye is led to. A busy
+ * console shows its own quiet sign of life: the agent turns while it works, the
+ * dev server lights up for every request it answers (src/scripts/stage-paint.ts).
  */
-import { ASLEEP, PACKAGES, SHELL, STAGE_CONSOLES } from '../../lib/demo'
+import { ASLEEP, PACKAGES, STAGE_CONSOLES } from '../../lib/demo'
+import { SHELL } from '../../lib/screens'
 import Icon from '../Icon.astro'
 
 interface Props {
@@ -14,6 +17,8 @@ interface Props {
 const { done } = Astro.props
 const onServer = (state: string) => (state === 'here' ? 'running' : state)
 const nameOf = (program: string, state: string) => (state === 'asleep' ? ASLEEP : program || SHELL)
+/** The sign of life of a program, beside its name. */
+const LIFE: Record<string, string> = { codex: 'turn', vite: 'blip' }
 const awake = STAGE_CONSOLES.filter((c) => c.state !== 'asleep').length
 ---
 
@@ -28,6 +33,7 @@ const awake = STAGE_CONSOLES.filter((c) => c.state !== 'asleep').length
           <li data-slot={c.n} data-state={onServer(c.state)}>
             <b>{c.n}</b>
             <span data-name>{nameOf(c.program, c.state)}</span>
+            {LIFE[c.program] && <i class={LIFE[c.program]} />}
             {c.n === 1 && (
               <span class="job">
                 <span class="meter" aria-hidden="true"><span data-meter style={`width: ${(done / PACKAGES) * 100}%`} /></span>
@@ -119,6 +125,49 @@ const awake = STAGE_CONSOLES.filter((c) => c.state !== 'asleep').length
     background: none;
     box-shadow: inset 0 0 0 2px #2e2e2e;
     color: #8a8a8a;
+  }
+  /* A console that starts in front of the visitor. */
+  li[data-state='waking'] {
+    color: #fff;
+  }
+  li[data-state='waking'] b {
+    animation: wakes 0.75s ease-in-out infinite alternate;
+  }
+  @keyframes wakes {
+    to {
+      background: #6a6a6a;
+    }
+  }
+  /* Signs of life, at the end of the row. Without motion they stand still and say the same. */
+  .turn,
+  .blip {
+    flex: none;
+    width: 0.625rem;
+    height: 0.625rem;
+    margin: 0 0.125rem 0 auto;
+    border-radius: 50%;
+  }
+  .turn {
+    border: 2px solid #3a3a3a;
+    border-top-color: var(--running);
+    visibility: hidden;
+  }
+  li[data-works] .turn {
+    visibility: visible;
+    animation: turns 1.6s linear infinite;
+  }
+  @keyframes turns {
+    to {
+      rotate: 1turn;
+    }
+  }
+  .blip {
+    background: var(--running);
+    opacity: 0.4;
+    scale: 0.7;
+  }
+  li:not([data-works]) .blip {
+    visibility: hidden;
   }
   .job {
     display: flex;

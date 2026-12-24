@@ -62,14 +62,14 @@ test.describe('the demo in motion', () => {
     const before = await count(page)
     await expect(bar(page)).toBeVisible({ timeout: 10_000 })
     const log = await seen(page)
-    inOrder(log, ['wire off', `line ${PROMPT}`, 'down ↑', `line ${PROMPT} ${COMMAND}`, 'down Enter', 'wire dial', 'wire on', 'tab 1'])
+    inOrder(log, ['wire lost', `line ${PROMPT}`, 'down ↑', `line ${PROMPT} ${COMMAND}`, 'down Enter', 'wire dial', 'wire on', 'tab 1'])
     await expect(screen(page)).toContainText('Upgrading the system')
     expect(await count(page)).toBeGreaterThan(before)
   })
 
   test('the connection goes, the picture stands still, and the server is what the eye is led to', async ({ page }) => {
     await step(page, 2).click()
-    await expect(demo(page)).toHaveAttribute('data-wire', 'off')
+    await expect(demo(page)).toHaveAttribute('data-line', 'lost')
     await expect(demo(page)).toHaveClass(/frozen/)
     await expect(page.locator('.steps .say:visible')).toHaveText(tie('The Wi-Fi is gone. Nothing is lost: on the server the upgrade goes on.'))
     await expect(page.locator('.server .alive')).toHaveCSS('opacity', '1')
@@ -89,6 +89,8 @@ test.describe('the demo in motion', () => {
     await expect(screen(page)).toContainText(QUESTION)
     await expect(screen(page)).not.toContainText(ANSWERED)
     await expect(screen(page)).toContainText(ANSWERED, { timeout: 6000 })
+    // Nobody answers behind the visitor's back: the key goes down and the sentence says who pressed it.
+    await expect(page.locator('.steps .say:visible')).toHaveText(tie('This film presses Enter for you. The agent has its yes and works on.'))
     await expect(screen(page)).toContainText(FIELD)
     await expect(tab(page, 4)).toHaveAttribute('data-state', 'here', { timeout: 15_000 })
     await expect(step(page, 4).locator('xpath=..').locator('.key.down')).toHaveCount(0, { timeout: 5000 })

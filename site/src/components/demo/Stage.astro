@@ -13,6 +13,7 @@ import { frameAt, type Recording } from '../../lib/screens'
 import Icon from '../Icon.astro'
 import StatusBar from '../StatusBar.astro'
 import TerminalWindow from '../TerminalWindow.astro'
+import Line from './Line.astro'
 import Server from './Server.astro'
 import Wire from './Wire.astro'
 
@@ -26,7 +27,7 @@ const rows = (recording: Recording) =>
 
 <div class="stage">
   <div class="machine laptop">
-    <p class="place"><Icon name="laptop" />Your computer</p>
+    <p class="place"><Icon name="laptop" />Your computer<Line /></p>
     <div class="desk">
       {
         recordings.map((recording) => (

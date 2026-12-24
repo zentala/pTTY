@@ -7,7 +7,7 @@ pTTY release: the installer never downloads anything from `site/`.
 |---|---|
 | `/` | choosing: what pTTY gives you, install and star, then a demo in five steps: your computer, the SSH connection and the server |
 | `/install/` | installing, connecting, the optional login and icons, settings, updating, removing |
-| `/use/` | the recorded consoles with their keys, Play and the clock of the recording, the colours, the mouse, a phone |
+| `/use/` | the recorded consoles with their keys (plain digits first), Play, a word for what the screen on show does, the clock of the recording, the colours, the mouse, a phone |
 | `/agents/` | two lines to paste into a coding agent (install, `SKILL.md for your agent`), the six `ptty` commands an agent uses, and one recorded round of them |
 | `/compare/` | plain SSH, pTTY and Herdr TUI in one table; its facts and sources are in `src/lib/compare.ts` |
 | `/kit/` | every part of the site in every state, on light and on dark; not in the menu, the sitemap or search engines |
@@ -42,8 +42,8 @@ python3 site/capture/capture.py stage      # one part: remote, stage or use
 
 | File | Page | What it holds |
 |---|---|---|
-| `stage-120.json`, `stage-48.json` | `/` | 22 rows wide, so that the terminal ends level with the server box, and 18 narrow: a new server with four consoles awake, every console, the manager and the help, the upgrade in console 1, the agent in console 2 as a film (its question, the answer, the work that follows), a short git log in console 3, console 5 just woken; and the terminal on your computer: the command typed key by key, a lost connection, arrow up and Enter |
-| `screens-120.json`, `screens-48.json` | `/use/` | 24 rows: every console, the manager, the help, a lost connection, the note after `exit` |
+| `stage-120.json`, `stage-48.json` | `/` | 22 rows wide, so that the terminal ends level with the server box, and 18 narrow: a new server with four consoles awake, every console, the manager and the help, the upgrade in console 1, the agent in console 2 as a film (its question, the answer, the work that follows), a short git log in console 3, console 5 just woken; and the terminal on your computer: the command typed key by key, a lost connection, arrow up and Enter, and the command typed again after the loss (`retype`) |
+| `screens-120.json`, `screens-48.json` | `/use/` | 24 rows: every console, the manager, the help, a lost connection, the command typed again (`retype`, what "Connect again" plays), the note after `exit` |
 | `remote.json` | `/agents/` | one round of an agent, as four calls with what each prints: `list`, `send`, `wait`, `read --new` |
 
 The wide recordings have 120 columns: with icons on, the narrowest width at which
@@ -56,10 +56,12 @@ The upgrade, the agent and the dev server are scripts that print fixed text:
 The agent follows the screen layout of the Codex CLI and runs no model: the
 session header, the approval question, then the work with the input field and
 its status line at the bottom. It shows no model name and no version. The
-recorder presses Enter two seconds into the film, which is the answer; a page
-plays the film from the moment a visitor opens the console, so the question
-stands until then. The pages say next to the screens that these are scripts;
-keep that sentence when you change them.
+recorder presses Enter two seconds into the film, which is the answer. A page
+shows the first frame, the question, for as long as nobody answers: a visitor
+answers with Enter, Y or a click, and only then the rest of the film plays. Only
+the automatic film of `/` answers by itself, and it shows the key and says so.
+The pages say next to the screens that these are scripts; keep that sentence
+when you change them.
 
 Console 3 shows the real `git log` of this repository. The recorder sets
 `format.pretty` in the git config of the stage, so that git breaks a long subject
@@ -84,6 +86,19 @@ cd site && npm run build && npm run social && npm run build
 
 `capture/fonts.py` cuts the fonts down to the characters in use. Run it when a
 recording or a page brings a new character.
+
+## The state of the SSH line
+
+`src/lib/line.ts` holds the four words for the state of the line: "Not connected",
+"Connecting", "Connected", "Connection lost". The demo of `/`, the row under the
+window of `/use/` and the tests (`tests/site.ts`) use the same four. Its
+`DIAL_MS` is how long "Connecting" stands on both pages.
+
+On `/use/` the row under the window never says "Playing" beside a still screen
+(`src/scripts/life.ts`): it says that nothing runs there and offers the busy
+consoles. After a visitor has used Ctrl with an F-key there, the browser asks
+before it leaves while Ctrl is held, because Ctrl+F4 closes a browser tab
+(`src/scripts/leave-guard.ts`). It asks at no other time.
 
 ## Icons
 

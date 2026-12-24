@@ -43,7 +43,7 @@ test.describe('taking over the demo', () => {
     await expect(page.locator('[data-free]')).toHaveText('The command is back. Enter connects.')
     expect((await screen(page).innerText()).match(/ssh -t server ptty/g)).toHaveLength(2)
     await page.keyboard.press('Enter')
-    await expect(demo(page)).toHaveAttribute('data-wire', 'dial')
+    await expect(demo(page)).toHaveAttribute('data-line', 'dial')
     await expect(bar(page)).toBeVisible()
     await expect(page.locator('[data-free]')).toContainText('Connected. Console 1')
   })
@@ -66,7 +66,7 @@ test.describe('taking over the demo', () => {
     await expect(app).toBeVisible()
     await expect(app).toHaveText('Terminal')
     await expect(app).toBeFocused()
-    await expect(demo(page)).toHaveAttribute('data-wire', 'off')
+    await expect(demo(page)).toHaveAttribute('data-line', 'none')
     await expect(page.locator('[data-free]')).toContainText('On the server every program goes on.')
     // By keyboard.
     await page.keyboard.press('Enter')

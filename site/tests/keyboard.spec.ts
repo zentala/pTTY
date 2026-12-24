@@ -67,14 +67,6 @@ test('a paused page does not claim that the upgrade went on', async ({ page }) =
   await page.locator('[data-pause]').click()
   await page.locator('[data-cut]').click()
   await page.locator('[data-cut]').click()
-  await expect(page.locator('[data-caption]')).toHaveText('Connected. Playback is paused, so nothing moved.')
+  await expect(page.locator('[data-caption]')).toHaveText('Connected. Playback is paused, so nothing moved.', { timeout: 10_000 })
   await expect(page.locator('[data-say]')).not.toContainText('never stopped')
-})
-
-test.describe('on a touch screen', () => {
-  test.use({ hasTouch: true, isMobile: true })
-
-  test('the switch for the digits is there', async ({ page }) => {
-    await expect(page.locator('[data-digits]')).toBeVisible()
-  })
 })

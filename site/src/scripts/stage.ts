@@ -1,17 +1,16 @@
 /**
- * The stage of the demo: it plays the film of a step beat by beat, and keeps the
- * wire, the server box and the keys beside the steps in line with the consoles.
+ * The stage of the demo: it plays the film of a step beat by beat, with the
+ * sentence that belongs to each moment. What stands around the terminal is
+ * drawn by stage-paint.ts.
  */
-import { ASLEEP, PACKAGES, packagesDone, SHELL, STAGE_CONSOLES, STEPS, type Beat, type Step } from '../lib/demo'
+import { STEPS, type Beat, type Step } from '../lib/demo'
+import { DIAL_MS, LINE, TYPE_MS } from '../lib/line'
 import type { Recording } from '../lib/screens'
 import type { Clock } from './clock'
 import type { Consoles } from './consoles'
+import { paintStage } from './stage-paint'
 
-const TYPE_MS = 75
 const KEY_DOWN_MS = 320
-/** How long the laptop waits for the connection: as long as on the recorded stage. */
-const DIAL_MS = 1200
-const SHOWN_ON_KEYS = new Set(['here', 'needs-you', 'asleep'])
 
 export class Stage {
   private timers: number[] = []
@@ -53,6 +52,7 @@ export class Stage {
     STEPS.slice(0, i).forEach((step) => this.finish(step))
     if (i === 0) this.consoles.cut('typing')
     this.typed(STEPS[i]!.command ? 0 : null)
+    this.say(i, 0)
     this.paint()
   }
 
@@ -61,13 +61,20 @@ export class Stage {
     this.clear()
     STEPS.slice(0, i + 1).forEach((step) => this.finish(step))
     this.typed(null)
+    this.say(i, STEPS[i]!.says.length - 1)
     this.paint()
   }
 
   /** The film of step `i`. */
   play(i: number) {
     this.before(i)
-    for (const beat of STEPS[i]!.beats) this.at(beat[0], () => this.perform(beat, STEPS[i]!))
+    for (const beat of STEPS[i]!.beats) this.at(beat[0], () => this.perform(beat, i))
+  }
+
+  /** Sentence `phase` of step `i`: on the page, and for a screen reader. */
+  private say(i: number, phase: number) {
+    this.all(`[data-says='${i}'] .say`).forEach((sentence, n) => sentence.toggleAttribute('data-on', n === phase))
+    this.root.querySelector('[data-say]')!.textContent = `${STEPS[i]!.name}. ${STEPS[i]!.says[phase]}`
   }
 
   private clear() {
@@ -83,17 +90,18 @@ export class Stage {
     else step.end.forEach((n) => this.consoles.open(n, true))
   }
 
-  private perform([, verb, what]: Beat, step: Step) {
+  private perform([, verb, what]: Beat, i: number) {
     const consoles = this.consoles
     if (verb === 'type') this.type()
-    else if (verb === 'recall') this.recall(step.command!.length)
+    else if (verb === 'say') this.say(i, what as number)
+    else if (verb === 'recall') this.recall(STEPS[i]!.command!.length)
     else if (verb === 'enter') this.enter()
     else if (verb === 'connect') this.connect()
     else if (verb === 'cut') consoles.freeze()
     else if (verb === 'drop') consoles.cut('again')
     else if (verb === 'open') consoles.open(what as number)
     else if (verb === 'answer') consoles.answer(what as number)
-    else this.key(what as string, verb)
+    else this.key(what as string, verb as 'press' | 'hold' | 'release')
     this.paint()
   }
 
@@ -173,28 +181,11 @@ export class Stage {
       this.paint()
       connected()
     })
-    return 'Connecting.'
+    return `${LINE.dial}.`
   }
 
-  /** The wire, the server box, and the function keys beside the steps. */
+  /** The line, the wire, the server box, and the function keys beside the steps. */
   paint() {
-    const consoles = this.consoles
-    this.root.dataset.wire = this.dialing ? 'dial' : consoles.offline || consoles.frozen ? 'off' : 'on'
-    this.root.classList.toggle('frozen', consoles.frozen)
-    this.root.classList.toggle('lost', !this.dialing && (consoles.frozen || (consoles.offline && consoles.away !== 'typing')))
-    this.all('[data-slot]').forEach((slot, i) => {
-      const state = (slot.dataset.state = consoles.onServer(i + 1))
-      slot.querySelector('[data-name]')!.textContent = state === 'asleep' ? ASLEEP : STAGE_CONSOLES[i]!.program || SHELL
-    })
-    for (const key of this.all('.steps .key')) {
-      const state = /^F\d+$/.test(key.textContent!) ? consoles.state(Number(key.textContent!.slice(1))) : ''
-      if (SHOWN_ON_KEYS.has(state)) key.dataset.state = state
-      else delete key.dataset.state
-    }
-    const recording = this.recording()
-    if (!recording) return
-    const done = packagesDone(recording, this.clock.now())
-    this.root.querySelector<HTMLElement>('[data-meter]')!.style.width = `${(done / PACKAGES) * 100}%`
-    this.root.querySelector('[data-count]')!.textContent = String(done)
+    paintStage(this.root, this.consoles, this.clock, this.recording(), this.dialing)
   }
 }

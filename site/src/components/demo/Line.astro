@@ -1,0 +1,68 @@
+---
+/**
+ * The state of the SSH line in one word, above the terminal: the same word the
+ * wire and the sentences use (src/lib/line.ts). Painted by src/scripts/stage-paint.ts.
+ */
+import { LINE } from '../../lib/line'
+---
+
+<span class="line-state"><i class="lamp"></i><span class="hidden">SSH: </span><span data-line-word>{LINE.on}</span></span>
+
+<style>
+  /* It stands behind the name of the computer and nothing follows it, so no word moves anything else. */
+  .line-state {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-left: 0.5rem;
+    padding: 0.125rem 0.75rem;
+    border: var(--frame) solid var(--line);
+    border-radius: 999px;
+    color: var(--ink);
+    font-size: var(--size-body);
+    font-weight: 650;
+    line-height: 1.3;
+    white-space: nowrap;
+    transition:
+      background-color 0.2s,
+      border-color 0.2s;
+  }
+  .lamp {
+    width: 0.625rem;
+    height: 0.625rem;
+    border-radius: 50%;
+    background: var(--line);
+  }
+  /* Before the script says otherwise, the line is whole. */
+  :global([data-demo]:not([data-line])) .line-state,
+  :global([data-line='on']) .line-state {
+    border-color: var(--here);
+    background: var(--here);
+    color: var(--on-signal);
+  }
+  :global([data-demo]:not([data-line])) .lamp,
+  :global([data-line='on']) .lamp {
+    background: var(--on-signal);
+  }
+  :global([data-line='dial']) .line-state {
+    border-color: var(--here);
+  }
+  :global([data-line='dial']) .lamp {
+    background: var(--here);
+    animation: lamp 0.6s ease-in-out infinite alternate;
+  }
+  :global([data-line='lost']) .line-state {
+    border-color: var(--ink);
+    background: var(--ink);
+    color: var(--ground);
+  }
+  :global([data-line='lost']) .lamp {
+    background: none;
+    box-shadow: inset 0 0 0 2px var(--ground);
+  }
+  @keyframes lamp {
+    to {
+      opacity: 0.25;
+    }
+  }
+</style>

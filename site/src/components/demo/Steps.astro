@@ -2,13 +2,15 @@
 /**
  * The five steps of the demo as a stepper: numbers on one line, joined by a line
  * that fills for as long as a step lasts. Below it stands the sentence of the
- * current step, the largest thing beside the terminal, and under it what the
- * hands do: a command line or keys. Without JavaScript it is a plain numbered list.
+ * moment, the largest thing beside the terminal: a step can have several, and
+ * the film shows them one after another. Under it is what the hands do: a
+ * command line or keys. Without JavaScript it is a plain numbered list.
  */
 import { STEPS } from '../../lib/demo'
 import { tie } from '../../lib/words'
 import Chord from '../Chord.astro'
 import Icon from '../Icon.astro'
+import Typed from './Typed.astro'
 ---
 
 <ol class="steps">
@@ -19,11 +21,12 @@ import Icon from '../Icon.astro'
           <span class="n">{i + 1}</span>
           <span class="name">{step.name}</span>
         </button>
-        <div class="detail">
-          <p class="say">{tie(step.say)}</p>
+        <div class="detail" data-says={i}>
+          <div class="says">{step.says.map((say, n) => <p class="say" data-on={n === 0 ? '' : undefined}>{tie(say)}</p>)}</div>
           <p class="how">
-            {step.command && <span class="line"><code>{step.command}</code><i class="caret" /></span>}
+            {step.command && <Typed command={step.command} />}
             {step.keys && <Chord keys={step.keys} />}
+            {step.then && <Chord keys={step.then} />}
             {step.icon && <Icon name={step.icon} />}
           </p>
         </div>
@@ -163,43 +166,26 @@ import Icon from '../Icon.astro'
   .how[hidden] {
     display: none;
   }
-  /* A terminal line: the `$` is drawn, the command is written key by key, and the cursor stands behind it. */
-  .line {
-    display: inline-flex;
-    align-items: center;
-    height: 2rem;
-    padding-inline: 0.625rem;
-    border-radius: 4px;
-    background: var(--screen);
-    color: var(--on-screen);
-    font: 400 0.875rem / 1 var(--mono);
-    white-space: pre;
-    user-select: none;
-  }
-  .line::before {
-    content: '$ ';
-    color: var(--on-screen-soft);
-  }
-  .line code {
-    max-width: calc(var(--typed, 60) * 1ch);
-    overflow: hidden;
-    font-size: inherit;
-  }
-  .caret {
-    display: none;
-    width: 1ch;
-    height: 1.15em;
-    background: var(--on-screen);
-  }
-  :global([data-typing]) .caret {
-    display: block;
-  }
   .how :global(.icon) {
     width: 1.75rem;
     height: 1.75rem;
   }
   button.key {
     cursor: pointer;
+  }
+  /* While an agent waits for an answer, only Enter is offered. */
+  [data-offer='answer'] [data-own='up'] {
+    display: none;
+  }
+  /* The sentences of a step lie on one another; the film shows the one of the moment. */
+  .says {
+    display: grid;
+  }
+  :global(.js) .says .say {
+    grid-area: 1 / 1;
+  }
+  :global(.js) .say:not([data-on], [data-free]) {
+    visibility: hidden;
   }
   /* Every sentence lies in the same cell, so the tallest one sets the height and nothing below moves. */
   :global(.js) li:not(:has([aria-current])) .detail,
@@ -227,6 +213,9 @@ import Icon from '../Icon.astro'
   }
   :global(html:not(.js)) .say {
     font-size: var(--size-lead);
+  }
+  :global(html:not(.js)) .says {
+    gap: 0.375rem;
   }
 
   @media (max-width: 27rem) {
