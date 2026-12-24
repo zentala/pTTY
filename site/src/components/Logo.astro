@@ -19,14 +19,22 @@ const here = Astro.url.pathname === '/'
     font-stretch: 118%;
     letter-spacing: -0.03em;
     text-decoration: none;
+    transition: color 0.14s;
   }
   .logo :global(.icon) {
     width: 1.5em;
     height: 1.5em;
+    transition: scale 0.2s var(--ease);
   }
-  /* No underline: the icon lights up in the colour of the console you are in. */
+  /* No underline: the icon and the name light up together, in the colour of the console you are in. */
+  .logo:hover {
+    color: var(--here-ink);
+  }
   .logo:hover :global(.icon) {
-    color: var(--here);
+    scale: 1.08;
+  }
+  .logo:active {
+    translate: 0 1px;
   }
   @media (max-width: 30rem) {
     .logo {

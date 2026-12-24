@@ -76,8 +76,55 @@ a {
   text-decoration-color: var(--here);
   text-underline-offset: 0.2em;
 }
-a:hover {
-  text-decoration-thickness: 4px;
+/* A link in a sentence: under the pointer a marker runs through it, from its line up. */
+a:not([class]) {
+  background: linear-gradient(var(--marker), var(--marker)) no-repeat 0 100% / 100% 0;
+  transition: background-size 0.16s var(--ease);
+}
+a:not([class]):hover {
+  background-size: 100% 100%;
+}
+/*
+ * A link in a menu: at rest its icon and its word. Under the pointer a plate
+ * comes up behind it and the icon answers; pressed, it goes down.
+ */
+.menu-link {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: var(--control);
+  text-decoration: none;
+}
+.menu-link::before {
+  content: '';
+  position: absolute;
+  inset: 0.3125rem -0.5rem;
+  z-index: -1;
+  border-radius: var(--radius);
+  background: currentColor;
+  opacity: 0;
+  transition: opacity 0.14s;
+}
+.menu-link .icon {
+  color: var(--menu-icon, currentColor);
+  transition:
+    color 0.14s,
+    scale 0.2s var(--ease);
+}
+.menu-link:hover::before {
+  opacity: 0.1;
+}
+.menu-link:hover .icon {
+  color: currentColor;
+  scale: 1.14;
+}
+.menu-link:active {
+  translate: 0 1px;
+}
+.menu-link:active::before {
+  opacity: 0.18;
 }
 button {
   font: inherit;
@@ -114,26 +161,13 @@ button {
 .soft {
   color: var(--ink-soft);
 }
-/* Black and signal-coloured bands look the same in both themes. */
+/* A black band looks the same in both themes. */
 .on-black {
   background: var(--screen);
   color: var(--on-screen);
 }
 .on-black :focus-visible {
   outline-color: var(--on-screen);
-}
-.on-signal {
-  color: var(--on-signal);
-}
-.on-signal :focus-visible {
-  outline-color: var(--on-signal);
-}
-.on-signal a:not(.button) {
-  text-decoration-color: var(--on-signal);
-}
-/* On a signal colour, cyan cannot mark the control under the pointer. */
-.on-signal .button {
-  --hover: #fff;
 }
 
 /* One line-icon set. An icon sits next to its word and takes the word's colour. */
