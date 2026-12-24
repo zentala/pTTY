@@ -82,37 +82,33 @@ for (const width of WIDTHS) {
     })
 
     for (const path of ['/', '/install/', '/agents/']) {
-      test(`${path}: every copy button has one look and sits inside its black box`, async ({ page }) => {
+      test(`${path}: Copy is the right end of the first line of its command, never below it`, async ({ page }) => {
         await calm(page, path)
         const boxes = await page.locator('.command .box').evaluateAll((all) =>
           all.map((box) => {
-            const button = box.querySelector('.button')!
-            const [outer, inner] = [box.getBoundingClientRect(), button.getBoundingClientRect()]
-            const clear = 'rgba(0, 0, 0, 0)'
-            let behind = box.parentElement!
-            while (behind.parentElement && getComputedStyle(behind).backgroundColor === clear) behind = behind.parentElement
+            const [button, pre] = [box.querySelector('.button')!, box.querySelector('pre')!]
+            const [outer, inner, line] = [box, button, pre].map((element) => element.getBoundingClientRect())
+            const first = pre.querySelector('.part')!.getBoundingClientRect()
             const px = (element: Element) => parseFloat(getComputedStyle(element).borderTopRightRadius)
             return {
+              text: pre.textContent!.slice(0, 24),
               colour: getComputedStyle(button).backgroundColor,
-              behind: getComputedStyle(behind).backgroundColor,
-              right: Math.round(outer.right - inner.right),
-              bottom: Math.round(outer.bottom - inner.bottom),
-              top: Math.round(inner.top - outer.top),
+              right: Math.round(outer!.right - inner!.right),
+              top: Math.round(inner!.top - outer!.top),
               corner: Math.round(px(box) - px(button)),
+              beside: inner!.left >= line!.right - 0.5,
+              offLine: Math.abs((inner!.top + inner!.bottom) / 2 - (first.top + first.bottom) / 2),
+              icon: button.querySelectorAll('svg.icon').length,
             }
           }),
         )
         expect(boxes.length).toBeGreaterThan(0)
         expect(new Set(boxes.map((box) => box.colour)).size).toBe(1)
         for (const box of boxes) {
-          // The button is the end of the box, or stands inside it, the same distance from both edges.
-          expect(box.right, 'the button never passes the edge').toBe(box.bottom)
-          expect(box.corner, 'outer corner = corner of the button + the gap').toBe(box.right)
-          if (box.right > 0) expect(box.top).toBeGreaterThanOrEqual(box.right)
-          else {
-            expect(box.top).toBe(0)
-            expect(box.colour, 'a button at the end of the box differs from what is behind the box').not.toBe(box.behind)
-          }
+          expect({ right: box.right, top: box.top, corner: box.corner }, box.text).toEqual({ right: 0, top: 0, corner: 0 })
+          expect(box.beside, `${box.text}: the button stands beside the line`).toBe(true)
+          expect(box.offLine, `${box.text}: level with the first line`).toBeLessThanOrEqual(2)
+          expect(box.icon).toBeGreaterThan(0)
         }
       })
     }
@@ -127,6 +123,24 @@ for (const width of WIDTHS) {
         expect(lines.at(-1)).toMatch(/bash$/)
       })
     }
+
+    test('a shell command starts with a drawn $ that nobody can select or copy', async ({ page }) => {
+      await calm(page, '/install/')
+      const lines = await page.locator('.command.prompt code').evaluateAll((all) =>
+        all.map((code) => {
+          const drawn = getComputedStyle(code, '::before')
+          return { drawn: drawn.content, select: drawn.userSelect, text: code.textContent! }
+        }),
+      )
+      expect(lines.length).toBeGreaterThan(3)
+      for (const line of lines) {
+        expect(line.drawn).toBe('"$ "')
+        expect(line.select).toBe('none')
+        expect(line.text).not.toContain('$')
+      }
+      await calm(page, '/agents/')
+      expect(await page.locator('.command.prompt').count(), 'a line for an agent is not a shell line').toBe(0)
+    })
 
     test('no command in a sentence leaves its card', async ({ page }) => {
       await calm(page, '/install/')
