@@ -40,7 +40,7 @@ const VARIANTS = [
               </>
             )}
           </States>
-          <p class="row">
+          <p class="strip">
             <span class="joined" role="group" aria-label={`Joined buttons, ${name}`}>
               <Button icon="back" label="Back" /><Button icon="play">Play</Button><Button icon="forward" label="Next" />
             </span>
@@ -49,6 +49,7 @@ const VARIANTS = [
             </span>
             <Button href="/install/" icon="install">A link</Button>
           </p>
+          <p class="strip"><Button icon="star" primary large>The main action</Button><span class="small soft">large: one in a band</span></p>
         </section>
       ))
     }
@@ -62,6 +63,7 @@ const VARIANTS = [
   }
   .variant {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     align-content: start;
     gap: 0.75rem;
     min-width: 0;
@@ -81,7 +83,7 @@ const VARIANTS = [
     font-weight: 650;
     letter-spacing: 0;
   }
-  .variant > p:not(.row) {
+  .variant > p:not(.strip) {
     min-height: 2lh;
   }
   /* The name of a state stands above its row, so four buttons fit in a third of the page. */
@@ -89,7 +91,7 @@ const VARIANTS = [
     grid-template-columns: none;
     gap: 0.25rem;
   }
-  .variant .row {
+  .variant .strip {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
