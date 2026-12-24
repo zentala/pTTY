@@ -32,11 +32,11 @@ METER = re.compile(r"\d+ of 480")
 # Every screen is recorded for a desktop and for a phone. With icons on, the bar
 # shows user@host from 120 columns, and an icon on every tab from 93.
 # The demo of the first page: 18 rows is the lowest screen on which the manager
-# shows all ten consoles. Beside the server box the wide screen has 22, so both
-# boxes end on one line. It is a new server, where setup starts four consoles and
+# shows all ten consoles. The wide screen has as many, so that its tabs stand above
+# the fold of a laptop. It is a new server, where setup starts four consoles and
 # six sleep.
 WIDE, NARROW = 120, 48
-STAGE_ROWS, USE_ROWS = {WIDE: 22, NARROW: 18}, 24
+STAGE_ROWS, USE_ROWS = 18, 24
 # The agent of console 2 gets its answer two seconds after somebody opens it,
 # works for three seconds and then waits at its input field.
 ANSWER_SECOND, AGENT_SECONDS = 2, 8
@@ -178,7 +178,7 @@ def record_remote():
 
 JOBS = {
     "remote": [record_remote],
-    "stage": [lambda cols=cols: record(cols, STAGE_ROWS[cols], "stage", STAGE_ASLEEP, fill_stage) for cols in (WIDE, NARROW)],
+    "stage": [lambda cols=cols: record(cols, STAGE_ROWS, "stage", STAGE_ASLEEP, fill_stage) for cols in (WIDE, NARROW)],
     "use": [lambda cols=cols: record(cols, USE_ROWS, "screens", ASLEEP, fill_consoles) for cols in (WIDE, NARROW)],
 }
 if socket.gethostname() != HOST:
