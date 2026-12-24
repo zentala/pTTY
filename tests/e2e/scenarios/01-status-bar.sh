@@ -105,3 +105,11 @@ test_a_lost_connection_leaves_no_lit_tool() {
     nothing_open() { [ -z "$(inner show-options -gv @ptty_popup | tr -d ' ')" ]; }
     expect "pTTY forgets the popup" nothing_open
 }
+
+test_reading_the_config_again_keeps_the_tool_lit() {
+    start_ptty 120x30
+    key C-F12
+    expect "F12 is lit" tab_current "[?] F12 Help"
+    inner source-file "$HOME/.tmux-persistent-console/tmux.conf"
+    holds "F12 stays lit" tab_current "[?] F12 Help"
+}

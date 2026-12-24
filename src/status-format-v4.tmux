@@ -30,7 +30,9 @@ set -g visual-bell off
 # A fifth look, asleep, is drawn by the layout below for a missing console.
 # While the manager or the help covers a console, that tool has the cyan block and
 # the console under it only cyan text: one block says what you look at. popup.sh keeps
-# " <client>=<view> " in @ptty_popup for every open popup.
+# " <client>=<view> " in @ptty_popup for every open popup;
+# -o leaves the popups that are open while this file is read again.
+set -goq @ptty_popup ''
 set -g @ptty_menu_open '#{m:* #{client_name}=manager *,#{@ptty_popup}}'
 set -g @ptty_help_open '#{m:* #{client_name}=help *,#{@ptty_popup}}'
 set -g @ptty_shells '^-?(ba|z|fi|da|k|a|)sh$'

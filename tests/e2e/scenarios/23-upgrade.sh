@@ -118,6 +118,8 @@ test_from_v0_2_1_with_programs_running() {
     expect "Ctrl+F3 opens console-3" on_console 3
     key C-F11
     expect "the new manager opens" sees "Enter open"
+    key Esc
+    expect "the manager closes" not sees "Enter open"
     [ "$(grep -c '>>> pTTY >>>' "$HOME/.bashrc")" = 1 ] || fail "the pTTY block is in .bashrc twice"
     tmux -L fresh new-session -d
     diff <(settings fresh) <(settings default) || fail "settings of v0.2.1 are left on the server, see above"

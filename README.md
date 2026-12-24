@@ -1,8 +1,8 @@
-# pTTY: ten consoles on your server that stay when ssh drops
+# pTTY: persistent SSH terminals that stay when the connection drops
 
 Linux gives you `Ctrl+Alt+F1`, `F2`, `F3`: one key, one console. pTTY gives you the same over ssh. Press `Ctrl+F1` to `Ctrl+F10` to switch. Close the laptop, lose WiFi, change networks: the programs keep running on the server, and you come back to the same screen.
 
-It is a tmux setup in plain Bash. You install it on the server. Your laptop needs only ssh.
+It is tmux, set up for you, in plain Bash. You install it on the server; your laptop needs only ssh. A build, Claude Code or Codex keeps working while you are away. See it at [ptty.labs.zentala.agency](https://ptty.labs.zentala.agency).
 
 <!-- NOTE(intent): recorded from the real program by tools/demo; re-record with `just demo` after a visible change -->
 ![pTTY in five steps. Connect with ssh: console 1 opens. Switch: Ctrl+F2 opens console 2, amber because it waits for you. See all: Ctrl+F11 lists the ten consoles. Lose Wi-Fi: the connection is gone. Come back: the agent in console 1 kept working.](docs/images/demo.webp)
