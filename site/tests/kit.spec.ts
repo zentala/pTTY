@@ -1,7 +1,7 @@
 /** The kit page, and what it promises: one look for every control on every page. */
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
-import { ASLEEP_TAB, KIT, PAGES } from './site'
+import { ASLEEP_TAB, KIT, PAGES, overflow } from './site'
 
 const PARTS = ['Button', 'Card', 'Command', 'CommandList', 'AgentLine', 'Transport', 'Logo', 'Icon', 'Key', 'Chord', 'TerminalWindow', 'StatusBar', 'Tab', 'Band']
 const BUTTON_PX = 47
@@ -23,6 +23,11 @@ test('the kit shows every part on a light and on a dark ground', async ({ page }
   expect(grounds).toEqual(['rgb(217, 217, 212)', 'rgb(30, 32, 34)'])
   const buttons = await page.locator('#button .side').evaluateAll((sides) => sides.map((side) => getComputedStyle(side.querySelector('.button')!).backgroundColor))
   expect(new Set(buttons).size).toBe(2)
+})
+
+test('the kit is no wider than its window', async ({ page }) => {
+  await page.goto(KIT, { waitUntil: 'networkidle' })
+  expect(await overflow(page)).toBeLessThanOrEqual(0)
 })
 
 test('the kit is internal: no search engine, no menu, no sitemap', async ({ page, request }) => {

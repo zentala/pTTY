@@ -33,6 +33,11 @@ const specimens = await Astro.slots.render('default')
   p {
     max-width: none;
   }
+  /* Two file names are longer than a phone is wide: the line breaks between them, or inside a path. */
+  code {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
   .both {
     display: grid;
     gap: 0.75rem;

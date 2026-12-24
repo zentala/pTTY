@@ -27,10 +27,11 @@ import Spec from './Spec.astro'
 </Spec>
 
 <style>
+  /* On a phone the rows shrink with the screen, so the page keeps its width. */
   .huge {
-    --k: 7.5rem;
+    --k: min(7.5rem, 20vw);
   }
   .big {
-    --k: 3.75rem;
+    --k: min(3.75rem, 11vw);
   }
 </style>
