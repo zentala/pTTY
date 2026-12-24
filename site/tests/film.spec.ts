@@ -4,6 +4,10 @@ import { arrive, bar, count, current, demo, RUN_MS, screen, seen, step, tab, wat
 
 const COMMAND = 'ssh -t server ptty'
 const PROMPT = 'you@laptop:~$'
+/** The agent in console 2: its question, what the screen says once it has its answer, and its input field. */
+const QUESTION = 'Would you like to run the following command?'
+const ANSWERED = 'You approved'
+const FIELD = 'Ask Codex to do anything'
 /** The entries of a log that start with a word, without that word, each change once. */
 const only = (log: string[], kind: string) =>
   log
@@ -76,13 +80,19 @@ test.describe('the demo in motion', () => {
     await expect.poll(() => count(page), { timeout: 8000 }).toBeGreaterThan(before + 5)
   })
 
-  test('switching: Ctrl is held, F2, F3 and F4 go down and up in turn, and each opens its console', async ({ page }) => {
+  test('switching: F2 opens the agent that waits, Enter answers it, then Ctrl+F3 and F4 open their consoles', async ({ page }) => {
+    test.setTimeout(40_000)
     await step(page, 4).click()
     await watch(page)
-    await expect(tab(page, 4)).toHaveAttribute('data-state', 'here', { timeout: 10_000 })
+    await expect(tab(page, 2)).toHaveAttribute('data-state', 'here', { timeout: 10_000 })
+    await expect(screen(page)).toContainText(QUESTION)
+    await expect(screen(page)).not.toContainText(ANSWERED)
+    await expect(screen(page)).toContainText(ANSWERED, { timeout: 6000 })
+    await expect(screen(page)).toContainText(FIELD)
+    await expect(tab(page, 4)).toHaveAttribute('data-state', 'here', { timeout: 15_000 })
     await expect(step(page, 4).locator('xpath=..').locator('.key.down')).toHaveCount(0, { timeout: 5000 })
     const log = await seen(page)
-    inOrder(log, ['tab 1', 'down Ctrl', 'down F2', 'tab 2', 'down F3', 'tab 3', 'down F4', 'tab 4'])
+    inOrder(log, ['tab 1', 'down Ctrl', 'down F2', 'tab 2', 'down Enter', 'down F3', 'tab 3', 'down F4', 'tab 4'])
     expect(only(log, 'tab')).toEqual(['1', '2', '3', '4'])
   })
 

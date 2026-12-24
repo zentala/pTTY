@@ -4,7 +4,7 @@ import { bar, count, current, demo, RUN_MS, screen, squeeze, step, tab, terminal
 
 const STEP_NAMES = ['Connect', 'SSH drops', 'Come back', 'Switch', 'Wake']
 const TABS = Array.from({ length: 12 }, (_, i) => i + 1)
-const BELL = 'https://github.com/zentala/pTTY/blob/main/docs/agents.md#make-the-ai-cli-ring-the-bell'
+const BELL = 'https://github.com/zentala/pTTY/blob/main/docs/AGENTS.md#make-the-ai-cli-ring-the-bell'
 
 test.describe('the demo', () => {
   test.beforeEach(async ({ page }) => {
@@ -14,7 +14,7 @@ test.describe('the demo', () => {
 
   test('has five steps that look like controls, each with its keys or its command', async ({ page }) => {
     await expect(page.locator('[data-step] .name')).toHaveText(STEP_NAMES)
-    await expect(step(page, 4).locator('xpath=..').locator('.key')).toHaveText(['Ctrl', 'F2', 'F3', 'F4'])
+    await expect(step(page, 4).locator('xpath=..').locator('.key')).toHaveText(['Ctrl', 'F2', 'Enter', 'F3', 'F4'])
     await expect(step(page, 3).locator('xpath=..').locator('.key')).toHaveText(['↑', 'Enter'])
     await expect(step(page, 5).locator('xpath=..').locator('.key')).toHaveText(['Ctrl', 'F5'])
     await expect(step(page, 1).locator('xpath=..').locator('code')).toHaveText('ssh -t server ptty')
@@ -133,15 +133,15 @@ test.describe('the demo', () => {
   test('a step shows its console, lights its tab and updates the server', async ({ page }) => {
     await step(page, 4).click()
     await current(page, 4)
-    // The step went through consoles 2, 3 and 4: the last one is open, and console 2 was seen.
+    // The step went through consoles 2, 3 and 4: the last one is open, and console 2 was seen and answered.
     await expect(tab(page, 4)).toHaveAttribute('data-state', 'here')
     await expect(tab(page, 1)).toHaveAttribute('data-state', 'running')
     await expect(tab(page, 2)).toHaveAttribute('data-state', 'running')
     await expect(screen(page)).toContainText('GET /')
     await expect(page.locator('[data-say]')).toContainText('Amber means')
     await tab(page, 2).click()
-    await expect(screen(page)).toContainText('Would you like to run the following command?')
-    await expect(screen(page)).toContainText('$ npm run db:migrate')
+    await expect(screen(page)).toContainText('You approved codex to run npm run db:migrate')
+    await expect(screen(page)).toContainText('Ask Codex to do anything')
     await step(page, 5).click()
     await expect(page.locator("[data-slot='5']")).toHaveAttribute('data-state', 'idle')
     await expect(page.locator("[data-slot='5'] [data-name]")).toHaveText('bash')
