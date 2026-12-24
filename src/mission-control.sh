@@ -1,198 +1,112 @@
 #!/bin/bash
-# Mission Control - F11 panel for tmux session management
-# Part of pTTY
+# Manager (F11): every console with what runs in it and a live preview.
+# Runs inside a popup opened by popup.sh:  mission-control.sh <unused> <client>
 
-# Version info
-VERSION="0.2.1"  # keep in sync with install.sh PTTY_VERSION
-HEADER="🖥️  pTTY v${VERSION}"
+# Without a UTF-8 locale fzf draws the symbols of the list wrong.
+case "${LC_ALL:-${LC_CTYPE:-${LANG:-}}}" in
+    *[Uu][Tt][Ff]-8*|*[Uu][Tt][Ff]8*) ;;
+    *) unset LC_ALL; export LC_CTYPE=C.UTF-8 ;;
+esac
 
-# Colors
-CYAN='\033[0;36m'
-GREEN='\033[0;32m'
-YELLOW='\033[1;33m'
-RED='\033[0;31m'
-GRAY='\033[0;90m'
-NC='\033[0m'
-
-# Get current session for highlighting
-CURRENT_SESSION="${TMUX_SESSION:-$(tmux display-message -p '#S' 2>/dev/null)}"
-
-# build_session_list() and parse_session_from_line() live in session-list.sh
-# so they can be unit-tested without a running tmux server.
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=lib/session-list.sh
 source "$SCRIPT_DIR/lib/session-list.sh"
 
-# Preview mode: fzf invokes "$0 --preview <line>" to render the preview
-# pane for a candidate session and exits. Passing the line as an argv
-# element (rather than interpolating it into an inline "echo {} | awk ..."
-# shell string) means a hostile session name can only ever be seen as
-# $2, never as text that gets re-parsed by a shell.
+# Preview mode: fzf runs "$0 --preview <session>" for the highlighted row. The
+# name arrives as an argument, never as text a shell parses again.
+live_preview() {
+    local target="=$1:" rows="${FZF_PREVIEW_LINES:-20}" screen last=""
+    while screen=$(tmux capture-pane -ep -t "$target" 2>/dev/null); do
+        # $() already dropped the empty lines below the last output.
+        screen=$(tail -n "$rows" <<< "$screen")
+        if [ "$screen" != "$last" ]; then
+            # Clear and redraw in place: fzf treats ESC[2J as "start over".
+            printf '\033[2J%s\033[0m\n' "$screen"
+            last="$screen"
+        fi
+        sleep 0.5
+    done
+    echo "This console is closed. Press Enter to start it again."
+}
+
 if [ "${1:-}" = "--preview" ]; then
-    preview_session=$(awk '{print $3}' <<< "${2:-}")
-    if [ -n "$preview_session" ]; then
-        echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-        echo "Session: $preview_session"
-        echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-        echo ""
-        tmux list-windows -t "$preview_session" -F "Window #{window_index}: #{window_name} (#{window_panes} panes)" 2>/dev/null
-        echo ""
-        echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-        echo "Current pane:"
-        echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-        echo ""
-        tmux capture-pane -t "$preview_session" -p -S -15 2>/dev/null
-    fi
+    live_preview "${2:-}"
     exit 0
 fi
 
-# Restart session
-restart_session() {
-    local session="$1"
+# Every tmux command below names this client. Without a name tmux takes the most
+# recently active one, and keys typed in a popup do not count as activity.
+CLIENT="${2:-}"
+CURRENT_SESSION=$(tmux list-clients -F '#{client_name} #{client_session}' 2>/dev/null \
+    | grep -F -- "$CLIENT " | head -1)
+CURRENT_SESSION="${CURRENT_SESSION#* }"
 
-    if [ -z "$session" ]; then
-        echo "No session specified"
-        return 1
-    fi
-
-    # Don't allow restarting special sessions (mirrors restart-confirm.sh)
-    if [ "$session" = "help" ] || [ "$session" = "manager" ]; then
-        echo ""
-        echo "⚠️  Cannot restart special session '$session'"
-        echo "Use F1-F10 to switch to a console first."
-        sleep 2
-        return 1
-    fi
-
-    # Create temp script for background restart
-    local temp_dir="${HOME}/.cache/tmux-console"
-    (umask 077 && mkdir -p "$temp_dir")
-
-    local restart_script=$(mktemp "$temp_dir/restart-XXXXXX.sh")
-    # Session names come from tmux and may contain characters that are
-    # unsafe in a filesystem path (e.g. "/", ".."); strip anything outside
-    # a safe set before using it to build the lock file path. The real
-    # (unsanitized) name is still used for the tmux commands below.
-    local safe_session="${session//[^A-Za-z0-9_-]/_}"
-    local lock_file="$temp_dir/restart-${safe_session}.lock"
-
-    cat > "$restart_script" << 'RESTART_SCRIPT'
-#!/bin/bash
-session_name="$1"
-temp_script="$2"
-lock_file="$3"
-
-touch "$lock_file" 2>/dev/null
-sleep 0.5
-
-if tmux has-session -t "$session_name" 2>/dev/null; then
-    tmux kill-session -t "$session_name" 2>/dev/null
-fi
-
-# Wait for session to terminate
-for i in {1..50}; do
-    if ! tmux has-session -t "$session_name" 2>/dev/null; then
-        break
-    fi
-    sleep 0.1
-done
-
-sleep 0.2
-
-# Create new session
-tmux new-session -d -s "$session_name" -n "main" 2>/dev/null
-
-rm -f "$temp_script" "$lock_file"
-exit 0
-RESTART_SCRIPT
-
-    chmod 700 "$restart_script"
-    nohup "$restart_script" "$session" "$restart_script" "$lock_file" > /dev/null 2>&1 &
-
-    echo "✓ Session $session restarting..."
-    sleep 1
+fzf_version_ge() {
+    local have
+    have=$(fzf --version | cut -d' ' -f1)
+    [ "$(printf '%s\n%s\n' "$1" "$have" | sort -V | head -1)" = "$1" ]
 }
 
-# Main mission control interface
-show_mission_control() {
-    # Check if fzf is available
+# Prints the pressed key on line 1 and the chosen row on line 2.
+pick_console() {
+    local rows="$1" pos="$2"
+    local opts=(
+        --ansi --reverse --no-sort --cycle --delimiter=$'\t' --with-nth=2..
+        --prompt="find > " --no-info --height=100%
+        --header=$'Enter open  ^R reset  ^D leave\n '
+        --expect="ctrl-r,ctrl-d,f1,f2,f3,f4,f5,f6,f7,f8,f9,f10"
+        --color="fg+:255,bg+:237,hl:214,hl+:214,pointer:39,prompt:39,header:246,border:240,gutter:-1"
+    )
+    # Start on the console you came from (needs a newer fzf than some distros ship).
+    fzf_version_ge 0.36.0 && opts+=(--bind="load:pos($pos)")
+    fzf_version_ge 0.33.0 && opts+=(--no-separator)
+    fzf_version_ge 0.52.0 && opts+=(--highlight-line)
+    fzf_version_ge 0.58.0 && opts+=(--pointer="▌")
+    # A small screen gets the full width for the list, without a preview.
+    local cols size="right:60%"
+    cols=$(tput cols)
+    if [ "$cols" -ge 90 ]; then
+        [ "$cols" -lt 130 ] && size="right:50%"
+        fzf_version_ge 0.56.0 && size="$size:noinfo"
+        opts+=(--preview="bash '$SCRIPT_DIR/mission-control.sh' --preview {1}" --preview-window="$size")
+        fzf_version_ge 0.58.0 && opts+=(--preview-border=left)
+    fi
+    fzf "${opts[@]}" <<< "$rows"
+}
+
+open_console() {
+    wake_session "$1"
+    tmux switch-client -c "$CLIENT" -t "=$1"
+}
+
+leave() {
+    local note=()
+    [[ "$CURRENT_SESSION" =~ ^console-([1-9]|10)$ ]] && note=(-E "exec bash ~/.tmux-persistent-console/leave.sh ${BASH_REMATCH[1]}")
+    tmux detach-client -t "$CLIENT" "${note[@]}"
+}
+
+main() {
     if ! command -v fzf &>/dev/null; then
-        echo "Error: fzf is required for Mission Control"
-        echo "Install: sudo apt-get install fzf"
-        sleep 2
+        echo "The manager needs fzf. Install it with: sudo apt-get install fzf"
+        echo "Ctrl+F1..F10 work without it."
+        read -rsn1
         return 1
     fi
 
-    # Build session list
-    local session_list=$(build_session_list)
-
-    if [ -z "$session_list" ]; then
-        echo "No tmux sessions found"
-        sleep 2
-        return 1
-    fi
-
-    # Re-invoke this script in preview mode; see the "--preview" handler
-    # near the top of the file. Keeps the selected line out of an inline
-    # shell string entirely.
-    local preview_cmd="bash \"$SCRIPT_DIR/mission-control.sh\" --preview {}"
-
-    # fzf with preview and keybindings (compatible with fzf 0.20+)
-    local selected=$(echo "$session_list" | fzf \
-        --height=100% \
-        --border \
-        --prompt="> " \
-        --header="$HEADER | [ENTER] Select  [ESC] Close" \
-        --preview="$preview_cmd" \
-        --preview-window=right:60% \
-        --reverse)
-
-    # Extract session name from selection
-    local session_name=$(parse_session_from_line "$selected")
-
-    if [ -n "$session_name" ]; then
-        # Ask what to do with selected session
-        clear
-        echo ""
-        echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-        echo "  Session: $session_name"
-        echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-        echo ""
-        echo "  [ENTER]  Switch to this session"
-        echo "  [R]      Restart session (kill + recreate)"
-        echo "  [ESC]    Cancel"
-        echo ""
-        echo -n "Choose action: "
-
-        read -n 1 action
-        echo ""
-
-        case "$action" in
-            r|R)
-                echo ""
-                echo "⚠  Restarting session '$session_name'..."
-                if restart_session "$session_name"; then
-                    echo ""
-                    echo "✓ Session restarted. Press any key to continue..."
-                else
-                    echo "Press any key to continue..."
-                fi
-                read -n 1
-                ;;
-            ""|$'\n')
-                # Switch to selected session
-                if [ -n "$TMUX" ]; then
-                    tmux switch-client -t "$session_name" 2>/dev/null
-                else
-                    tmux attach-session -t "$session_name" 2>/dev/null
-                fi
-                ;;
-            *)
-                # Cancel - do nothing
-                ;;
+    local rows pos picked key session
+    while true; do
+        rows=$(build_session_list)
+        pos=$(cut -f1 <<< "$rows" | grep -nxF "$CURRENT_SESSION" | cut -d: -f1)
+        picked=$(pick_console "$rows" "${pos:-1}") || return 0
+        key=$(head -1 <<< "$picked")
+        session=$(parse_session_from_line "$(sed -n 2p <<< "$picked")")
+        case "$key" in
+            f[0-9]*) open_console "console-${key#f}"; return ;;
+            ctrl-d)  leave; return ;;
+            ctrl-r)  bash "$SCRIPT_DIR/restart-confirm.sh" "$session" ;;
+            *)       open_console "$session"; return ;;
         esac
-    fi
+    done
 }
 
-# Run mission control
-show_mission_control
+main

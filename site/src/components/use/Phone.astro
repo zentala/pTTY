@@ -1,0 +1,37 @@
+---
+/** The real bar on a phone-sized terminal: ten numbered tabs. */
+import { lookOf } from '../../lib/bar'
+import { SCREENS } from '../../lib/recordings'
+import { CONSOLES } from '../../lib/screens'
+import Icon from '../Icon.astro'
+import Screen from '../Screen.astro'
+import StatusBar from '../StatusBar.astro'
+
+const phone = SCREENS.narrow
+const LABEL = 'The list of ten consoles on a phone-sized terminal, with ten numbered tabs below it.'
+---
+
+<div class="phone" id="phone">
+  <h2 class="with-icon"><Icon name="phone" />All ten tabs fit a phone</h2>
+  <div class="glass">
+    <Screen recording={phone} screen="11" label={LABEL}>
+      <StatusBar look={lookOf(phone)} tabs={CONSOLES.map((c) => c.state)} />
+    </Screen>
+  </div>
+  <p class="lead">On a narrow screen a tab is only its number.</p>
+</div>
+
+<style>
+  .phone {
+    display: grid;
+    align-content: start;
+    gap: 1.5rem;
+  }
+  .glass {
+    max-width: 22rem;
+    padding: 0.75rem 0.5rem 1rem;
+    border-radius: 1.75rem;
+    background: var(--screen);
+    overflow: hidden;
+  }
+</style>

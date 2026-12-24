@@ -1,0 +1,60 @@
+#!/bin/bash
+# Stand-in for a system upgrade, for recordings only. It prints fixed text and
+# installs nothing: the last few log lines, and below them a meter as wide as the
+# terminal that counts 480 packages in about 150 seconds. The row under the meter
+# stays free, so the meter never touches the status bar.
+# NOTE(intent): it then works on for a while, as an upgrade does after its last
+# package. Films end in that rest, so the page never shows a finished job in a
+# console whose tab says "running".
+readonly PACKAGES=480 STEP=3 TITLE='Upgrading the system'
+readonly NAMES=(
+    apt base-files bash bsdutils ca-certificates coreutils curl dash debconf dpkg
+    e2fsprogs findutils gcc-base git gnupg grep gzip hostname init-system-helpers iproute2
+    less libacl1 libc-bin libc6 libcap2 libcurl4 libexpat1 libffi8 libgcc-s1 libgnutls30
+    libidn2-0 liblzma5 libncurses6 libpam-modules libpam-runtime libpcre2-8-0 libreadline8 libselinux1 libsqlite3-0 libssl3
+    libstdc++6 libsystemd0 libtinfo6 libudev1 libuuid1 libxml2 libzstd1 locales login logrotate
+    lsb-base man-db mawk mount nano ncurses-base netbase openssh-client openssh-server openssl
+    passwd perl-base procps python3 python3-minimal readline-common rsync rsyslog sed sudo
+    systemd systemd-sysv sysvinit-utils tar tmux tzdata ucf util-linux vim-common zlib1g
+)
+printf '\033]2;System upgrade\007'
+green=$'\033[38;5;114m' dim=$'\033[38;5;242m' off=$'\033[0m'
+read -r rows cols < <(stty size)
+# Above the log stand the command, one line and a gap; below it a gap, the title, the meter and free rows.
+log_rows=$((rows - 10))
+((log_rows < 3)) && log_rows=3
+((log_rows > 12)) && log_rows=12
+# "  " + meter + "  " + "480 of 480", and two columns free at the right.
+readonly CELLS=$((cols - 16)) BLOCK=$((log_rows + 3))
+bar() { printf '%*s' "$1" '' | tr ' ' "$2"; }
+
+log_line() {
+    local verb='Unpacking'
+    (($1 > ${#NAMES[@]})) && verb='Setting up'
+    printf '  %s%s %s ...%s\n' "$2" "$verb" "${NAMES[($1 - 1) % ${#NAMES[@]}]}" "$off"
+}
+
+# The block that is drawn again at every step: the log, the title with the share, the meter.
+draw() {
+    local done=$1 step=$(($1 / STEP)) first line cells
+    first=$((step - log_rows + 1))
+    ((first < 1)) && first=1
+    for ((line = first; line <= step; line++)); do
+        if ((line == step)); then log_line "$line" ''; else log_line "$line" "$dim"; fi
+    done
+    for ((line = step - first + 1; line < log_rows; line++)); do printf '\n'; done
+    cells=$((done * CELLS / PACKAGES))
+    printf '\n%s%*s\n' "$TITLE" $((cols - ${#TITLE} - 2)) "$((done * 100 / PACKAGES))%"
+    printf '  %s%s%s%s%s  %3d of %d\n' \
+        "$green" "$(bar "$cells" '#')" "$dim" "$(bar $((CELLS - cells)) '-')" "$off" "$done" "$PACKAGES"
+}
+
+printf '%d packages can be upgraded.\n\n' "$PACKAGES"
+draw 0
+for ((step = 1; step <= PACKAGES / STEP; step++)); do
+    sleep "${UPGRADE_PACE:-0.94}"
+    printf '\033[%dA\r\033[J' "$BLOCK"
+    draw $((step * STEP))
+done
+sleep "${UPGRADE_REST:-600}"
+printf '\nDone. %d packages are up to date.\n' "$PACKAGES"

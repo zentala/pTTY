@@ -1,0 +1,214 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+html {
+  background: var(--ground);
+  color: var(--ink);
+  font: 400 var(--size-body) / 1.5 var(--text);
+  -webkit-text-size-adjust: 100%;
+  -webkit-font-smoothing: antialiased;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+h1,
+h2,
+h3 {
+  font-weight: 700;
+  text-wrap: balance;
+}
+h1,
+h2 {
+  font-stretch: 112%;
+  letter-spacing: -0.035em;
+  line-height: 1;
+}
+h1 {
+  font-size: var(--size-title);
+}
+h2 {
+  font-size: var(--size-heading);
+}
+h3 {
+  font-size: var(--size-lead);
+  letter-spacing: -0.015em;
+  line-height: 1.2;
+}
+p,
+li {
+  text-wrap: pretty;
+}
+p {
+  max-width: 60ch;
+}
+ul,
+ol {
+  padding: 0;
+  list-style: none;
+}
+pre,
+code,
+kbd {
+  font-family: var(--mono);
+  font-size: 0.94em;
+  font-feature-settings: 'liga' 0;
+}
+p code,
+td code,
+li code {
+  white-space: nowrap;
+}
+/* A block of code keeps its own spaces and lines, also inside a list item. */
+pre code {
+  white-space: inherit;
+}
+a {
+  color: inherit;
+  text-decoration-thickness: 2px;
+  text-decoration-color: var(--here);
+  text-underline-offset: 0.2em;
+}
+/* A link in a sentence: under the pointer a marker runs through it, from its line up. */
+a:not([class]) {
+  background: linear-gradient(var(--marker), var(--marker)) no-repeat 0 100% / 100% 0;
+  transition: background-size 0.16s var(--ease);
+}
+a:not([class]):hover {
+  background-size: 100% 100%;
+}
+/*
+ * A link in a menu: at rest its icon and its word. Under the pointer a plate
+ * comes up behind it and the icon answers; pressed, it goes down.
+ */
+.menu-link {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: var(--control);
+  text-decoration: none;
+}
+.menu-link::before {
+  content: '';
+  position: absolute;
+  inset: 0.3125rem -0.5rem;
+  z-index: -1;
+  border-radius: var(--radius);
+  background: currentColor;
+  opacity: 0;
+  transition: opacity 0.14s;
+}
+.menu-link .icon {
+  color: var(--menu-icon, currentColor);
+  transition:
+    color 0.14s,
+    scale 0.2s var(--ease);
+}
+.menu-link:hover::before {
+  opacity: 0.1;
+}
+.menu-link:hover .icon {
+  color: currentColor;
+  scale: 1.14;
+}
+.menu-link:active {
+  translate: 0 1px;
+}
+.menu-link:active::before {
+  opacity: 0.18;
+}
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+::selection {
+  background: var(--here);
+  color: var(--on-signal);
+}
+
+/* The container: one maximum width for content. Bands run to the window edges. */
+.wide {
+  width: 100%;
+  max-width: calc(var(--wide) + 2 * var(--edge));
+  margin-inline: auto;
+  padding-inline: var(--edge);
+}
+.section {
+  padding-block: var(--section);
+}
+.lead {
+  font-size: var(--size-lead);
+  line-height: 1.35;
+  letter-spacing: -0.012em;
+}
+.small {
+  font-size: var(--size-small);
+}
+.soft {
+  color: var(--ink-soft);
+}
+/* A black band looks the same in both themes. */
+.on-black {
+  background: var(--screen);
+  color: var(--on-screen);
+}
+.on-black :focus-visible {
+  outline-color: var(--on-screen);
+}
+
+/* One line-icon set. An icon sits next to its word and takes the word's colour. */
+.icon {
+  flex: none;
+  width: 1.25em;
+  height: 1.25em;
+  vertical-align: -0.24em;
+}
+.with-icon {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+}
+h2.with-icon .icon {
+  width: 0.8em;
+}
+/* Beside a heading the icon stands on the first line, also when the heading takes two. */
+:is(h1, h2, h3).with-icon {
+  align-items: flex-start;
+}
+:is(h1, h2, h3).with-icon > .icon {
+  flex: none;
+  height: 1lh;
+}
+
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+html:not(.js) .needs-js,
+.js .no-js {
+  display: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

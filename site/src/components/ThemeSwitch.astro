@@ -1,0 +1,28 @@
+---
+/**
+ * Light, dark, or what the system says: three buttons joined into one.
+ * The choice is kept in localStorage; Page.astro applies it before the first paint.
+ */
+import Button from './Button.astro'
+
+const CHOICES = [
+  { value: 'system', label: 'Colours of the system' },
+  { value: 'light', label: 'Light colours' },
+  { value: 'dark', label: 'Dark colours' },
+] as const
+---
+
+<div class="theme joined needs-js" role="group" aria-label="Colours of the page">
+  {CHOICES.map(({ value, label }) => <Button icon={value} label={label} data-theme-set={value} aria-pressed={String(value === 'system')} />)}
+</div>
+
+<style>
+  .theme :global(.button) {
+    width: 2.5rem;
+  }
+  @media (max-width: 30rem) {
+    .theme :global(.button) {
+      width: 2.25rem;
+    }
+  }
+</style>

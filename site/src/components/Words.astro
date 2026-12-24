@@ -1,0 +1,108 @@
+---
+/**
+ * The author's own sentence from the README, signed. Then the ask, the button and a large star: all three open GitHub.
+ */
+import { AGENCY, AUTHOR, REPO } from '../lib/links'
+import { tie } from '../lib/words'
+import Band from './Band.astro'
+import Button from './Button.astro'
+import Icon from './Icon.astro'
+
+const WHY = 'I built pTTY because I kept losing SSH sessions to unstable Wi-Fi, a sleeping laptop and moving between places.'
+---
+
+<Band tone="black" class="words">
+  <div class="say">
+    <figure>
+      <blockquote>{tie(WHY)}</blockquote>
+      <figcaption><a class="menu-link" href={AUTHOR.href}><Icon name="linkedin" />{AUTHOR.name}</a><a class="menu-link" href={AGENCY.href}>{AGENCY.name}</a></figcaption>
+    </figure>
+    <p class="ask">If pTTY saves your work, give it a star.</p>
+    <Button href={REPO} icon="star" primary large data-star>Star on GitHub</Button>
+  </div>
+  <a class="big-star" href={REPO} aria-label="Give pTTY a star on GitHub"><Icon name="star" /></a>
+</Band>
+
+<style>
+  :global(.band.words > .wide) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 1.5rem clamp(1rem, 6vw, 6rem);
+  }
+  .say {
+    display: grid;
+    justify-items: start;
+    gap: 1.25rem;
+    min-width: 0;
+  }
+  figure {
+    max-width: 44rem;
+  }
+  blockquote {
+    font-size: clamp(1.375rem, 1rem + 1.5vw, 2.125rem);
+    font-weight: 600;
+    line-height: 1.24;
+    letter-spacing: -0.022em;
+    text-wrap: pretty;
+  }
+  figcaption {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1.5rem;
+    margin-top: 0.25rem;
+    color: var(--on-screen-soft);
+    font-weight: 650;
+  }
+  .ask {
+    font-size: var(--size-lead);
+    font-weight: 600;
+  }
+  /* The star is drawn in yellow line; under the pointer or with focus it fills. The button stays the brightest thing here. */
+  .big-star {
+    display: grid;
+    place-items: center;
+    width: clamp(4.5rem, 20vw, 15rem);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    color: var(--star);
+  }
+  .big-star :global(.icon) {
+    width: 100%;
+    height: 100%;
+    stroke-width: 0.9;
+    fill: rgb(255 184 0 / 0);
+    opacity: 0.8;
+    transition:
+      fill 0.2s,
+      opacity 0.2s,
+      scale 0.3s var(--ease),
+      rotate 0.3s var(--ease);
+  }
+  .big-star:is(:hover, :focus-visible) :global(.icon) {
+    fill: var(--star);
+    color: var(--star-line);
+    opacity: 1;
+    scale: 1.06;
+    rotate: -8deg;
+  }
+  .big-star:active :global(.icon) {
+    scale: 0.97;
+  }
+  /* On a phone the words take the whole width, and the star stands in the free corner beside the button. */
+  @media (max-width: 43.75rem) {
+    :global(.band.words > .wide) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .big-star {
+      position: absolute;
+      right: var(--edge);
+      bottom: -0.5rem;
+    }
+  }
+  @media (max-width: 21.99rem) {
+    .big-star {
+      display: none;
+    }
+  }
+</style>

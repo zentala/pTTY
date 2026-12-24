@@ -1,0 +1,298 @@
+---
+/**
+ * The five steps of the demo as a stepper: numbers on one line, joined by a line
+ * that fills for as long as a step lasts. Below it stands the part of the moment:
+ * what the hands do, a command line or keys, and right beside it the sentence,
+ * the largest thing beside the terminal. The film shows the parts of a step one
+ * after another. Without JavaScript it is a plain numbered list.
+ */
+import { STEPS } from '../../lib/demo'
+import { tie } from '../../lib/words'
+import Chord from '../Chord.astro'
+import Icon from '../Icon.astro'
+import Typed from './Typed.astro'
+---
+
+<ol class="steps">
+  {
+    STEPS.map((step, i) => (
+      <li>
+        <button class="step" type="button" data-step={i} aria-current={i === 0 ? 'step' : undefined}>
+          <span class="n">{i + 1}</span>
+          <span class="name">{step.name}</span>
+        </button>
+        <div class="detail" data-says={i}>
+          {step.parts.map(({ say, command, keys, icon }, n) => (
+            <div class="part" data-on={n === 0 ? '' : undefined}>
+              {(command || keys || icon) && (
+                <p class="how">
+                  {command && <Typed command={command} />}
+                  {keys && <Chord keys={keys} />}
+                  {icon && <Icon name={icon} />}
+                </p>
+              )}
+              <p class="say">{tie(say)}</p>
+            </div>
+          ))}
+        </div>
+      </li>
+    ))
+  }
+  <li class="free needs-js">
+    <div class="detail">
+      <div class="part" data-on>
+        <p class="how" data-own-keys hidden>
+          <span class="chord keyboard small">
+            <button class="key" type="button" data-own="up" aria-label="Arrow up: bring the last command back"><span class="top">↑</span></button>
+            <button class="key mod" type="button" data-own="enter" aria-label="Enter: run the command"><span class="top">Enter</span></button>
+          </span>
+        </p>
+        <p class="say" data-free></p>
+      </div>
+    </div>
+  </li>
+</ol>
+
+<style>
+  .steps {
+    --rail: color-mix(in srgb, var(--line) 45%, var(--ground));
+    display: grid;
+    grid-template-columns: auto repeat(4, minmax(0.5rem, 1fr) auto);
+    align-items: center;
+    gap: 0.25rem 0.5rem;
+    min-width: 0;
+  }
+  li {
+    display: contents;
+  }
+  .step {
+    display: inline-flex;
+    grid-row: 1;
+    align-items: center;
+    gap: 0.5rem;
+    height: var(--control);
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--ink-soft);
+    font-weight: 650;
+    white-space: nowrap;
+  }
+  .n {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 1.875rem;
+    height: 1.875rem;
+    border: var(--border) solid var(--line);
+    border-radius: 50%;
+    background: var(--surface);
+    color: var(--ink);
+    font-size: var(--size-small);
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    transition:
+      background-color 0.14s,
+      scale 0.2s var(--ease);
+  }
+  /* Under the pointer the number comes up a tone and grows; the name takes the full ink. */
+  .step:hover {
+    color: var(--ink);
+  }
+  .step:hover .n {
+    border-color: var(--ink);
+    background: var(--surface-up);
+    scale: 1.12;
+  }
+  .step:active .n {
+    background: var(--surface-down);
+    scale: 1;
+  }
+  .step[data-done] .n {
+    border-color: var(--ink);
+  }
+  .step[aria-current] {
+    color: var(--ink);
+  }
+  .step[aria-current] .n {
+    border-color: var(--here);
+    background: var(--here);
+    color: var(--on-signal);
+  }
+  /* The line to a step: full once the step before it is over, filling while that step plays. */
+  li:not(.free) + li:not(.free)::before {
+    content: '';
+    grid-row: 1;
+    height: 2px;
+    background:
+      linear-gradient(var(--ink), var(--ink)) left / var(--done, 0%) 100% no-repeat,
+      var(--rail);
+  }
+  li:has([data-done]) + li::before {
+    --done: 100%;
+  }
+  /* --step-ms: how long the step on show lasts (src/scripts/demo.ts). */
+  :global([data-playing]) li:has([aria-current]) + li::before {
+    animation: step-fill var(--step-ms, 6s) linear;
+  }
+  /* Pause holds everything that moves in the demo, whichever part draws it. */
+  :global([data-paused] *),
+  :global([data-paused] *::before) {
+    animation-play-state: paused !important;
+  }
+  @keyframes step-fill {
+    from {
+      background-size:
+        0% 100%,
+        auto;
+    }
+    to {
+      background-size:
+        100% 100%,
+        auto;
+    }
+  }
+
+  /* The parts of all steps lie in one cell; the film shows the one of the moment, and the tallest sets the height. */
+  .detail {
+    display: grid;
+    grid-area: 2 / 1 / 3 / -1;
+    min-width: 0;
+  }
+  /* On a phone the sentence comes first and the keys lie below it, near the terminal. */
+  .part {
+    display: flex;
+    flex-direction: column-reverse;
+    justify-content: flex-end;
+    gap: 0.625rem;
+    min-width: 0;
+    padding-top: 0.25rem;
+  }
+  :global(.js) .part {
+    grid-area: 1 / 1;
+  }
+  .say {
+    max-width: 46ch;
+    font-size: clamp(1.25rem, 1.02rem + 0.95vw, 1.5rem);
+    font-weight: 650;
+    line-height: 1.22;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+  .how {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 0.625rem;
+    min-height: var(--control);
+  }
+  .how[hidden] {
+    display: none;
+  }
+  .how > :global(.icon) {
+    width: 1.75rem;
+    height: 1.75rem;
+  }
+  button.key {
+    cursor: pointer;
+  }
+  /* While an agent waits for an answer, only Enter is offered. */
+  [data-offer='answer'] [data-own='up'] {
+    display: none;
+  }
+  :global(.js) .part:not([data-on]),
+  :global(.js) li:not(:has([aria-current])) .part,
+  :global(.js [data-exploring]) li:not(.free) .part {
+    visibility: hidden;
+  }
+  :global(.js [data-exploring]) .free .part {
+    visibility: visible;
+  }
+
+  /* A tablet: what the hands do, the sentence, and at the end of the same row the controls (Demo.astro). */
+  @media (min-width: 44rem) and (max-width: 59.99rem) {
+    :global(.js) .part {
+      flex-direction: row;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 1rem;
+      min-height: 3.75rem;
+      padding: 0 14.5rem 0 0;
+    }
+  }
+
+  /* With room: one line, what the hands do and then the sentence. The first row leaves its end to the controls. */
+  @media (min-width: 60rem) {
+    .steps {
+      grid-template-columns: auto repeat(4, minmax(0.5rem, 1fr) auto) 12.75rem;
+    }
+    .part {
+      flex-direction: row;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 1rem;
+      min-height: var(--control);
+      padding: 0;
+    }
+    .say {
+      max-width: none;
+    }
+  }
+
+  /* Without JavaScript: a list to read. */
+  :global(html:not(.js)) .steps {
+    grid-template-columns: auto 1fr;
+    gap: 0.5rem 1rem;
+  }
+  :global(html:not(.js)) :is(.step, .detail) {
+    grid-area: auto;
+  }
+  :global(html:not(.js)) .step {
+    align-self: start;
+    pointer-events: none;
+  }
+  :global(html:not(.js)) li::before {
+    display: none;
+  }
+  :global(html:not(.js)) .say {
+    font-size: var(--size-lead);
+  }
+  :global(html:not(.js)) .detail {
+    gap: 0.5rem;
+  }
+
+  @media (max-width: 27rem) {
+    .steps {
+      column-gap: 0.25rem;
+    }
+  }
+  @media (max-width: 21.99rem) {
+    .steps {
+      column-gap: 0.125rem;
+    }
+    .step {
+      gap: 0.25rem;
+    }
+    .n {
+      width: 1.625rem;
+      height: 1.625rem;
+    }
+  }
+  @media (max-width: 59.99rem) {
+    /* The terminal right below shows the same command as it is typed. */
+    :global(.js) .how :global(.line) {
+      display: none;
+    }
+  }
+  @media (max-width: 43.99rem) {
+    /* The row of the keys stays when there are none: the controls stand at its end, and the sentence must not run under them. */
+    .how[hidden] {
+      display: flex;
+      visibility: hidden;
+    }
+    /* On a phone only the current step shows its name; the others are numbers. */
+    :global(.js) .step:not([aria-current]) .name {
+      display: none;
+    }
+  }
+</style>

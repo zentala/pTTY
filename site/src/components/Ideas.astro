@@ -1,0 +1,211 @@
+---
+/**
+ * Four ideas, the value first. Each is a piece of the real thing, a name and one
+ * line, without a box: on this site a box is something you can click. The pieces
+ * are the site's own components, never a second drawing. The keys of the second
+ * idea go down and up in turn.
+ */
+import type { BarLook } from '../lib/bar'
+import Band from './Band.astro'
+import Icon from './Icon.astro'
+import Key from './Key.astro'
+import Tab from './Tab.astro'
+import { doc } from '../lib/links'
+
+/** A piece of the bar as pTTY writes it from 70 columns. */
+const LOOK: BarLook = { cols: 80, icons: true, tabIcons: false }
+---
+
+<Band class="ideas" ghost="logo">
+  <h2 class="hidden">What you get</h2>
+  <ul>
+    <li>
+      <div class="show link" aria-hidden="true">
+        <Icon name="laptop" /><span class="gap"><Icon name="cut" /></span><Icon name="server" /><span class="meter"></span>
+      </div>
+      <h3>The work goes on</h3>
+      <p>Claude Code and Codex keep working. A server restart ends them.</p>
+    </li>
+    <li>
+      <div class="show" aria-hidden="true">
+        <span class="keyboard taps"><Key legend="Ctrl" mod />{[2, 3, 4, 5].map((n, i) => <Key legend={`F${n}`} class={`tap tap-${i}`} />)}</span>
+      </div>
+      <h3>One key per console</h3>
+      <p>Ctrl+F2 opens console&nbsp;2.</p>
+    </li>
+    <li>
+      <div class="show" aria-hidden="true">
+        <span class="bar piece"><Tab n={1} state="here" look={LOOK} /><Tab n={2} state="needs-you" look={LOOK} /><Tab n={3} state="idle" look={LOOK} /></span>
+      </div>
+      <h3>Amber: it waits for you</h3>
+      <p>A program rang the bell. <a href={doc('docs/AGENTS.md') + '#make-the-ai-cli-ring-the-bell'}>Bell settings</a></p>
+    </li>
+    <li>
+      <div class="show" aria-hidden="true">
+        <span class="bar piece"><Tab n={5} state="asleep" look={LOOK} /></span>
+        <Icon name="next" />
+        <span class="bar piece"><Tab n={5} state="here" look={LOOK} /></span>
+      </div>
+      <h3>Asleep until you need it</h3>
+      <p>It starts when you open it.</p>
+    </li>
+  </ul>
+</Band>
+
+<style>
+  ul {
+    display: grid;
+    gap: 2rem 2.5rem;
+  }
+  li {
+    display: grid;
+    align-content: start;
+    gap: 0.25rem;
+    min-width: 0;
+  }
+  .show {
+    container-type: inline-size;
+    min-width: 0;
+    --k: min(2.75rem, 100cqw / 6);
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    height: 4rem;
+    margin-bottom: 0.25rem;
+  }
+  .link :global(.icon) {
+    width: 2.75rem;
+    height: 2.75rem;
+    stroke-width: 1.5;
+  }
+  /* The line between the two machines, broken in the middle. */
+  .gap {
+    display: flex;
+    flex: 0 1 5.5rem;
+    align-items: center;
+    gap: 0.125rem;
+    min-width: 3.5rem;
+  }
+  .gap::before,
+  .gap::after {
+    content: '';
+    flex: 1;
+    border-top: 3px dotted var(--line);
+  }
+  .gap :global(.icon) {
+    width: 1.625rem;
+    height: 1.625rem;
+    stroke-width: 2;
+  }
+  .meter {
+    flex: 0 1 4rem;
+    height: 0.75rem;
+    border-radius: 2px;
+    background: var(--line);
+    overflow: hidden;
+  }
+  .meter::before {
+    content: '';
+    display: block;
+    width: 62%;
+    height: 100%;
+    background: var(--yes);
+  }
+  h3 {
+    font-size: 1.25rem;
+  }
+  /*
+   * Ctrl is held; F2 to F5 go down and up in turn, and each stays the colour of
+   * "you are here" until the next one is pressed. Without motion F2 is the one.
+   */
+  .taps {
+    --beat: 2.4s;
+    --press: round(calc(var(--k) * 0.075), 1px);
+  }
+  .taps :global(.key.mod .top) {
+    animation: hold calc(var(--beat) * 4) infinite;
+  }
+  .taps :global(.tap) {
+    animation: tap-side calc(var(--beat) * 4) infinite both;
+  }
+  .taps :global(.tap .top) {
+    animation: tap-top calc(var(--beat) * 4) infinite both;
+  }
+  .taps :global(.tap-0),
+  .taps :global(.tap-0 .top) {
+    animation-delay: calc(var(--beat) * -3.75);
+  }
+  .taps :global(.tap-1),
+  .taps :global(.tap-1 .top) {
+    animation-delay: calc(var(--beat) * -2.75);
+  }
+  .taps :global(.tap-2),
+  .taps :global(.tap-2 .top) {
+    animation-delay: calc(var(--beat) * -1.75);
+  }
+  .taps :global(.tap-3),
+  .taps :global(.tap-3 .top) {
+    animation-delay: calc(var(--beat) * -0.75);
+  }
+  @keyframes hold {
+    0%,
+    3%,
+    97%,
+    100% {
+      translate: 0 0;
+      filter: none;
+    }
+    5%,
+    95% {
+      translate: 0 var(--press);
+      filter: brightness(0.93);
+    }
+  }
+  @keyframes tap-top {
+    0%,
+    4% {
+      translate: 0 var(--press);
+      background: var(--here);
+      color: var(--on-signal);
+    }
+    7%,
+    25% {
+      translate: 0 0;
+      background: var(--here);
+      color: var(--on-signal);
+    }
+    25.1%,
+    100% {
+      translate: 0 0;
+      background: var(--cap);
+      color: var(--ink);
+    }
+  }
+  @keyframes tap-side {
+    0%,
+    25% {
+      background: var(--here-side);
+    }
+    25.1%,
+    100% {
+      background: var(--cap-side);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .taps :global(.tap-0) {
+      --top: var(--here);
+      --side: var(--here-side);
+      --legend: var(--on-signal);
+    }
+  }
+  @media (min-width: 43.75rem) {
+    ul {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (min-width: 68rem) {
+    ul {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+</style>

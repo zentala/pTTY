@@ -1,0 +1,37 @@
+---
+/** Kit: pictures of keyboard keys, enlarged to check their shape, and at the sizes the pages use. */
+import Chord from '../Chord.astro'
+import Key from '../Key.astro'
+import Spec from './Spec.astro'
+---
+
+<Spec name="Key" file="src/components/Key.astro, src/styles/keys.css">
+  <Fragment slot="note">
+    Only a keyboard key looks like this. The sides are thin and the front is deep. The outer corner is the inner corner
+    plus the rim. The legend stands at the top left.
+  </Fragment>
+  <p><span class="keyboard huge"><Key legend="Ctrl" mod /><Key legend="F2" /><Key legend="F1" state="here" /></span></p>
+  <p>
+    <span class="keyboard big">
+      <Key legend="Ctrl" mod /><Key legend="F1" state="here" /><Key legend="F2" state="needs-you" /><Key legend="F3" /><Key legend="F9" state="asleep" /><Key legend="F4" class="down" />
+    </span>
+  </p>
+  <p class="small soft">Left to right: a modifier, here, needs you, a plain key, asleep, pressed.</p>
+</Spec>
+
+<Spec name="Chord" file="src/components/Chord.astro">
+  <Fragment slot="note">Keys pressed together, in a piece of keyboard. Small in a sentence.</Fragment>
+  <p>Press <Chord keys={['Ctrl', 'F2']} /> to open console&nbsp;2, or <Chord keys={['Ctrl', 'Shift', '←']} /> to go back.</p>
+  <p><Chord keys={['Ctrl', 'F11']} small={false} /></p>
+  <p class="lead">In a line of large text, <Chord keys={['Ctrl', 'F1']} inline /> to <Chord keys={['Ctrl', 'F10']} inline />, the keys have no plate.</p>
+</Spec>
+
+<style>
+  /* On a phone the rows shrink with the screen, so the page keeps its width. */
+  .huge {
+    --k: min(7.5rem, 20vw);
+  }
+  .big {
+    --k: min(3.75rem, 11vw);
+  }
+</style>

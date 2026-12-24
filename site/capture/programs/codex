@@ -1,0 +1,79 @@
+#!/bin/bash
+# Stand-in for the Codex CLI, for recordings only. It prints fixed text in the
+# layout of the real program and runs no command. First it asks for approval and
+# rings the terminal bell, as Codex does when its notifications are set to the
+# bell. After any key it "works" for a moment and then waits at its input field.
+# NOTE(intent): the layout follows the snapshots in the Codex source
+# (codex-rs/tui): the two lines of the session header, "› " before what the user
+# wrote, "• " before what the agent says or ran, "└" before a result, the wording
+# of the approval request, which takes the place of the input field, and under
+# the conversation the input field with its two status lines. The header has no
+# version and the status line no model: a recording should not go out of date.
+printf '\033]2;Migrate billing to v2\007'
+bold=$'\033[1m' soft=$'\033[38;5;245m' sign=$'\033[38;5;37m' off=$'\033[0m'
+read -r rows cols < <(stty size)
+readonly COMMAND='npm run db:migrate'
+readonly WORK_SECONDS=3
+talk=()
+
+# One paragraph into the array named first: a mark before its first line, and
+# lines that wrap under the text.
+wrap() {
+    local -n into=$1
+    local mark=$2 indent=$3 style=$4 line
+    while IFS= read -r line; do
+        into+=("$mark$style${line% }$off")
+        mark=$indent
+    done < <(fold -s -w $((cols - ${#indent} - 1)) <<< "$5")
+}
+
+# The screen: as much of the end of the conversation as fits, and the pane of the
+# program on the last rows. No line end after the last row, or the top row is lost.
+draw() {
+    local pane=("$@") room first i
+    room=$((rows - ${#pane[@]}))
+    first=$((${#talk[@]} > room ? ${#talk[@]} - room : 0))
+    printf '\033[H\033[2J'
+    for ((i = first; i < ${#talk[@]}; i++)); do printf '%s\n' "${talk[i]}"; done
+    for ((i = ${#talk[@]} - first; i < room; i++)); do echo; done
+    for ((i = 0; i < ${#pane[@]}; i++)); do
+        printf '%s' "${pane[i]}"
+        ((i < ${#pane[@]} - 1)) && echo
+    done
+}
+
+question() {
+    local lines=('')
+    wrap lines '  ' '  ' "$bold" 'Would you like to run the following command?'
+    lines+=('' "  \$ $COMMAND" '' '' "$bold› 1. Yes, proceed (y)$off")
+    wrap lines '  ' '     ' '' '2. No, and tell Codex what to do differently (esc)'
+    lines+=('' "  ${soft}Press enter to confirm or esc to cancel$off")
+    draw "${lines[@]}"
+}
+
+# The input field with its placeholder, and the status lines under it.
+field() {
+    draw "$@" '' "$bold›$off ${soft}Ask Codex to do anything$off" '' \
+        "  ${soft}Context 82% left · ~/billing$off" "  ${soft}? for shortcuts$off"
+}
+
+talk+=("  $sign>_$off ${bold}OpenAI Codex$off" "     $soft~/billing$off" '')
+wrap talk '› ' '  ' "$bold" 'Move billing to the v2 client'
+talk+=('')
+wrap talk '• ' '  ' '' 'Switched 14 callers to billing/v2/client.ts'
+talk+=('' "• ${bold}Ran$off npm test" "  $soft└$off 118 passed")
+question
+sleep 1.5
+printf '\a'
+read -rs -n 1
+
+talk+=('')
+wrap talk "$soft✔$off " '  ' '' "You approved codex to run $COMMAND this time"
+for ((second = 0; second < WORK_SECONDS; second++)); do
+    field '' "• ${bold}Running$off $COMMAND" '' "• ${bold}Working$off $soft(${second}s • esc to interrupt)$off"
+    sleep 1
+done
+talk+=('' "• ${bold}Ran$off $COMMAND" "  $soft└$off 3 migrations applied" '')
+wrap talk '• ' '  ' '' 'Billing runs on the v2 client. The tests pass.'
+field
+sleep 9999

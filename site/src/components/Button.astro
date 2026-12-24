@@ -1,0 +1,171 @@
+---
+/**
+ * The one control of the site: a link or a button with a body. At rest it is a
+ * surface with a thin line and a low darker edge below. Under the pointer the
+ * surface goes up a tone and the icon answers. Pressed, it goes down onto its
+ * edge. A key of the keyboard is a picture and looks different: Key.astro.
+ * The look is a set of properties (--b-*): /kit/ shows two other sets beside it.
+ */
+import type { IconName } from '../lib/icons'
+import Icon from './Icon.astro'
+
+interface Props {
+  /** With an address it is a link. */
+  href?: string
+  icon?: IconName
+  /** The main action of its place: filled with ink. */
+  primary?: boolean
+  /** Shows only the icon; this text is what a screen reader says. */
+  label?: string
+  /** The one main action of a whole band: a size larger. */
+  large?: boolean
+  class?: string
+  [attribute: string]: unknown
+}
+const { href, icon, primary = false, label, large = false, class: extra, ...rest } = Astro.props
+const Tag = href ? 'a' : 'button'
+---
+
+<Tag class:list={['button', { primary, large, square: label }, extra]} href={href} type={href ? undefined : 'button'} title={label} {...rest}>
+  {icon && <Icon name={icon} />}
+  {label ? <span class="hidden">{label}</span> : <slot />}
+</Tag>
+
+<style is:global>
+  .button {
+    --b-bg: var(--surface);
+    --b-up: var(--surface-up);
+    --b-down: var(--surface-down);
+    --b-ink: var(--ink);
+    --b-line: var(--line);
+    --b-ledge: var(--ledge);
+    /* How far the body stands above its lower edge, and so how far it goes down. */
+    --b-rise: 2px;
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    box-sizing: border-box;
+    height: var(--control);
+    padding: 0 1rem;
+    border: var(--border) solid var(--b-line);
+    border-radius: var(--radius);
+    background: var(--b-bg);
+    box-shadow: 0 var(--b-rise) 0 var(--b-ledge);
+    color: var(--b-ink);
+    font-weight: 650;
+    line-height: 1;
+    white-space: nowrap;
+    text-decoration: none;
+    cursor: pointer;
+    transition:
+      background-color 0.14s,
+      translate 0.07s,
+      box-shadow 0.07s;
+  }
+  .button.primary {
+    --b-bg: var(--ink);
+    --b-up: color-mix(in srgb, var(--ink) 84%, var(--ground));
+    --b-down: color-mix(in srgb, var(--ink) 72%, var(--ground));
+    --b-ink: var(--ground);
+    --b-line: var(--ink);
+    --b-ledge: light-dark(#000, #85857d);
+  }
+  .button.square {
+    width: var(--control);
+    padding: 0;
+  }
+  .button.large {
+    --b-rise: 3px;
+    height: 3.5rem;
+    padding: 0 1.5rem;
+    font-size: var(--size-lead);
+  }
+  .button .icon {
+    transition:
+      translate 0.2s var(--ease),
+      scale 0.2s var(--ease),
+      rotate 0.2s var(--ease);
+  }
+  .button:hover,
+  .button[data-look='hover'] {
+    background: var(--b-up);
+  }
+  /* The icon answers: it grows a little, or moves the way it points. */
+  .button:is(:hover, [data-look='hover']) .icon {
+    scale: 1.12;
+  }
+  .button:is(:hover, [data-look='hover']) :is(.icon-forward, .icon-next, .icon-play) {
+    translate: 2px 0;
+  }
+  .button:is(:hover, [data-look='hover']) .icon-back {
+    translate: -2px 0;
+  }
+  .button:is(:hover, [data-look='hover']) .icon-install {
+    translate: 0 2px;
+  }
+  .button:is(:hover, [data-look='hover']) .icon-replay {
+    rotate: -50deg;
+  }
+  /* The star is yellow at rest too, inside a darker line that stays visible. */
+  .button .icon-star {
+    fill: var(--star);
+    color: var(--star-line);
+  }
+  /* Pressed: down on its edge, a tone darker. */
+  .button:active,
+  .button[data-look='pressed'] {
+    translate: 0 var(--b-rise);
+    background: var(--b-down);
+    box-shadow: 0 0 0 var(--b-ledge);
+  }
+  .button[data-look='focus'] {
+    outline: 3px solid var(--ink);
+    outline-offset: 3px;
+  }
+  .button:disabled,
+  .button[aria-disabled='true'] {
+    background: var(--b-bg);
+    box-shadow: none;
+    opacity: 0.45;
+    cursor: not-allowed;
+    translate: none;
+  }
+  .button:is(:disabled, [aria-disabled='true']) .icon {
+    scale: none;
+    translate: none;
+    rotate: none;
+  }
+  /* Joined: the group has the corners of one button, and neighbours share a line. */
+  .joined {
+    display: inline-flex;
+  }
+  .joined > .button {
+    border-radius: 0;
+  }
+  .joined > .button + .button {
+    margin-left: calc(-1 * var(--border));
+  }
+  .joined > .button:first-child {
+    border-radius: var(--radius) 0 0 var(--radius);
+  }
+  .joined > .button:last-child {
+    border-radius: 0 var(--radius) var(--radius) 0;
+  }
+  /*
+   * One of a group is chosen: the frame of the group stays where it is. The
+   * chosen button lies lower inside it, a tone darker, with a shadow under its
+   * upper edge. The same while a finger is on one of them.
+   */
+  .joined > .button:is([aria-pressed='true'], [aria-pressed]:active) {
+    translate: none;
+    background: light-dark(var(--b-down), color-mix(in srgb, var(--b-down) 55%, #000));
+    box-shadow:
+      0 var(--b-rise) 0 var(--b-ledge),
+      inset 0 3px 0 light-dark(rgb(0 0 0 / 0.22), rgb(0 0 0 / 0.7));
+  }
+  .joined > .button:is([aria-pressed='true'], [aria-pressed]:active) .icon {
+    translate: 0 1px;
+  }
+</style>

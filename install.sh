@@ -1,12 +1,16 @@
 #!/bin/bash
 # pTTY - One-line installer
-# curl -sSL https://raw.githubusercontent.com/zentala/pTTY/main/install.sh | bash
+# curl -fsSL https://raw.githubusercontent.com/zentala/pTTY/main/install.sh | bash
 
+# With `curl ... | bash` this script is the standard input. The braces around all of it
+# make bash read it to the end first. So no command here can swallow the rest of it, and
+# half a download runs nothing.
+{
 set -e
 umask 022
-trap 'echo "[pTTY] Install failed at line $LINENO — nothing may be partially configured; re-run install.sh after fixing the error above." >&2' ERR
+trap 'echo "[pTTY] Install failed at line $LINENO. pTTY may be half installed: fix the error above, then run the installer again." >&2' ERR
 
-PTTY_VERSION="0.2.1"
+PTTY_VERSION="0.3.0"
 MIN_TMUX_VERSION="3.2"
 
 # Remote files are pinned to a tagged release by default (integrity-verified
@@ -18,7 +22,7 @@ PTTY_REF="${PTTY_REF:-v$PTTY_VERSION}"
 # sha256 of the SHA256SUMS manifest at $PTTY_REF, generated with
 # tools/gen-sha256sums.sh. Every remote-downloaded file is verified against
 # entries in that manifest before it is made executable.
-MANIFEST_SHA256="3beda5d631b1b08446a14625930f2c324eddcedebc286314748eea15519f4dfd"
+MANIFEST_SHA256="b4d4a6a94fcab7d88b461a51d53764274287d260089c67eb87dcbb76ac0de61d"
 
 # Colors for output
 RED='\033[0;31m'
@@ -31,35 +35,64 @@ NC='\033[0m' # No Color
 DRY_RUN=0
 NO_SYSTEMD=0
 UPDATE_MODE=0
-for arg in "$@"; do
-    case "$arg" in
+ICONS=""
+while [ $# -gt 0 ]; do
+    case "$1" in
         --dry-run|-n) DRY_RUN=1 ;;
         --no-systemd) NO_SYSTEMD=1 ;;
         --update|-u) UPDATE_MODE=1 ;;
+        --icons)
+            ICONS="${2:-}"
+            [ "$ICONS" = on ] || [ "$ICONS" = off ] || { echo "--icons must be on or off." >&2; exit 2; }
+            shift ;;
         --version|-V) echo "pTTY v$PTTY_VERSION"; exit 0 ;;
         --help|-h)
             cat <<EOF
-Usage: install.sh [--dry-run] [--update] [--no-systemd] [--version] [--help]
+Usage: install.sh [--dry-run] [--update] [--no-systemd] [--icons on|off] [--version] [--help]
 
   --dry-run     Show what would happen without changing anything
-  --update      Refresh an existing install: skip dependency installs, replace
-                installed files, remove files dropped from the release, reload
-                the live tmux config (sessions keep running)
+  --update      Refresh an existing install: do not install fzf, replace the
+                installed files, delete those of older versions, reload the
+                live tmux config (sessions keep running). An install without
+                the systemd service stays without it.
   --no-systemd  Skip systemd user service setup and create sessions directly
+  --icons on|off  Icons in the status bar. Without this a new install asks, and
+                leaves them off when nobody can answer
   --version     Print version and exit
   --help        This help
 
 One-liner install:
-  curl -sSL https://raw.githubusercontent.com/zentala/pTTY/main/install.sh | bash
+  curl -fsSL https://raw.githubusercontent.com/zentala/pTTY/main/install.sh | bash
 EOF
             exit 0
             ;;
     esac
+    shift
 done
 
 # Configuration
 INSTALL_DIR="$HOME/.tmux-persistent-console"
 BIN_DIR="$HOME/bin"
+UNIT="$HOME/.config/systemd/user/tmux-console.service"
+[ "$UPDATE_MODE" -eq 0 ] || [ ! -f "$INSTALL_DIR/.no-systemd" ] || NO_SYSTEMD=1
+
+# What goes into $INSTALL_DIR. Keep tools/gen-sha256sums.sh in step.
+FILES=(
+    setup.sh connect.sh tmux.conf tmux-console.service uninstall.sh safe-exit.sh leave.sh login.sh
+    help-reference.sh status-format-v4.tmux mission-control.sh popup.sh
+    restart-confirm.sh restart-session.sh ptty doctor.sh
+    lib/session-list.sh lib/ptty-common.sh lib/ptty-list.sh lib/ptty-read.sh
+    lib/ptty-send.sh lib/ptty-wait.sh lib/ptty-set.sh lib/config.sh
+    lib/rc-files.sh lib/changed-files.sh lib/tmux-conf.sh lib/commands.sh
+    lib/ptty-update.sh
+)
+# What earlier versions put there. An upgrade deletes these.
+RETIRED=(
+    click-session.sh console-help.sh console-help-old-backup.sh help-console.sh
+    help-console-old-backup.sh shortcuts-popup.sh status-bar.sh status-bar-legacy.sh
+    status-format-v3.tmux theme-config.sh
+    tui/tui-core.sh tui/tui-dialogs.sh tui/tui-list.sh tui/tui-menu.sh tui/tui-status.sh
+)
 
 echo -e "${BLUE}==================================="
 echo -e "  pTTY INSTALLER v$PTTY_VERSION"
@@ -68,137 +101,71 @@ echo ""
 
 if [ "$DRY_RUN" -eq 1 ]; then
     echo -e "${YELLOW}DRY-RUN MODE — would perform:${NC}"
-    echo "  0. Request sudo up front if package installs are needed"
-    echo "  1. Install missing deps:           tmux, fzf, gum (via apt/yum/pacman/brew)"
+    echo "  1. Install missing deps:           tmux, fzf (via apt/yum/pacman/brew, with sudo)"
     echo "  2. Create directories:             $INSTALL_DIR, $BIN_DIR"
-    echo "  3. Copy scripts:                   src/* → $INSTALL_DIR/"
-    echo "  4. Install tmux.conf:              $INSTALL_DIR/tmux.conf → ~/.tmux.conf (backup made)"
-    echo "  5. Add PATH + safe-exit hooks to:  ~/.bashrc, ~/.zshrc"
+    echo "  3. Copy scripts:                   src/* → $INSTALL_DIR/, and ask whether your terminal shows icons"
+    echo "  4. Install tmux.conf:              $INSTALL_DIR/tmux.conf → ~/.tmux.conf (your own is kept)"
+    echo "  5. Add PATH + safe-exit hooks to:  ~/.bashrc, ~/.zshrc, ~/.zshenv; ~/.profile when it skips ~/.bashrc"
     echo "  6. Install systemd user service:   ~/.config/systemd/user/tmux-console.service"
-    echo "  7. Enable user lingering:          loginctl enable-linger \$USER"
+    echo "  7. Enable user lingering:          loginctl enable-linger \$USER, with sudo if it must be"
     echo "  8. Enable + start service:         systemctl --user enable --now tmux-console.service"
-    echo "  9. Verify service is active and console-1..console-10 exist"
+    echo "  9. Verify that the service is active and its consoles run"
     echo ""
-    echo "With --no-systemd: skip steps 6-8 and create sessions directly."
+    echo "With --no-systemd, or where a service cannot keep your programs after a logout:"
+    echo "skip steps 6-8 and start the consoles directly."
     echo ""
     echo "To actually install, re-run without --dry-run."
     exit 0
 fi
 
-# Warn if a legacy install layout is still around
-if [ -d "$HOME/.vps/sessions" ]; then
-    echo -e "${YELLOW}⚠️  Legacy install detected at ~/.vps/sessions${NC}"
-    echo -e "${YELLOW}   You can safely remove it after this install finishes:${NC}"
-    echo -e "${YELLOW}     rm -rf ~/.vps/sessions${NC}"
-    echo ""
-fi
-
 # Detect container / CI environments.
 CONTAINER_CI=0
-SKIP_TUI_DEPS=0
+SKIP_FZF=0
 if [ -f /.dockerenv ] || [ -n "${CI:-}" ] || [ -n "${CONTAINER:-}" ]; then
     CONTAINER_CI=1
-    SKIP_TUI_DEPS=1
-    echo -e "${YELLOW}📦 Container/CI environment detected — skipping optional TUI deps (gum, fzf)${NC}"
-    echo -e "${YELLOW}   Set SKIP_TUI_DEPS=0 to force install them.${NC}"
+    SKIP_FZF=1
+    echo -e "${YELLOW}📦 Container/CI environment detected — fzf is not installed for you${NC}"
 fi
 
 if [ "$UPDATE_MODE" -eq 1 ]; then
-    SKIP_TUI_DEPS=1
+    SKIP_FZF=1
     echo -e "${YELLOW}🔄 Update mode — refreshing installed files, dependencies untouched${NC}"
 fi
+! command -v fzf &> /dev/null || SKIP_FZF=1
 
-# Request sudo up front (once) if a later step is going to need it, instead of
-# prompting mid-install. Only ask when a package manager install is actually
-# on the path: tmux missing, or TUI deps (fzf/gum, apt/snap) will be installed.
-NEEDS_SUDO=0
-if [[ "$OSTYPE" != "darwin"* ]]; then
-    if ! command -v tmux &> /dev/null; then
-        NEEDS_SUDO=1
-    fi
-    if [ "$SKIP_TUI_DEPS" -eq 0 ]; then
-        NEEDS_SUDO=1
-    fi
-fi
+as_root() { if [ "$(id -u)" -eq 0 ]; then "$@"; else sudo "$@"; fi; }
 
-if [ "$NEEDS_SUDO" -eq 1 ]; then
-    # Files downloaded below (gum tarball, remote pTTY scripts) are sha256
-    # verified before use — sudo only ever installs or moves checked bytes.
-    echo -e "${YELLOW}🔑 This install needs sudo to install missing packages (tmux/fzf/gum) via your package manager.${NC}"
-    if [ -t 0 ]; then
-        sudo -v || { echo -e "${RED}❌ sudo access is required but was not granted.${NC}"; exit 1; }
+# The package managers must not ask: nobody may be there to answer.
+install_package() {
+    if [[ "$OSTYPE" == darwin* ]]; then
+        brew install "$1"
+    elif command -v apt-get > /dev/null; then
+        as_root apt-get update || true # one broken source is no reason to stop
+        as_root apt-get install -y "$1"
+    elif command -v yum > /dev/null; then
+        as_root yum install -y "$1"
+    elif command -v pacman > /dev/null; then
+        as_root pacman -S --noconfirm "$1"
     else
-        echo -e "${YELLOW}⚠️  No TTY detected (e.g. curl | bash) — sudo may prompt and fail non-interactively.${NC}"
-        echo -e "${YELLOW}   If a package install below fails, clone the repo and run ./install.sh directly:${NC}"
-        echo -e "${YELLOW}     git clone https://github.com/zentala/pTTY.git && cd pTTY && ./install.sh${NC}"
+        return 1
     fi
-fi
+}
 
-# Check if tmux is installed
 if ! command -v tmux &> /dev/null; then
-    echo -e "${YELLOW}📦 Installing tmux...${NC}"
-    if [[ "$OSTYPE" == "linux-gnu"* ]]; then
-        if command -v apt-get &> /dev/null; then
-            sudo apt-get update && sudo apt-get install -y tmux || {
-                echo -e "${RED}❌ apt-get install tmux failed. Fix apt (network/sources) and re-run, or: sudo apt-get install -y tmux${NC}"
-                exit 1
-            }
-        elif command -v yum &> /dev/null; then
-            sudo yum install -y tmux || {
-                echo -e "${RED}❌ yum install tmux failed. Fix yum repos and re-run, or: sudo yum install -y tmux${NC}"
-                exit 1
-            }
-        elif command -v pacman &> /dev/null; then
-            sudo pacman -S tmux || {
-                echo -e "${RED}❌ pacman install tmux failed. Fix pacman and re-run, or: sudo pacman -S tmux${NC}"
-                exit 1
-            }
-        else
-            echo -e "${RED}❌ Cannot install tmux automatically. Please install tmux manually.${NC}"
-            exit 1
-        fi
-    elif [[ "$OSTYPE" == "darwin"* ]]; then
-        if command -v brew &> /dev/null; then
-            brew install tmux || {
-                echo -e "${RED}❌ brew install tmux failed. Fix Homebrew and re-run, or: brew install tmux${NC}"
-                exit 1
-            }
-        else
-            echo -e "${RED}❌ Please install tmux using Homebrew: brew install tmux${NC}"
-            exit 1
-        fi
+    echo -e "${YELLOW}📦 Installing tmux. sudo may ask for your password.${NC}"
+    if ! install_package tmux || ! command -v tmux > /dev/null; then
+        echo -e "${RED}❌ tmux could not be installed. Install it with your package manager, then run this again.${NC}"
+        exit 1
     fi
     echo -e "${GREEN}✅ Tmux installed successfully${NC}"
 fi
 
-tmux_version_ge() {
-    local actual="$1"
-    local required="$2"
-    local actual_major actual_minor required_major required_minor
-
-    actual="${actual#tmux }"
-    actual="${actual%%[!0-9.]*}"
-    required="${required%%[!0-9.]*}"
-
-    actual_major="${actual%%.*}"
-    actual_minor="${actual#*.}"
-    actual_minor="${actual_minor%%.*}"
-    required_major="${required%%.*}"
-    required_minor="${required#*.}"
-    required_minor="${required_minor%%.*}"
-
-    actual_minor="${actual_minor:-0}"
-    required_minor="${required_minor:-0}"
-    actual_major="${actual_major:-0}"
-    required_major="${required_major:-0}"
-
-    if [ "$actual_major" -gt "$required_major" ]; then
-        return 0
-    fi
-    if [ "$actual_major" -eq "$required_major" ] && [ "$actual_minor" -ge "$required_minor" ]; then
-        return 0
-    fi
-    return 1
+tmux_version_ge() { # <what tmux -V prints> <major.minor>
+    # A build from source calls itself "tmux master", "next-3.6" or "openbsd-7.8".
+    [[ ! "$1" =~ ^tmux\ [a-z] ]] || return 0
+    [[ "$1" =~ ([0-9]+)\.([0-9]+) ]] || return 1
+    local major="${BASH_REMATCH[1]}" minor="${BASH_REMATCH[2]}"
+    [ "$major" -gt "${2%.*}" ] || { [ "$major" -eq "${2%.*}" ] && [ "$minor" -ge "${2#*.}" ]; }
 }
 
 TMUX_VERSION="$(tmux -V 2>/dev/null || true)"
@@ -210,156 +177,42 @@ if ! tmux_version_ge "$TMUX_VERSION" "$MIN_TMUX_VERSION"; then
 fi
 echo -e "${GREEN}✅ tmux version OK: $TMUX_VERSION${NC}"
 
-# Install TUI tools (gum, fzf)
-echo -e "${YELLOW}🎨 Installing TUI enhancements...${NC}"
-
-if [ "$SKIP_TUI_DEPS" -eq 1 ]; then
-    echo -e "${YELLOW}  ⏭️  Skipping TUI deps (container/CI mode)${NC}"
-else
-
-# Install fzf (fuzzy finder)
-if ! command -v fzf &> /dev/null; then
-    echo -e "${YELLOW}  Installing fzf...${NC}"
-    if [[ "$OSTYPE" == "linux-gnu"* ]]; then
-        if command -v apt-get &> /dev/null; then
-            sudo apt-get install -y fzf
-        elif command -v yum &> /dev/null; then
-            sudo yum install -y fzf
-        elif command -v pacman &> /dev/null; then
-            sudo pacman -S fzf
-        else
-            echo -e "${YELLOW}  ⚠️  fzf not available in package manager, trying git install...${NC}"
-            echo -e "${YELLOW}  ⚠️  unpinned: cloning fzf's default branch tip, not a tagged release${NC}"
-            git clone --depth 1 https://github.com/junegunn/fzf.git ~/.fzf && ~/.fzf/install --bin
-        fi
-    elif [[ "$OSTYPE" == "darwin"* ]]; then
-        if command -v brew &> /dev/null; then
-            brew install fzf
-        fi
+# fzf draws the manager (F11). Everything else works without it, so a system that does
+# not have it, or a user without sudo, still gets pTTY.
+if [ "$SKIP_FZF" -eq 0 ]; then
+    echo -e "${YELLOW}📦 Installing fzf. sudo may ask for your password.${NC}"
+    if ! install_package fzf || ! command -v fzf > /dev/null; then
+        echo -e "${YELLOW}⚠️  fzf could not be installed. Only the manager, Ctrl+F11, needs it; the rest of pTTY works.${NC}"
+        echo -e "${YELLOW}   To add it later: https://github.com/junegunn/fzf#installation${NC}"
     fi
-    [ -f ~/.fzf.bash ] && source ~/.fzf.bash
-    echo -e "${GREEN}  ✅ fzf installed${NC}"
-else
-    echo -e "${GREEN}  ✅ fzf already installed${NC}"
 fi
 
-# Install gum (modern TUI)
-# Pinned to v0.14.0; sha256 taken from the release's own checksums.txt
-# (https://github.com/charmbracelet/gum/releases/download/v0.14.0/checksums.txt).
-GUM_VERSION="0.14.0"
-GUM_TARBALL="gum_${GUM_VERSION}_Linux_x86_64.tar.gz"
-GUM_SHA256="bf93c39d706fbb48883d983b3a71cd8b1617599a70204953573b66ed0c133630"
+# Every file goes to a private folder first. So a download that fails or does not
+# match its hash leaves the installed version as it was.
+command -v sha256sum > /dev/null || sha256sum() { shasum -a 256 "$@"; } # macOS
+STAGE="$(mktemp -d)"
+trap 'rm -rf "$STAGE"' EXIT
+mkdir "$STAGE/lib"
 
-download_gum_tarball() {
-    # Stage in a private, unpredictable directory (0700) instead of fixed /tmp
-    # paths. This keeps the sha256-verified artifact and the extracted binary
-    # out of reach of other local users: on a shared host, predictable /tmp
-    # names let an attacker win a race between extraction and the privileged
-    # `sudo mv`, substituting their own binary into /usr/local/bin (CWE-377).
-    local staging
-    staging="$(mktemp -d)" || return 1
-    # shellcheck disable=SC2064
-    trap "rm -rf '$staging'" RETURN
-
-    local dest="$staging/gum.tar.gz"
-    if ! wget -q "https://github.com/charmbracelet/gum/releases/download/v${GUM_VERSION}/${GUM_TARBALL}" -O "$dest"; then
-        echo -e "${RED}  ❌ Failed to download $GUM_TARBALL${NC}"
-        return 1
-    fi
-    local actual_sha256
-    actual_sha256="$(sha256sum "$dest" | awk '{print $1}')"
-    if [ "$actual_sha256" != "$GUM_SHA256" ]; then
-        echo -e "${RED}  ❌ sha256 mismatch for $GUM_TARBALL${NC}"
-        echo -e "${RED}     expected: $GUM_SHA256${NC}"
-        echo -e "${RED}     actual:   $actual_sha256${NC}"
-        return 1
-    fi
-    tar -xzf "$dest" -C "$staging"
-    sudo mv "$staging/gum" /usr/local/bin/
-}
-
-if ! command -v gum &> /dev/null; then
-    echo -e "${YELLOW}  Installing gum...${NC}"
-    if [[ "$OSTYPE" == "linux-gnu"* ]]; then
-        # Try snap first (most modern systems)
-        if command -v snap &> /dev/null; then
-            sudo snap install gum 2>/dev/null || {
-                # Fallback to manual install
-                echo -e "${YELLOW}  ⚠️  snap failed, trying manual install...${NC}"
-                download_gum_tarball || echo -e "${YELLOW}  ⚠️  gum manual install failed, will use fallback TUI${NC}"
-            }
-        elif command -v apt-get &> /dev/null; then
-            # Debian/Ubuntu - manual install
-            download_gum_tarball || echo -e "${YELLOW}  ⚠️  gum manual install failed, will use fallback TUI${NC}"
-        else
-            echo -e "${YELLOW}  ⚠️  gum installation not available, will use fallback TUI${NC}"
-        fi
-    elif [[ "$OSTYPE" == "darwin"* ]]; then
-        if command -v brew &> /dev/null; then
-            brew install gum
-        fi
-    fi
-
-    if command -v gum &> /dev/null; then
-        echo -e "${GREEN}  ✅ gum installed${NC}"
-    else
-        echo -e "${YELLOW}  ⚠️  gum not installed, TUI will fallback to fzf/whiptail${NC}"
-    fi
-else
-    echo -e "${GREEN}  ✅ gum already installed${NC}"
-fi
-fi # end SKIP_TUI_DEPS block
-
-# Create directories
-echo -e "${YELLOW}📁 Creating directories...${NC}"
-mkdir -p "$INSTALL_DIR" "$BIN_DIR"
-
-# Resolve source location: if we are running from inside a cloned repo with src/,
-# treat THAT as the source. If $PWD already IS $INSTALL_DIR (common: user cloned to
-# ~/.tmux-persistent-console then ran ./install.sh), skip the copy step entirely —
-# copying src/* over the repo root just creates phantom "modified" duplicates.
 REPO_ROOT="$(pwd)"
-
-if [ -d "$REPO_ROOT/src" ]; then
-    if [ "$REPO_ROOT" = "$INSTALL_DIR" ]; then
-        # The clone doubles as the runtime dir: tmux.conf references flat
-        # files at the repo root, so src/ must be copied over them or the
-        # runtime silently keeps running the previous version. The root
-        # copies show up as untracked files in the clone — expected.
-        echo -e "${YELLOW}📋 Install dir is a git clone — refreshing flat runtime files from src/${NC}"
-        cp -r "$REPO_ROOT/src/"* "$INSTALL_DIR/"
-        if [ -f "$REPO_ROOT/scripts/doctor.sh" ]; then
-            cp "$REPO_ROOT/scripts/doctor.sh" "$INSTALL_DIR/doctor.sh"
-        fi
-    else
-        echo -e "${YELLOW}📋 Copying local files from $REPO_ROOT/src to $INSTALL_DIR${NC}"
-        cp -r "$REPO_ROOT/src/"* "$INSTALL_DIR/"
-        if [ -d "$REPO_ROOT/src/tui" ]; then
-            mkdir -p "$INSTALL_DIR/tui"
-            cp -r "$REPO_ROOT/src/tui/"* "$INSTALL_DIR/tui/"
-        fi
-        if [ -d "$REPO_ROOT/src/lib" ]; then
-            mkdir -p "$INSTALL_DIR/lib"
-            cp -r "$REPO_ROOT/src/lib/"* "$INSTALL_DIR/lib/"
-        fi
-        if [ -f "$REPO_ROOT/scripts/doctor.sh" ]; then
-            cp "$REPO_ROOT/scripts/doctor.sh" "$INSTALL_DIR/doctor.sh"
-        fi
-    fi
+if [ -f "$REPO_ROOT/src/tmux-console.service" ]; then
+    echo -e "${YELLOW}📋 Copying files from $REPO_ROOT${NC}"
+    fetch() { cp "$REPO_ROOT/$1" "$2"; }
 else
     # Remote installation (curl-piped install with no local checkout)
     REPO_URL_BASE="https://raw.githubusercontent.com/zentala/pTTY/$PTTY_REF"
     echo -e "${YELLOW}⬇️  Downloading files from ${REPO_URL_BASE}${NC}"
 
     # Fetch and pin-verify the manifest itself before trusting any entry in it.
-    MANIFEST_FILE="$(mktemp)"
+    MANIFEST_FILE="$STAGE/SHA256SUMS"
     if ! curl -fsSL "$REPO_URL_BASE/SHA256SUMS" -o "$MANIFEST_FILE"; then
         echo -e "${RED}❌ Failed to download SHA256SUMS from $REPO_URL_BASE/SHA256SUMS${NC}"
-        echo -e "${RED}   Most likely the release ref '$PTTY_REF' does not exist on GitHub or${NC}"
-        echo -e "${RED}   does not contain SHA256SUMS. Please report this at:${NC}"
+        echo -e "${YELLOW}   Either the network is down, or a new release may be on its way.${NC}"
+        echo -e "${YELLOW}   Check your connection and try again in a few minutes.${NC}"
+        echo -e "${RED}   If it still fails after that, please report it at:${NC}"
         echo -e "${RED}     https://github.com/zentala/pTTY/issues${NC}"
         echo -e "${YELLOW}   Workaround (dev install, tracks branch tip):${NC}"
-        echo -e "${YELLOW}     curl -sSL https://raw.githubusercontent.com/zentala/pTTY/main/install.sh | PTTY_REF=main bash${NC}"
+        echo -e "${YELLOW}     curl -fsSL https://raw.githubusercontent.com/zentala/pTTY/main/install.sh | PTTY_REF=main bash${NC}"
         exit 1
     fi
     ACTUAL_MANIFEST_SHA256="$(sha256sum "$MANIFEST_FILE" | awk '{print $1}')"
@@ -390,217 +243,226 @@ else
         return 0
     }
 
-    for f in \
-        setup.sh connect.sh tmux.conf tmux-console.service uninstall.sh \
-        safe-exit.sh console-help.sh help-reference.sh \
-        status-format-v4.tmux \
-        theme-config.sh mission-control.sh shortcuts-popup.sh \
-        click-session.sh restart-confirm.sh restart-session.sh; do
-        if ! curl -fsSL "$REPO_URL_BASE/src/$f" -o "$INSTALL_DIR/$f"; then
-            echo -e "${RED}❌ Failed to download $f from $REPO_URL_BASE/src/$f${NC}"
-            exit 1
+    fetch() {
+        if ! curl -fsSL "$REPO_URL_BASE/$1" -o "$2"; then
+            echo -e "${RED}❌ Failed to download $REPO_URL_BASE/$1${NC}"
+            return 1
         fi
-        verify_sha256 "$INSTALL_DIR/$f" "src/$f" "$MANIFEST_FILE" || exit 1
-    done
-
-    mkdir -p "$INSTALL_DIR/tui"
-    for f in tui-core.sh tui-menu.sh tui-dialogs.sh tui-list.sh tui-status.sh; do
-        if ! curl -fsSL "$REPO_URL_BASE/src/tui/$f" -o "$INSTALL_DIR/tui/$f"; then
-            echo -e "${RED}❌ Failed to download tui/$f${NC}"
-            exit 1
-        fi
-        verify_sha256 "$INSTALL_DIR/tui/$f" "src/tui/$f" "$MANIFEST_FILE" || exit 1
-    done
-
-    mkdir -p "$INSTALL_DIR/lib"
-    for f in session-list.sh; do
-        if ! curl -fsSL "$REPO_URL_BASE/src/lib/$f" -o "$INSTALL_DIR/lib/$f"; then
-            echo -e "${RED}❌ Failed to download lib/$f${NC}"
-            exit 1
-        fi
-        verify_sha256 "$INSTALL_DIR/lib/$f" "src/lib/$f" "$MANIFEST_FILE" || exit 1
-    done
-
-    if ! curl -fsSL "$REPO_URL_BASE/scripts/doctor.sh" -o "$INSTALL_DIR/doctor.sh"; then
-        echo -e "${RED}❌ Failed to download scripts/doctor.sh${NC}"
-        exit 1
-    fi
-    verify_sha256 "$INSTALL_DIR/doctor.sh" "scripts/doctor.sh" "$MANIFEST_FILE" || exit 1
-
-    rm -f "$MANIFEST_FILE"
+        verify_sha256 "$2" "$1" "$MANIFEST_FILE"
+    }
 fi
 
-# Source location used by the rest of the installer (systemd service etc.)
-SRC_DIR="$INSTALL_DIR"
-if [ "$REPO_ROOT" != "$INSTALL_DIR" ] && [ -d "$REPO_ROOT/src" ]; then
-    SRC_DIR="$INSTALL_DIR"   # already copied above
-fi
+for f in "${FILES[@]}"; do
+    case "$f" in doctor.sh) from="scripts/$f" ;; *) from="src/$f" ;; esac
+    fetch "$from" "$STAGE/$f" || exit 1
+done
+chmod +x "$STAGE"/*.sh "$STAGE/ptty"
 
-# Retire files that are no longer part of the release. Anything *.sh/*.tmux
-# at the install root that this installer did not just put there is a
-# leftover from an older version (e.g. status-bar-legacy.sh) — stale copies
-# confuse debugging and keep dead code executable. Moved to a .trash dir
-# rather than deleted, in case the user parked something of their own here.
-# Skipped when the install dir is a git clone (dev setup — git manages it).
-if [ ! -d "$INSTALL_DIR/.git" ]; then
-    KNOWN_ROOT_FILES=" setup.sh connect.sh tmux.conf tmux-console.service uninstall.sh \
-safe-exit.sh console-help.sh help-reference.sh status-format-v4.tmux \
-theme-config.sh mission-control.sh shortcuts-popup.sh click-session.sh \
-restart-confirm.sh restart-session.sh doctor.sh install.sh "
-    TRASH_DIR="$INSTALL_DIR/.trash-$(date +%Y%m%d_%H%M%S)"
-    for f in "$INSTALL_DIR"/*.sh "$INSTALL_DIR"/*.tmux; do
-        [ -f "$f" ] || continue
-        base="$(basename "$f")"
-        case "$KNOWN_ROOT_FILES" in
-            *" $base "*) ;;
-            *)
-                mkdir -p "$TRASH_DIR"
-                mv "$f" "$TRASH_DIR/$base"
-                echo -e "${YELLOW}🧹 Retired stale file: $base → ${TRASH_DIR#"$HOME"/}/${NC}"
-                ;;
-        esac
-    done
-fi
+KEPT=() # the libraries fill it for the uninstaller
+# shellcheck source=src/lib/changed-files.sh
+source "$STAGE/lib/changed-files.sh"
+# shellcheck source=src/lib/tmux-conf.sh
+source "$STAGE/lib/tmux-conf.sh"
+# shellcheck source=src/lib/commands.sh
+source "$STAGE/lib/commands.sh"
+# shellcheck source=src/lib/rc-files.sh
+source "$STAGE/lib/rc-files.sh"
+# shellcheck source=src/lib/config.sh
+source "$STAGE/lib/config.sh"
 
-# Make scripts executable
-chmod +x "$INSTALL_DIR"/*.sh
-
-# Backup existing tmux config
-if [ -f "$HOME/.tmux.conf" ]; then
-    echo -e "${YELLOW}💾 Backing up existing tmux config...${NC}"
-    cp "$HOME/.tmux.conf" "$HOME/.tmux.conf.backup.$(date +%Y%m%d_%H%M%S)"
-fi
-
-# Install tmux configuration
-echo -e "${YELLOW}⚙️  Installing tmux configuration...${NC}"
-echo "# tmux-persistent-console config" > "$HOME/.tmux.conf"
-cat "$INSTALL_DIR/tmux.conf" >> "$HOME/.tmux.conf"
-
-# Create convenient commands
-echo -e "${YELLOW}🔗 Creating command aliases...${NC}"
-
-# Create setup command
-cat > "$BIN_DIR/setup-console-sessions" << 'EOF'
-#!/bin/bash
-exec ~/.tmux-persistent-console/setup.sh "$@"
-EOF
-
-# Create connect command
-cat > "$BIN_DIR/connect-console" << 'EOF'
-#!/bin/bash
-exec ~/.tmux-persistent-console/connect.sh "$@"
-EOF
-
-# Create console help command
-cat > "$BIN_DIR/console-help" << 'EOF'
-#!/bin/bash
-exec ~/.tmux-persistent-console/console-help.sh "$@"
-EOF
-
-# Create doctor command
-cat > "$BIN_DIR/ptty-doctor" << 'EOF'
-#!/bin/bash
-exec ~/.tmux-persistent-console/doctor.sh "$@"
-EOF
-
-# Create uninstall command
-cat > "$BIN_DIR/uninstall-console" << 'EOF'
-#!/bin/bash
-exec ~/.tmux-persistent-console/uninstall.sh "$@"
-EOF
-
-chmod +x "$BIN_DIR"/*
-
-# Add PATH + safe-exit hooks to an rc file, idempotently. Guards on a marker
-# comment in the FILE (not the current process's $PATH) so a fresh curl|bash
-# re-run never duplicates the block. Also migrates the old unmarked block
-# (pre-marker installs), identified by its distinctive first comment line.
-RC_MARKER_START="# >>> pTTY >>>"
-RC_MARKER_END="# <<< pTTY <<<"
-
-append_rc_block() {
-    local rc_file="$1"
-    [ -f "$rc_file" ] || return 0
-
-    if grep -qF "$RC_MARKER_START" "$rc_file"; then
-        return 0
-    fi
-
-    # Migrate the old unmarked block left by installs before the marker existed.
-    if grep -qF "# tmux-persistent-console" "$rc_file"; then
-        sed -i '/^# tmux-persistent-console$/,+2d' "$rc_file"
-        sed -i '/^# Safe exit wrapper for tmux sessions$/,+1d' "$rc_file"
-    fi
-
-    {
-        echo ""
-        echo "$RC_MARKER_START"
-        echo "export PATH=\"\$HOME/bin:\$PATH\""
-        echo "[ -f ~/.tmux-persistent-console/safe-exit.sh ] && source ~/.tmux-persistent-console/safe-exit.sh"
-        echo "$RC_MARKER_END"
-    } >> "$rc_file"
+# Makes a folder and its parents.
+make_folder() {
+    [ ! -d "$1" ] || return 0
+    make_folder "$(dirname "$1")"
+    note_new "$1"
+    mkdir "$1"
 }
 
-echo -e "${YELLOW}🛤️  Ensuring $BIN_DIR is on PATH...${NC}"
-append_rc_block "$HOME/.bashrc"
-append_rc_block "$HOME/.zshrc"
+# The first versions ran from ~/.vps/sessions. Links and a service that still point
+# there start nothing.
+repair_old_install() {
+    local link
+    for link in "$BIN_DIR"/*; do
+        if links_to_old_install "$link" && [ ! -e "$link" ]; then
+            rm -f "$link"
+            echo "   Removed a dead link: ~${link#"$HOME"}"
+        fi
+    done
+    if links_to_old_install "$UNIT" || grep -qs '/\.vps/sessions/' "$UNIT"; then
+        systemctl --user disable tmux-console.service 2>/dev/null || true
+        rm -f "$UNIT" "$HOME"/.config/systemd/user/*.wants/tmux-console.service
+        echo "   Removed the service of an old version"
+    fi
+}
 
-# Add to current session
+# Anything else in the folder may be the user's and stays.
+delete_retired_files() {
+    local f folder
+    for folder in "$INSTALL_DIR" "$INSTALL_DIR"/.trash-*; do
+        for f in "${RETIRED[@]}"; do rm -f "$folder/$f"; done
+    done
+    rmdir "$INSTALL_DIR/tui" "$INSTALL_DIR"/.trash-* 2>/dev/null || true
+}
+
+# SHA256SUMS of 0.2.1, with the names that the files have in the install folder.
+hashes_of_0_2_1() {
+    cat << 'EOF'
+75053b88ff586b45fe1a439c17f667b383914cc801ff33a96621b9aa9ee8faff  setup.sh
+c5613255390e874056af0e808d80ede5d4757f54966dd03aa42911f569f57ff0  connect.sh
+151140bcf66bda4daedca4c1d3276e45c11d8f857caba98bdc9a4098b5ad8321  tmux.conf
+3f5463e2e83fb8f7e2d869772aa212d5732432d61b65e1f3e50a477f23fceafd  tmux-console.service
+e89d413c2816630637e624244b1304b20b524d347bbf28ce886e269520c30cc4  uninstall.sh
+a9b40cfcd0badbc1573594670e5cbf96eaedb85c386fd6b77f49beddb10540eb  safe-exit.sh
+f4eaa764f0982021550d510405877110bc280e0e47df4695146496c1d2d80f51  console-help.sh
+2300e7a6d34f9b171ae2ea73dd6d200a5eb4da0e5ac94de61a23f714ed887f45  help-reference.sh
+12682b96c74208f55a8328c49ef6db6d88349108baac10e53818e5dcfe6e4b84  status-format-v4.tmux
+80911f68ac6aef6de11e820c73953010aa1cca2de71e6666d8e51eecd2b245d3  theme-config.sh
+6e2b4d534ac6e8d87b6348414a0f0900494c7b3a4d4aa7e6fa5cb72a24dc2a9f  mission-control.sh
+a9cd40be824f75e5f0dc4f951b6d21f30e5f29df02af6af0ce255592f6c2743d  shortcuts-popup.sh
+dadd81876ff6da72189178abbbd91d774ebba31bb820cfe5ef624ee97063be62  click-session.sh
+fefce2aa5194ceac7eaf62215064ba50e76186060dc6ab679d283187242806b6  restart-confirm.sh
+9df571d2fd8b0d742aee696c6ebfce081102623f80c3d1b299f6e0343f210cad  restart-session.sh
+fde116b5bb1626249555386d6dd40df1f3b3818e4e717cf42d87747c843b3b67  tui/tui-core.sh
+cc83521ae37db05b72977eef39619e216fa33cb7e61834890811a717c302b254  tui/tui-menu.sh
+37cc2b7e9d8f87bbba4cd14b93c846bb8b65bc625912b36c32c3348db3da417c  tui/tui-dialogs.sh
+d8b9d10441e84d813219716c53f64107aceb6effb0e93562864a8270459ac306  tui/tui-list.sh
+62ef32464bd63469f989120391c85859ecdf80bb900bdc9409b1e96abf88d9c7  tui/tui-status.sh
+436017a78d9d8ff02d3d75c4d3e3e93acd8ed0548e0a949338c3de77594ebf41  lib/session-list.sh
+0f2f54d5a3197d87b9277d02aa1a5896d489b437a3dfe33b777880e31ed305d7  doctor.sh
+EOF
+}
+
+# Sets ICONS, or leaves it empty when there is nothing to change. A terminal cannot
+# tell which font it has, so only a person knows.
+choose_icons() {
+    local bar="$INSTALL_DIR/status-format-v4.tmux" answer
+    [ -z "$ICONS" ] && [ -z "$(config_value icons)" ] || return 0
+    if [ -f "$bar" ]; then
+        # Older versions always had icons, and nobody loses them.
+        grep -q @ptty_icons "$bar" || ICONS=on
+    elif [ -z "${CI:-}" ] && { : < /dev/tty; } 2> /dev/null; then
+        printf '\n   󰢩\n\nDo you see a small screen here? (If not, pTTY uses plain characters.) [y/N] ' > /dev/tty
+        read -r -t 60 answer < /dev/tty || echo > /dev/tty
+        case "$answer" in [yY]*) ICONS=on ;; *) ICONS=off ;; esac
+        echo "   Icons are $ICONS. You can change this later: ptty set icons on|off"
+    fi
+}
+
+choose_icons
+echo -e "${YELLOW}📁 Installing to $INSTALL_DIR${NC}"
+mkdir -p "$INSTALL_DIR/lib"
+# Until the end. While it is there, `ptty update` runs this installer again.
+touch "$INSTALL_DIR/.unfinished"
+# The choices come before the files. After a stop the next run cannot see any more that
+# an old version was here, and `ptty update` passes no options.
+if [ "${ICONS:-$(setting icons)}" != "$(setting icons)" ]; then
+    make_folder "${CONFIG%/*}"
+    note_new "$CONFIG"
+    write_setting icons "$ICONS" || echo "   ⚠ Could not write $CONFIG"
+fi
+[ "$CONTAINER_CI" -eq 0 ] || NO_SYSTEMD=1
+if [ "$NO_SYSTEMD" -eq 1 ]; then touch "$INSTALL_DIR/.no-systemd"; else rm -f "$INSTALL_DIR/.no-systemd"; fi
+make_folder "$BIN_DIR"
+if [ -f "$INSTALL_DIR/setup.sh" ] && [ ! -f "$INSTALL_DIR/.files" ]; then
+    # 0.2.1 and older made these folders and kept no notes.
+    printf '%s\n' "$BIN_DIR" "$(dirname "$UNIT")" >> "$INSTALL_DIR/.made"
+    SHIPPED="pTTY 0.2.1"
+    # Files that only older versions had get no hash, so a copy is kept of each.
+    { hashes_of_0_2_1 && hashes_of_0_2_1 | sed -n "s|  tmux-console.service$|  $UNIT|p"
+      printf -- '-  %s\n' "${RETIRED[@]}"; } > "$STAGE/.old"
+    put_file "$STAGE/.old" "$INSTALL_DIR/.files"
+fi
+repair_old_install
+keep_changed_files
+
+echo -e "${YELLOW}⚙️  Installing tmux configuration...${NC}"
+set_tmux_conf_aside
+# The service file is outside the folder and --no-systemd leaves an old one alone, so
+# its line has the full path and those of older versions stay in the list.
+{ (cd "$STAGE" && sha256sum "${FILES[@]}")
+  echo "$(sha256sum < "$STAGE/tmux-console.service" | cut -d' ' -f1)  $UNIT"
+  grep -F "  $UNIT" "$INSTALL_DIR/.files" 2>/dev/null || true; } | sort -u > "$STAGE/.new"
+# While files are replaced the list holds both versions.
+cat "$INSTALL_DIR/.files" "$STAGE/.new" 2>/dev/null > "$STAGE/.both" || true
+put_file "$STAGE/.both" "$INSTALL_DIR/.files"
+for f in "${FILES[@]}"; do put_file "$STAGE/$f" "$INSTALL_DIR/$f"; done
+delete_retired_files
+{ echo "$TMUX_CONF_MARK" && cat "$INSTALL_DIR/tmux.conf"; } > "$STAGE/.tmux.conf"
+put_file "$STAGE/.tmux.conf" "$TMUX_CONF"
+put_file "$STAGE/.new" "$INSTALL_DIR/.files"
+
+echo -e "${YELLOW}🔗 Creating the commands in $BIN_DIR...${NC}"
+install_commands
+
+echo -e "${YELLOW}🛤️  Ensuring $BIN_DIR is on PATH...${NC}"
+if [ -f "$HOME/.bashrc" ] || [[ "${SHELL:-}" == */bash ]]; then
+    note_new "$HOME/.bashrc"
+    add_to_rc_file "$HOME/.bashrc" top "$PTTY_PATH_BLOCK"
+fi
+if [ -f "$HOME/.zshrc" ] || [[ "${SHELL:-}" == */zsh ]]; then
+    note_new "$HOME/.zshenv"
+    add_to_rc_file "$HOME/.zshenv" top "$PTTY_PATH_BLOCK"
+    note_new "$HOME/.zshrc"
+    add_to_rc_file "$HOME/.zshrc" bottom "$PTTY_RC_BLOCK"
+fi
+[ ! -f "$HOME/.bashrc" ] || add_to_rc_file "$HOME/.bashrc" bottom "$PTTY_RC_BLOCK"
+add_shell_block
+
+# Uninstalled and installed again: the setting is still there, the lines are not.
+! is_on login || add_login_block || true
+
+# The shell that started this installer does not get the new PATH.
+PTTY_COMMAND=ptty
+[[ ":$PATH:" == *":$BIN_DIR:"* ]] || PTTY_COMMAND="~/bin/ptty"
 export PATH="$BIN_DIR:$PATH"
 
-rm -f "$INSTALL_DIR/.no-systemd"
-if [ "$NO_SYSTEMD" -eq 1 ]; then
-    touch "$INSTALL_DIR/.no-systemd"
-fi
+enable_lingering() {
+    local user; user="$(id -un)"
+    ! loginctl show-user "$user" 2>/dev/null | grep -q "Linger=yes" || return 0
+    echo -e "${YELLOW}   Switching on lingering, so that systemd leaves your programs alone when you log out."
+    echo -e "   sudo may ask for your password.${NC}"
+    loginctl enable-linger "$user" 2>/dev/null || as_root loginctl enable-linger "$user" 2>/dev/null || return 1
+    touch "$INSTALL_DIR/.linger" # for the uninstaller
+}
 
-# Install systemd user service so empty sessions are recreated after boot.
-if [ "$CONTAINER_CI" -eq 1 ] || [ "$NO_SYSTEMD" -eq 1 ]; then
-    if [ "$CONTAINER_CI" -eq 1 ]; then
+# The service starts empty consoles after a boot. Without lingering it must not be used:
+# systemd ends all that a service of the user has started, some seconds after the last
+# logout. Consoles that this shell starts keep running.
+NO_SERVICE="" ENDS_AT_LOGOUT=0
+if [ "$NO_SYSTEMD" -eq 1 ]; then
+    NO_SERVICE="pTTY runs without a systemd service."
+elif ! command -v systemctl &> /dev/null; then
+    NO_SERVICE="This system has no systemd, so pTTY runs without a service."
+elif ! systemctl --user show-environment &> /dev/null; then
+    if [ -e "$UNIT" ]; then
+        NO_SERVICE="systemd does not answer in this shell. The service stays as it is."
+    else
+        NO_SERVICE="systemd does not answer in this shell, so there is no service. To add it, log in as $(id -un) and run the installer again."
         touch "$INSTALL_DIR/.no-systemd"
     fi
-    echo -e "${YELLOW}📦 Skipping systemd user service setup${NC}"
-    echo -e "${YELLOW}   Creating console sessions directly for verification.${NC}"
-    bash "$INSTALL_DIR/setup.sh"
+elif ! enable_lingering; then
+    NO_SERVICE="Lingering is off, and a service would end your programs when you log out. So there is no service. To add it: sudo loginctl enable-linger $(id -un), then run the installer again."
+    touch "$INSTALL_DIR/.no-systemd"
+    # An older version started the service anyway, and what runs in it cannot move out.
+    ! grep -qs 'tmux-console\.service' "/proc/$(tmux display-message -p '#{pid}' 2> /dev/null)/cgroup" || ENDS_AT_LOGOUT=1
+    systemctl --user disable tmux-console.service 2>/dev/null || true
+fi
 
-    if ! tmux ls 2>/dev/null | grep -q "^console-1:"; then
-        echo -e "${RED}❌ setup.sh completed but no console-* sessions found${NC}"
+if [ -n "$NO_SERVICE" ]; then
+    echo -e "${YELLOW}📦 $NO_SERVICE${NC}"
+    echo "   After a reboot of the server a console starts when you open it."
+    if ! bash "$INSTALL_DIR/setup.sh"; then
+        echo -e "${RED}❌ The consoles did not start${NC}"
         echo -e "${RED}   Check setup.sh:  bash -x $INSTALL_DIR/setup.sh${NC}"
         exit 1
     fi
-
-    echo -e "${GREEN}✅ Container/CI sessions verified${NC}"
-elif ! command -v systemctl &> /dev/null; then
-    echo -e "${YELLOW}⚠️  systemctl not found — skipping autostart setup${NC}"
-    echo -e "${YELLOW}   You will need to start sessions manually with: bash $INSTALL_DIR/setup.sh${NC}"
+    echo -e "${GREEN}✅ The consoles run${NC}"
 else
     echo -e "${YELLOW}🔧 Installing systemd autostart service...${NC}"
 
-    # Prefer src/ as canonical source, fall back to INSTALL_DIR
-    SERVICE_SRC="$INSTALL_DIR/tmux-console.service"
-    if [ -f "$REPO_ROOT/src/tmux-console.service" ]; then
-        SERVICE_SRC="$REPO_ROOT/src/tmux-console.service"
-    fi
-    if [ ! -f "$SERVICE_SRC" ]; then
-        echo -e "${RED}❌ Missing tmux-console.service — cannot install autostart${NC}"
-        exit 1
-    fi
-
-    mkdir -p "$HOME/.config/systemd/user"
-    cp "$SERVICE_SRC" "$HOME/.config/systemd/user/tmux-console.service"
+    make_folder "$(dirname "$UNIT")"
+    put_file "$INSTALL_DIR/tmux-console.service" "$UNIT"
     systemctl --user daemon-reload
-
-    # Enable lingering so user services run without an active login after boot.
-    if ! loginctl show-user "$USER" 2>/dev/null | grep -q "Linger=yes"; then
-        echo -e "${YELLOW}   Enabling user lingering...${NC}"
-        if loginctl enable-linger "$USER" 2>/dev/null; then
-            echo -e "${GREEN}   ✓ Lingering enabled${NC}"
-        elif sudo loginctl enable-linger "$USER" 2>/dev/null; then
-            echo -e "${GREEN}   ✓ Lingering enabled (via sudo)${NC}"
-        else
-            echo -e "${YELLOW}   ⚠ Could not enable lingering — empty sessions will not auto-create after boot until you run:${NC}"
-            echo -e "${YELLOW}     sudo loginctl enable-linger $USER${NC}"
-        fi
-    fi
 
     # Enable + start the service
     if ! systemctl --user enable --now tmux-console.service 2>&1; then
@@ -618,25 +480,50 @@ else
         exit 1
     fi
 
-    # And verify the sessions it claims to manage actually exist.
-    # Run setup.sh idempotently first: on upgrades from the old 5-session
-    # layout the service is already active but console-6..10 are missing.
-    bash "$INSTALL_DIR/setup.sh" >/dev/null 2>&1 || true
-    SESSION_COUNT=$(tmux ls 2>/dev/null | grep -c "^console-")
-    if [ "$SESSION_COUNT" -ne 10 ]; then
-        echo -e "${RED}❌ Service active but found $SESSION_COUNT/10 console sessions${NC}"
+    # On an upgrade the service is active already and starts nothing. setup.sh
+    # starts what is missing and fails when it cannot.
+    if ! bash "$INSTALL_DIR/setup.sh"; then
+        echo -e "${RED}❌ Service active, but the consoles did not start${NC}"
         echo -e "${RED}   Check setup.sh:  bash -x $INSTALL_DIR/setup.sh${NC}"
         exit 1
     fi
 
-    echo -e "${GREEN}✅ Service active, 10 sessions verified${NC}"
+    echo -e "${GREEN}✅ Service active, consoles verified${NC}"
 fi
+
+# In 0.2.1 the help was a session of its own. Nothing opens it now, so its pane goes.
+# A window that the user opened there stays. When nothing is left, whoever looks at it
+# moves to console 1. (=help: means that session only.)
+close_old_help() {
+    local old='~/\.(tmux-persistent-console|vps/sessions/src)/help-reference\.sh' all pane client
+    all=$(tmux list-panes -s -t '=help:' -F '#{pane_id} #{pane_start_command}' 2>/dev/null) || return 0
+    all=$(tr -d '"\\' <<< "$all") # tmux 3.3 and newer put quotes or a \ around it
+    if ! grep -qvE "^%[0-9]+ $old\$" <<< "$all"; then
+        tmux list-clients -t '=help:' -F '#{client_name}' | while read -r client; do
+            tmux switch-client -c "$client" -t =console-1 || true
+        done
+    fi
+    grep -E "^%[0-9]+ $old\$" <<< "$all" | while read -r pane _; do tmux kill-pane -t "$pane" || true; done
+}
 
 # A live tmux server keeps serving the old key bindings and status bar until
 # the config is re-sourced — reload it so the update is visible immediately.
 # Safe for running sessions: source-file only re-applies configuration.
 # (`tmux ls`, not `tmux info` — info exits 1 without an attached client.)
-if tmux ls >/dev/null 2>&1; then
+knows_ptty() { tmux list-keys -T root | grep -q ' C-F1 .*console-1'; }
+has_other_sessions() { tmux list-sessions -F '#{session_name}' | grep -qvE '^console-([1-9]|10)$'; }
+if ! tmux ls >/dev/null 2>&1; then
+    :
+elif ! knows_ptty && has_other_sessions; then
+    # Only a restart of tmux, which ends all programs in it, would take this back.
+    echo ""
+    echo -e "${YELLOW}⚠️  Your tmux runs already, with sessions of your own. It has not been changed yet.${NC}"
+    echo "   pTTY needs its own status bar and keys there. Ctrl+B 0-9 then opens consoles, not"
+    echo "   windows, and only a restart of tmux brings your settings back. To switch it over:"
+    echo -e "   ${YELLOW}tmux source-file ~/.tmux.conf${NC}"
+else
+    tmux set-option -gqu @force_truecolor  # 0.2.1 set it, and nothing read it
+    close_old_help
     if tmux source-file "$HOME/.tmux.conf" 2>/dev/null; then
         echo -e "${GREEN}🔁 Reloaded config in the running tmux server (sessions untouched)${NC}"
     else
@@ -645,28 +532,45 @@ if tmux ls >/dev/null 2>&1; then
     fi
 fi
 
+rm -f "$INSTALL_DIR/.unfinished"
+
 echo ""
+if [ "$ENDS_AT_LOGOUT" -eq 1 ]; then
+    echo -e "${YELLOW}⚠️  Programs that run in the consoles now end when you log out, this one time."
+    echo -e "   To keep them, run this first: sudo loginctl enable-linger $(id -un)${NC}"
+    echo ""
+fi
+if [ -d "$HOME/.vps/sessions" ]; then
+    echo -e "${YELLOW}~/.vps/sessions belongs to an old version and is not used any more.${NC}"
+    echo -e "${YELLOW}Look inside, and delete it when you need nothing from it.${NC}"
+    echo ""
+fi
+
+closing_row() { printf "   ${YELLOW}%-24s${NC} %s\n" "$1" "$2"; }
 if [ "$UPDATE_MODE" -eq 1 ]; then
     echo -e "${GREEN}✅ Update complete — pTTY v$PTTY_VERSION${NC}"
-else
-    echo -e "${GREEN}✅ Installation complete!${NC}"
+    echo ""
+    exit 0
 fi
+# The next step comes first: whoever tries pTTY reads the top line and goes.
+echo -e "${GREEN}✅ pTTY is installed. Now connect from your computer:${NC}"
 echo ""
-echo -e "${BLUE}🚀 Quick Start:${NC}"
-echo -e "   ${YELLOW}connect-console${NC}           # Interactive session menu"
-echo -e "   ${YELLOW}tmux attach -t console-1${NC}  # Direct to console-1"
-echo -e "   ${YELLOW}ptty-doctor${NC}              # Health check for bug reports"
+echo -e "   ${YELLOW}ssh -t ${USER:-$(id -un)}@$(uname -n) ptty${NC}"
 echo ""
-echo -e "${BLUE}🔥 Function Keys (from within tmux):${NC}"
-echo -e "   ${YELLOW}Ctrl+F1-F10${NC} Jump to console 1-10"
-echo -e "   ${YELLOW}Ctrl+F11${NC}    Open manager menu"
-echo -e "   ${YELLOW}Ctrl+F12${NC}    Show keyboard help"
+echo "   If you reach this server by another name or address, use that one."
 echo ""
-echo -e "${BLUE}🌐 Remote SSH Access:${NC}"
-echo -e "   ${YELLOW}ssh user@server -t \"tmux attach -t console-1\"${NC}"
+echo -e "${BLUE}Inside${NC}"
+closing_row "Ctrl+F1 to Ctrl+F10" "open a console; a dark one starts"
+closing_row "Ctrl+F12" "shows every key"
 echo ""
-echo -e "${BLUE}🗑️  Uninstall:${NC}"
-echo -e "   ${YELLOW}uninstall-console${NC}"
+echo -e "${BLUE}Later, here on the server${NC}"
+closing_row "$PTTY_COMMAND set login on" "a plain ssh is enough to connect"
+closing_row "$PTTY_COMMAND doctor" "checks the installation"
+closing_row "$PTTY_COMMAND uninstall --yes" "removes pTTY"
 echo ""
-echo -e "${GREEN}🎉 Your sessions are protected from SSH/client disconnects. Enjoy coding with AI CLI tools!${NC}"
-echo ""
+if [ "$PTTY_COMMAND" != ptty ]; then
+    echo "In a new shell ptty alone is enough, without ~/bin/."
+    echo ""
+fi
+exit 0
+}

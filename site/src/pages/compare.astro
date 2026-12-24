@@ -1,0 +1,71 @@
+---
+/** Plain SSH, pTTY and Herdr TUI side by side, then when to choose which. The facts and their sources: src/lib/compare.ts. */
+import Table from '../components/compare/Table.astro'
+import Icon from '../components/Icon.astro'
+import Intro from '../components/Intro.astro'
+import Next from '../components/Next.astro'
+import Page from '../layouts/Page.astro'
+import { REPO } from '../lib/links'
+
+const title = 'pTTY, plain SSH or Herdr TUI: what each one does'
+const description =
+  'pTTY takes the place of your plain SSH command. What happens to your programs when the connection drops, when the server restarts, and what Herdr TUI does instead.'
+---
+
+<Page title={title} description={description}>
+  <Intro title="Plain SSH, pTTY or Herdr TUI?">pTTY takes the place of your plain <code>ssh server</code>. It still connects over SSH, and the table shows what you gain. Herdr TUI manages more.</Intro>
+
+  <section class="wide">
+    <Table />
+  </section>
+
+  <section class="section wide choose">
+    <div>
+      <h2 class="with-icon"><Icon name="logo" />Choose pTTY when your programs must outlive SSH.</h2>
+      <p class="lead">One server, a few long jobs, one key for each. Little to install, in scripts you can read.</p>
+      <a class="button primary" href="/install/"><Icon name="install" />Install pTTY</a>
+    </div>
+    <div>
+      <h2 class="with-icon"><Icon name="panes" />Choose Herdr TUI when you run many agents.</h2>
+      <p class="lead">Panes, worktrees and the state of each agent, in one program.</p>
+      <a class="button" href="https://herdr.dev/tui"><Icon name="next" />herdr.dev/tui</a>
+    </div>
+    <div class="all">
+      <h2 class="with-icon"><Icon name="terminal" />Keep your own tmux when it does the job.</h2>
+      <p class="lead">
+        pTTY is tmux underneath. It adds what you would have to write: ten consoles with one key each, an <code>exit</code> that
+        does not end them, a tab that turns amber, and commands for agents.
+      </p>
+      <p><a href={`${REPO}#ptty-or-something-else`}>More tools like these</a></p>
+    </div>
+    <p class="small soft all">The name and the logo of Herdr belong to Herdr, Inc.</p>
+  </section>
+  <Next />
+</Page>
+
+<style>
+  .choose {
+    display: grid;
+    gap: 2.5rem clamp(2rem, 4vw, 4rem);
+  }
+  .choose div {
+    display: grid;
+    align-content: start;
+    justify-items: start;
+    gap: 0.875rem;
+  }
+  h2 {
+    align-items: flex-start;
+  }
+  h2 :global(.icon) {
+    margin-top: 0.1em;
+  }
+  @media (min-width: 43.75rem) {
+    .choose {
+      grid-template-columns: 1fr 1fr;
+    }
+    .all {
+      grid-column: 1 / -1;
+    }
+  }
+</style>

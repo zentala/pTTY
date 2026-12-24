@@ -1,391 +1,139 @@
-# 🌐 Remote Access Guide
+# Connect from your computer or phone
 
-> Connect to your persistent console sessions from anywhere
+## TLDR
 
-The recommended setup is the `~/.ssh/config` alias in the README's
-[Quick Start](../README.md#2-set-up-a-short-ssh-alias-recommended--this-is-the-real-devex-win) —
-`ssh tmux.example.com` and you land in `console-1`. This guide covers the
-long-form commands and extra client setups (Windows Terminal, macOS,
-mobile, multi-server) that build on the same idea.
+`ssh -t HOST ptty` opens the console you used last. After `ptty set login on` on the
+server, `ssh HOST` is enough. pTTY needs nothing on your side but ssh.
 
-## Quick Reference
+`HOST` is what you give to ssh, for example `you@your-server.example.com`.
 
-### Direct Session Access
-```bash
-# Connect directly to a specific console (idempotent: creates it if missing)
-ssh user@server -t "tmux attach -t console-1 || tmux new -s console-1"
-ssh user@server -t "tmux attach -t console-2 || tmux new -s console-2"
-# ... through console-10
-```
+## Three ways in
 
-### Interactive Menu Access
-```bash
-# Use the connect script for session selection
-ssh user@server -t "connect-console"
-# or full path if not in PATH
-ssh user@server -t "/home/user/.tmux-persistent-console/connect.sh"
-```
-
-## 🖥️ Windows Terminal Integration
-
-### Create Server Profiles
-pTTY always creates 10 consoles (`console-1`...`console-10`). Add a
-profile per console you use often — this example covers the first four;
-duplicate the pattern for the rest:
-
-```json
-{
-  "profiles": {
-    "list": [
-      {
-        "name": "🖥️ Server Console Menu",
-        "commandline": "ssh user@your-server.com -t \"connect-console\"",
-        "icon": "📟",
-        "colorScheme": "Campbell"
-      },
-      {
-        "name": "🤖 Console 1",
-        "commandline": "ssh user@your-server.com -t \"tmux attach -t console-1 || tmux new -s console-1\"",
-        "icon": "🤖",
-        "colorScheme": "One Half Dark"
-      },
-      {
-        "name": "💻 Console 2",
-        "commandline": "ssh user@your-server.com -t \"tmux attach -t console-2 || tmux new -s console-2\"",
-        "icon": "💻",
-        "colorScheme": "Solarized Dark"
-      },
-      {
-        "name": "🧪 Console 3",
-        "commandline": "ssh user@your-server.com -t \"tmux attach -t console-3 || tmux new -s console-3\"",
-        "icon": "🧪",
-        "colorScheme": "Campbell Powershell"
-      },
-      {
-        "name": "📊 Console 4",
-        "commandline": "ssh user@your-server.com -t \"tmux attach -t console-4 || tmux new -s console-4\"",
-        "icon": "📊",
-        "colorScheme": "Vintage"
-      }
-    ]
-  }
-}
-```
-
-### Keyboard Shortcuts
-Add to Windows Terminal `settings.json`:
-
-```json
-{
-  "actions": [
-    {
-      "command": { "action": "newTab", "profile": "🤖 Console 1" },
-      "keys": "ctrl+alt+1"
-    },
-    {
-      "command": { "action": "newTab", "profile": "💻 Console 2" },
-      "keys": "ctrl+alt+2"
-    },
-    {
-      "command": { "action": "newTab", "profile": "🧪 Console 3" },
-      "keys": "ctrl+alt+3"
-    }
-  ]
-}
-```
-
-## 🍎 macOS Terminal Integration
-
-### iTerm2 Profiles
-1. **Create New Profile**: iTerm2 → Preferences → Profiles → New
-2. **Set Command**: `ssh user@server -t "tmux attach -t console-1 || tmux new -s console-1"`
-3. **Set Hotkey**: Preferences → Keys → Hotkey Window
-4. **Repeat for each console**
-
-### macOS Terminal App
-Create `.command` files on Desktop:
+### 1. One command
 
 ```bash
-# ~/Desktop/Console-1.command
-#!/bin/bash
-ssh user@server -t "tmux attach -t console-1 || tmux new -s console-1"
+ssh -t HOST ptty           # the console you used last, or console 1
+ssh -t HOST ptty 3         # console 3
 ```
+
+Leave with `exit`, or `Ctrl+B` then `D` in a running program. Everything keeps running.
+
+### 2. Plain ssh
+
+Run this once on the server:
 
 ```bash
-# ~/Desktop/Server-Console-Menu.command
-#!/bin/bash
-ssh user@server -t "connect-console"
+ptty set login on
 ```
 
-Make executable: `chmod +x ~/Desktop/*.command`
+Now `ssh HOST` opens the console you used last, from every device. `exit` ends
+the connection, and the console keeps running.
 
-## 📱 Mobile Access
+- `ssh HOST COMMAND`, scp, sftp, rsync, git and VS Code work as before.
+- For a normal shell: `ssh -t HOST bash`.
+- `ssh -tt HOST < script.sh` would type the script into your console. Write
+  `ssh HOST bash < script.sh`.
+- If pTTY or tmux fails, you get a normal shell: [if pTTY breaks](#if-ptty-breaks).
+- It works in bash and zsh. With another shell use way 1 or 3, and write `bin/ptty` for
+  `ptty`.
+- To switch it off: `ptty set login off`.
 
-### iOS (iPad/iPhone)
+### 3. A name of its own
 
-#### Blink Shell
-```bash
-# Add server configuration
-blink> config
+In `~/.ssh/config` on your computer:
 
-# Create session shortcuts
-ssh server -t "tmux attach -t console-1 || tmux new -s console-1"
-```
-
-#### Termius
-1. **Add Host**: Settings → Hosts → Add
-2. **Set Command**: `tmux attach -t console-1 || tmux new -s console-1`
-3. **Create Snippet**: For quick console switching
-
-### Android
-
-#### JuiceSSH
-1. **Create Connection**: server details
-2. **Set Post-login Command**: `tmux attach -t console-1 || tmux new -s console-1`
-3. **Create Shortcuts**: For each console
-
-#### Termux
-```bash
-# Install SSH client
-pkg install openssh
-
-# Connect with session
-ssh user@server -t "tmux attach -t console-1 || tmux new -s console-1"
-```
-
-## 🔐 SSH Configuration
-
-### Client SSH Config (`~/.ssh/config`)
 ```sshconfig
-# Server console menu
-Host server-console
-    HostName your-server.com
-    User your-username
-    Port 22
+Host ptty.server
+    HostName your-server.example.com
+    User you
     RequestTTY yes
-    RemoteCommand connect-console
-
-# Direct console access
-Host server-console-1
-    HostName your-server.com
-    User your-username
-    RequestTTY yes
-    RemoteCommand tmux attach -t console-1 || tmux new -s console-1
-
-Host server-console-2
-    HostName your-server.com
-    User your-username
-    RequestTTY yes
-    RemoteCommand tmux attach -t console-2 || tmux new -s console-2
-
-# Continue for console-3 through console-10
+    RemoteCommand ptty
+    ServerAliveInterval 30
 ```
 
-### Usage with SSH Config
+`ssh ptty.server` opens a console. The full host name still opens a shell, and commands
+such as `ssh HOST ptty list` need the full name.
+
+For a second server add a second block. For one fixed console write
+`RemoteCommand ptty 3`.
+
+## Terminal profiles
+
+A profile makes it one click. Its command is `ssh -t HOST ptty`.
+
+| Terminal | Where |
+|---|---|
+| Windows Terminal | Settings, Add a new profile, Command line |
+| iTerm2 | Settings, Profiles, General, Command |
+| macOS Terminal | save the command in a file `pTTY.command` on the desktop, then `chmod +x` it |
+
+## Phone or tablet
+
+Switch on [plain ssh](#2-plain-ssh), and any ssh app works without a setting. Apps such as
+Termius, Blink and JuiceSSH can also run a command after the login: `ptty`.
+
+A phone has no F-keys. Tap a tab to open it, which needs tmux 3.4 or newer, or press
+`Ctrl+B` then `1` to `0`.
+
+## If pTTY breaks
+
+You can still log in. With `ptty set login on`, everything but your own leaving ends in a
+normal shell on the server: a pTTY file is missing or damaged, tmux is missing, fails or
+does not answer, or the console closes. Usually a line
+says that no console is open. When the login file itself is missing or damaged, you see only
+the shell, or an error of bash above it.
+
+These two do not start pTTY and always work:
+
 ```bash
-# Interactive menu
-ssh server-console
-
-# Direct console access
-ssh server-console-1
-ssh server-console-2
-# etc.
+ssh -t HOST bash          # a normal shell
+ssh HOST COMMAND          # one command
 ```
 
-## 🔧 Advanced Remote Features
+One case needs the first of them: tmux answers and then hangs while it opens the console.
+The screen stays empty below the line `Opening your console`, which names the command.
 
-### SSH Multiplexing
-Add to `~/.ssh/config` for faster connections:
+To switch the login off:
+
+```bash
+ssh HOST ptty set login off
+```
+
+It works on a full disk too. If `ptty` itself is broken, this needs no file of pTTY:
+
+```bash
+ssh HOST rm .tmux-persistent-console/login.sh
+```
+
+The next install or update brings that file back. On a read-only disk nothing can be
+switched off, so use `ssh -t HOST bash`.
+
+An update that stops in the middle leaves whole files, some old and some new. Run
+`ptty update` again: it knows that the last one did not finish. If `ptty` does not start,
+use the long command in [Upgrade](../README.md#upgrade).
+Then `ptty-doctor` says whether something is still wrong.
+
+We test this over a real ssh connection, in bash and in zsh, by breaking pTTY in each of
+these ways: `just test-ssh`. pTTY cannot help when ssh itself, your shell or its start
+files are broken. It changes nothing in the ssh server.
+
+## A connection that drops
+
+ssh notices a dead connection only when you ask it to. In `~/.ssh/config`:
 
 ```sshconfig
 Host *
-    ControlMaster auto
-    ControlPath ~/.ssh/master-%r@%h:%p
-    ControlPersist 10m
-```
-
-### Port Forwarding with Consoles
-```bash
-# Forward web services while in console
-ssh -L 8080:localhost:8080 user@server -t "tmux attach -t console-3 || tmux new -s console-3"
-
-# Access local:8080 for server's port 8080
-```
-
-### SSH Keys for Seamless Access
-```bash
-# Generate key pair
-ssh-keygen -t ed25519 -C "console-access"
-
-# Copy to server
-ssh-copy-id user@server
-
-# Now connect without password
-ssh user@server -t "tmux attach -t console-1 || tmux new -s console-1"
-```
-
-## 🌍 Multi-Server Setup
-
-### Managing Multiple Servers
-```sshconfig
-# ~/.ssh/config for multiple servers
-Host dev-server-console
-    HostName dev.example.com
-    User dev-user
-    RequestTTY yes
-    RemoteCommand connect-console
-
-Host prod-server-console
-    HostName prod.example.com
-    User prod-user
-    RequestTTY yes
-    RemoteCommand connect-console
-
-Host staging-console-1
-    HostName staging.example.com
-    User staging-user
-    RequestTTY yes
-    RemoteCommand tmux attach -t console-1 || tmux new -s console-1
-```
-
-### Server Selector Script
-Create `~/bin/console-selector`:
-
-```bash
-#!/bin/bash
-echo "Select server:"
-echo "1) Development"
-echo "2) Staging"
-echo "3) Production"
-read -r choice
-
-case $choice in
-    1) ssh dev-server-console ;;
-    2) ssh staging-server-console ;;
-    3) ssh prod-server-console ;;
-    *) echo "Invalid choice" ;;
-esac
-```
-
-## 🔄 Session Recovery
-
-### Automatic Reconnection
-Create `~/bin/auto-console`:
-
-```bash
-#!/bin/bash
-SERVER="user@your-server.com"
-CONSOLE="console-1"
-
-while true; do
-    echo "Connecting to $CONSOLE on $SERVER..."
-    ssh "$SERVER" -t "tmux attach -t $CONSOLE || tmux new -s $CONSOLE"
-
-    echo "Connection lost. Reconnecting in 5 seconds..."
-    sleep 5
-done
-```
-
-### Health Check Script
-```bash
-#!/bin/bash
-# Check if console sessions are running
-ssh user@server "tmux ls | grep console || echo 'Sessions missing - run setup-console-sessions'"
-```
-
-## 🚨 Troubleshooting Remote Access
-
-### Common Issues
-
-#### "Session not found"
-```bash
-# Create sessions on server
-ssh user@server "setup-console-sessions"
-```
-
-#### "Permission denied"
-```bash
-# Check SSH key authentication
-ssh-add -l
-
-# Test SSH connection
-ssh user@server "echo 'SSH works'"
-```
-
-#### "tmux: command not found"
-```bash
-# Install tmux on server
-ssh user@server "sudo apt install tmux"  # Ubuntu/Debian
-ssh user@server "sudo yum install tmux"  # CentOS/RHEL
-```
-
-#### Function Keys Don't Work Remotely
-```bash
-# Check terminal type
-echo $TERM
-
-# Set proper terminal in SSH
-ssh -o SendEnv=TERM user@server -t "tmux attach -t console-1 || tmux new -s console-1"
-```
-
-### Network Issues
-
-#### Unstable Connections
-```bash
-# Use autossh for persistent connection
-autossh -M 20000 user@server -t "tmux attach -t console-1 || tmux new -s console-1"
-```
-
-#### Connection Timeouts
-Add to `~/.ssh/config`:
-
-```sshconfig
-Host *
-    ServerAliveInterval 60
+    ServerAliveInterval 30
     ServerAliveCountMax 3
 ```
 
-## 📊 Performance Optimization
+To connect again by itself, with [autossh](https://www.harding.motd.ca/autossh/):
 
-### Reducing Latency
 ```bash
-# Use compression for slow connections
-ssh -C user@server -t "tmux attach -t console-1 || tmux new -s console-1"
-
-# Disable unnecessary features
-ssh -o Compression=yes -o TCPKeepAlive=yes user@server
+autossh -M 0 -t HOST ptty
 ```
 
-### Bandwidth Optimization
-```bash
-# Reduce tmux status update frequency
-# Add to server's ~/.tmux.conf:
-set -g status-interval 5
+## Something does not work
 
-# Limit history for remote connections
-set -g history-limit 5000
-```
-
-## 🔗 Integration Examples
-
-### VS Code Remote SSH
-```jsonc
-// In VS Code settings.json:
-{
-  "remote.SSH.defaultExtensions": ["ms-vscode-remote.remote-ssh"],
-  "terminal.integrated.defaultProfile.linux": "tmux",
-  "terminal.integrated.profiles.linux": {
-    "tmux": {
-      "path": "ssh",
-      "args": ["user@server", "-t", "tmux attach -t console-3 || tmux new -s console-3"]
-    }
-  }
-}
-```
-
----
-
-**💡 Pro Tip**: The `tmux attach -t console-N || tmux new -s console-N` pattern
-used throughout this guide is idempotent — it attaches if the session exists
-and creates it otherwise, so it is safe to run right after a fresh install or
-a server reboot.
+- `ptty: command not found`: see [pTTY for agents](AGENTS.md#ptty-command-not-found-over-ssh).
+- F-keys, icons, colours: see [troubleshooting](troubleshooting.md).

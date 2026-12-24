@@ -1,0 +1,48 @@
+---
+/** A band that runs to the window edges, with its content in the container. May carry one large faint icon. */
+import type { IconName } from '../lib/icons'
+import Ghost from './Ghost.astro'
+
+interface Props {
+  /** `case` is the quiet tone; `here` and `needs-you` are quiet tints of pTTY's signal colours; `black` is the terminal's. */
+  tone?: 'case' | 'here' | 'needs-you' | 'black'
+  ghost?: IconName
+  id?: string
+  class?: string
+}
+const { tone = 'case', ghost, id, class: extra } = Astro.props
+---
+
+<section class:list={['band', `tone-${tone}`, { 'on-black': tone === 'black' }, extra]} id={id}>
+  {ghost && <Ghost name={ghost} />}
+  <div class="wide"><slot /></div>
+</section>
+
+<style is:global>
+  .band {
+    position: relative;
+    overflow: hidden;
+    padding-block: var(--section);
+    background: var(--case);
+  }
+  /* Content stands above the large icon behind it. */
+  .band > .wide {
+    position: relative;
+  }
+  /* A large area never carries the full signal colour: that one lives in the terminal. */
+  .band.tone-here {
+    --ghost-ink: var(--here-ink);
+    --ghost-strength: 0.12;
+    background: var(--here-tint);
+  }
+  .band.tone-needs-you {
+    --ghost-ink: var(--needs-you-ink);
+    --ghost-strength: 0.14;
+    background: var(--needs-you-tint);
+  }
+  .band.tone-black {
+    --ghost-ink: #fff;
+    background: var(--bar);
+    color-scheme: dark;
+  }
+</style>

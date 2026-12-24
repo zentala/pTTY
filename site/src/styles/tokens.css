@@ -1,0 +1,99 @@
+/*
+ * NOTE(intent): the ground is the putty grey of old computer cases; in the dark
+ * theme it is a charcoal case. On it stand three kinds of thing that never look
+ * alike: flat controls, pictures of keyboard keys, and the terminal. The signal
+ * colours are pTTY's own, from src/status-format-v4.tmux.
+ * Every themed colour is light-dark(light, dark). The system decides, unless the
+ * switch in the header sets data-theme on <html>.
+ * The fonts are preloaded and block for a moment: text appears once, in its
+ * own face, and never changes face in front of the visitor.
+ */
+@font-face {
+  font-family: Archivo;
+  src: url('../fonts/archivo.woff2') format('woff2');
+  font-weight: 400 750;
+  font-stretch: 100% 118%;
+  font-display: block;
+}
+@font-face {
+  font-family: Terminal;
+  src: url('../fonts/terminal.woff2') format('woff2');
+  font-display: block;
+}
+@font-face {
+  font-family: Terminal;
+  src: url('../fonts/terminal-bold.woff2') format('woff2');
+  font-weight: 700;
+  font-display: block;
+}
+
+:root {
+  color-scheme: light dark;
+  --here: #00afff; /* colour39 */
+  --here-side: #0077b0;
+  --needs-you: #ffaf00; /* colour214 */
+  --needs-you-side: #b06f00;
+  --running: #87d787; /* colour114 */
+  --bar: #1c1c1c; /* colour234 */
+  --screen: #0c0c0c;
+  --on-screen: #e4e4e4;
+  --on-screen-soft: #a8a8a8;
+  --on-signal: #0c0c0c;
+
+  --ground: light-dark(#d9d9d4, #1e2022);
+  --case: light-dark(#c6c6bf, #2a2d30);
+  --ink: light-dark(#17181a, #ecece7);
+  --ink-soft: light-dark(#45474a, #b4b6b5);
+  --cap: light-dark(#f4f4f0, #565c62);
+  --cap-side: light-dark(#9d9d95, #2e3236);
+  --mod: light-dark(#d2d2cb, #41464b);
+  --mod-side: light-dark(#8a8a82, #24272a);
+  --yes: light-dark(#136c2e, #87d787);
+  /* Controls: a surface with a thin line and a low darker edge below. Under the pointer the surface goes up a tone, pressed it goes down one. */
+  --surface: light-dark(#ecece7, #2f3337);
+  --surface-up: light-dark(#fafaf6, #3d4349);
+  --surface-down: light-dark(#d3d3cb, #24272a);
+  --line: light-dark(#77776f, #6c7278);
+  --ledge: light-dark(#56564f, #0b0c0d);
+  /* A card is a little darker than what it lies on and half transparent, so a large icon behind it shows through. */
+  --card: light-dark(rgb(23 24 26 / 0.07), rgb(0 0 0 / 0.24));
+  --card-up: light-dark(rgb(255 255 255 / 0.5), rgb(255 255 255 / 0.07));
+  /* The signal colours as ink, and as a quiet tint for a large area. Full cyan and amber stay in the terminal, on keys and in small marks. */
+  --here-ink: light-dark(#00679a, #35bdff);
+  --here-tint: light-dark(#c9d9de, #23323a);
+  --needs-you-ink: light-dark(#7a4d00, #ffbf3d);
+  --needs-you-tint: light-dark(#e3d7b9, #3a3222);
+  --marker: light-dark(rgb(0 175 255 / 0.3), rgb(0 175 255 / 0.34));
+  /* The star is yellow with a darker line, so its shape stays clear on a light and on a dark button. */
+  --star: #ffb800;
+  --star-line: #966000;
+  /* The plate that keys stand on: lighter than a key's body in the light theme, darker in the dark one. And the frame of a window. */
+  --deck: light-dark(#c2c2bb, #0d0e0f);
+  --chrome: light-dark(#34373a, #3a3f44);
+  --ghost-strength: 0.05;
+
+  --text: Archivo, 'Helvetica Neue', Arial, sans-serif;
+  --mono: Terminal, ui-monospace, 'Cascadia Mono', Consolas, monospace;
+
+  --size-small: 0.9375rem;
+  --size-body: 1.0625rem;
+  --size-lead: clamp(1.1875rem, 1.05rem + 0.6vw, 1.5rem);
+  --size-heading: clamp(1.625rem, 1.35rem + 1.1vw, 2.125rem);
+  --size-title: clamp(2.25rem, 5.6vw, 4.75rem);
+
+  --edge: clamp(1rem, 2.6vw, 2rem);
+  --section: clamp(3.5rem, 6vw, 6rem);
+  --wide: 76rem;
+  --control: 2.75rem;
+  --radius: 6px;
+  /* Controls and cards carry a thin line; the terminal window, the server and the wire a frame. */
+  --border: 1px;
+  --frame: 2px;
+  --ease: cubic-bezier(0.23, 1, 0.32, 1);
+}
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}

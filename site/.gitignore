@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.astro/
+test-results/
+playwright-report/
+# the internal preview of one machine
+pm3.yaml

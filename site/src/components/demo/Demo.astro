@@ -1,0 +1,125 @@
+---
+/**
+ * The guided demo of the first page: five steps, their controls, and the picture
+ * of computer, connection and server. Story: src/lib/demo.ts. Behaviour: src/scripts/demo.ts.
+ */
+import Button from '../Button.astro'
+import Icon from '../Icon.astro'
+import Stage from './Stage.astro'
+import Steps from './Steps.astro'
+
+/* NOTE(intent): with motion the film starts at the laptop's own prompt. This runs before the first paint, so the still of a connected terminal never flashes. */
+const OPEN_ON_PROMPT = `if (matchMedia('(prefers-reduced-motion: no-preference)').matches) document.currentScript.parentElement.classList.add('offline', 'opening')`
+---
+
+<div class="demo" data-demo tabindex="-1">
+  <Steps />
+  <div class="controls joined needs-js" role="group" aria-label="The demo">
+    <Button icon="back" label="Back" data-prev />
+    <Button class="play" data-play data-state="play">
+      <span data-show="play"><Icon name="play" /><b class="word">Play</b></span>
+      <span data-show="pause"><Icon name="pause" /><b class="word">Pause</b></span>
+      <span data-show="replay"><Icon name="replay" /><b class="word">Again</b></span>
+    </Button>
+    <Button icon="forward" label="Next" data-next />
+  </div>
+  <Stage />
+  <div class="note">
+    <p class="try"><b><span class="mouse">Click</span><span class="touch">Tap</span> a tab, or close the window.</b> Or <a href="/use/#try">try all the keys</a>.</p>
+    <p class="small soft">Recorded from the real program. The upgrade, the agent and the dev server are scripts that print fixed text.</p>
+  </div>
+  <p class="hidden" role="status" data-say></p>
+  <script is:inline set:html={OPEN_ON_PROMPT} />
+</div>
+
+<script>
+  import '../../scripts/demo'
+</script>
+
+<style>
+  .demo {
+    display: grid;
+    grid-template-areas: 'steps' 'stage' 'note';
+    gap: 0.75rem;
+  }
+  .demo:focus {
+    outline: none;
+  }
+  .demo > :global(.steps) {
+    grid-area: steps;
+  }
+  .demo > :global(.stage) {
+    grid-area: stage;
+  }
+  .controls {
+    grid-area: steps;
+    place-self: end;
+  }
+  .note {
+    display: grid;
+    grid-area: note;
+    gap: 0.125rem;
+  }
+  .note p {
+    max-width: none;
+    text-wrap: pretty;
+  }
+  .word {
+    font-weight: inherit;
+  }
+  .note b {
+    font-weight: 650;
+  }
+  .touch,
+  :global(html:not(.js)) .try {
+    display: none;
+  }
+  @media (pointer: coarse) {
+    .mouse {
+      display: none;
+    }
+    .touch {
+      display: inline;
+    }
+  }
+  .controls :global(.play) {
+    width: 6.75rem;
+    padding: 0;
+  }
+  [data-show] {
+    display: none;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  :global([data-play][data-state='play']) [data-show='play'],
+  :global([data-play][data-state='pause']) [data-show='pause'],
+  :global([data-play][data-state='replay']) [data-show='replay'] {
+    display: inline-flex;
+  }
+  /* On a phone Play is its icon and the numbers above go back, so the controls stand level with the keys. */
+  @media (max-width: 43.99rem) {
+    .controls :global([data-prev]) {
+      display: none;
+    }
+    .controls :global(.play) {
+      width: 2.75rem;
+      border-radius: var(--radius) 0 0 var(--radius);
+    }
+    .word {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+  }
+  /* With room, they end the line of the steps, as in a player (Steps.astro keeps the place), and the sentence stands close to the picture it speaks of. */
+  @media (min-width: 60rem) {
+    .demo {
+      gap: 0.5rem;
+    }
+    .controls {
+      place-self: start end;
+    }
+  }
+</style>

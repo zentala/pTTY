@@ -1,0 +1,241 @@
+---
+/**
+ * The server as its own box: the ten consoles that live on it. Console 1 carries
+ * the meter of its upgrade, which goes on whether a computer is connected or
+ * not. While nothing is connected, that row is what the eye is led to. A busy
+ * console shows its own quiet sign of life: the agent turns while it works, the
+ * dev server lights up for every request it answers (src/scripts/stage-paint.ts).
+ * The numbers wear the colours of the tabs. On a phone the box is two rows above
+ * the terminal: console 1 with its count, and the numbers of the others.
+ */
+import { ASLEEP, PACKAGES, STAGE_CONSOLES } from '../../lib/demo'
+import { SHELL } from '../../lib/screens'
+import Machine from './Machine.astro'
+
+interface Props {
+  /** Packages done when the page opens. */
+  done: number
+}
+const { done } = Astro.props
+const nameOf = (program: string, state: string) => (state === 'asleep' ? ASLEEP : program || SHELL)
+/** The sign of life of a program, beside its name. */
+const LIFE: Record<string, string> = { codex: 'turn', vite: 'blip' }
+const awake = STAGE_CONSOLES.filter((c) => c.state !== 'asleep').length
+---
+
+<Machine name="Your server" icon="server" class="server">
+  <span slot="strip" class="alive needs-js">still working</span>
+  <div class="box">
+    <ol class="slots" aria-label={`Ten consoles: ${awake} awake, ${10 - awake} asleep`}>
+      {
+        STAGE_CONSOLES.map((c) => (
+          <li data-slot={c.n} data-state={c.state}>
+            <b>{c.n}</b>
+            <span data-name>{nameOf(c.program, c.state)}</span>
+            {LIFE[c.program] && <i class={LIFE[c.program]} />}
+            {c.n === 1 && (
+              <span class="job">
+                <span class="meter" aria-hidden="true"><span data-meter style={`width: ${(done / PACKAGES) * 100}%`} /></span>
+                <span class="count"><span data-count>{done}</span><span class="hidden"> of </span><span aria-hidden="true">/</span>{PACKAGES}</span>
+              </span>
+            )}
+          </li>
+        ))
+      }
+    </ol>
+  </div>
+</Machine>
+
+<style>
+  /* The list takes the height that is left, so the box has no empty band above or below it. */
+  .box {
+    display: grid;
+    flex: 1;
+    padding: 0.625rem 0.875rem;
+    font-size: var(--size-small);
+  }
+  .slots {
+    display: grid;
+    grid-template-rows: repeat(10, 1fr);
+    gap: 0.125rem 0.75rem;
+  }
+  li {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+    min-height: 1.375rem;
+    color: #bcbcbc;
+    font: 400 0.8125rem / 1 var(--mono);
+  }
+  li:first-child {
+    /* Its frame, lit while the connection is gone, takes no height: all ten rows are as tall as the tallest, and a taller list leaves a black band under the terminal. */
+    margin: -0.0625rem -0.375rem;
+    padding: 0.0625rem 0.375rem;
+    border-radius: 4px;
+    outline: 1px solid transparent;
+    transition:
+      background-color 0.4s,
+      outline-color 0.4s;
+  }
+  li b {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 1.625rem;
+    height: 1.375rem;
+    border-radius: 3px;
+    background: #3a3a3a;
+    color: #e4e4e4;
+    font: 700 0.8125rem / 1 var(--text);
+    font-variant-numeric: tabular-nums;
+  }
+  li[data-state='here'] b {
+    background: var(--here);
+    color: var(--on-signal);
+  }
+  li[data-state='running'] b {
+    background: #23402b;
+    color: var(--running);
+  }
+  li[data-state='needs-you'] b {
+    background: var(--needs-you);
+    color: var(--on-signal);
+  }
+  li[data-state='needs-you'] {
+    color: var(--needs-you);
+  }
+  /* Dim, and still readable: this list is the page's own, not the program's. */
+  li[data-state='asleep'] {
+    color: #8a8a8a;
+  }
+  li[data-state='asleep'] b {
+    background: none;
+    box-shadow: inset 0 0 0 2px #2e2e2e;
+    color: #8a8a8a;
+  }
+  /* A console that starts in front of the visitor. */
+  li[data-state='waking'] {
+    color: #fff;
+  }
+  li[data-state='waking'] b {
+    animation: wakes 0.75s ease-in-out infinite alternate;
+  }
+  @keyframes wakes {
+    to {
+      background: #6a6a6a;
+    }
+  }
+  /* Signs of life, at the end of the row. Without motion they stand still and say the same. */
+  .turn,
+  .blip {
+    flex: none;
+    width: 0.625rem;
+    height: 0.625rem;
+    margin: 0 0.125rem 0 auto;
+    border-radius: 50%;
+  }
+  .turn {
+    border: 2px solid #3a3a3a;
+    border-top-color: var(--running);
+    visibility: hidden;
+  }
+  li[data-works] .turn {
+    visibility: visible;
+    animation: turns 1.6s linear infinite;
+  }
+  @keyframes turns {
+    to {
+      rotate: 1turn;
+    }
+  }
+  .blip {
+    background: var(--running);
+    opacity: 0.4;
+    scale: 0.7;
+  }
+  li:not([data-works]) .blip {
+    visibility: hidden;
+  }
+  .job {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .meter {
+    flex: 1;
+    min-width: 1.5rem;
+    height: 0.625rem;
+    border-radius: 2px;
+    background: #3a3a3a;
+    overflow: hidden;
+  }
+  .meter span {
+    display: block;
+    height: 100%;
+    background: var(--running);
+  }
+  /* After a lost connection the eye goes here: the server says that it still works, and the row of the job is lit. */
+  .alive {
+    margin: 0 -0.25rem 0 auto;
+    padding: 0.125rem 0.5rem;
+    border-radius: 999px;
+    background: var(--running);
+    color: var(--on-signal);
+    font: 650 0.8125rem / 1.3 var(--text);
+    opacity: 0;
+    transition: opacity 0.4s;
+  }
+  :global(.lost) .alive {
+    opacity: 1;
+  }
+  :global(.lost .server) {
+    border-color: var(--running);
+  }
+  :global(.lost) li:first-child {
+    background: rgb(135 215 135 / 0.14);
+    outline-color: var(--running);
+    color: #fff;
+    animation: goes-on 1.8s ease-in-out infinite alternate;
+  }
+  @keyframes goes-on {
+    to {
+      background: rgb(135 215 135 / 0.26);
+    }
+  }
+  @media (min-width: 80rem) {
+    .job {
+      gap: 0.375rem;
+      font-size: 0.75rem;
+    }
+  }
+  /* On a phone the numbers of consoles 2 to 10 share one row, as the tabs do. */
+  @media (max-width: 43.99rem) {
+    .slots {
+      grid-template-columns: repeat(9, minmax(0, 1fr));
+      grid-template-rows: none;
+      gap: 0.5rem 0.375rem;
+    }
+    li:first-child {
+      grid-column: 1 / -1;
+    }
+    li:not(:first-child) {
+      gap: 0;
+    }
+    li:not(:first-child) b {
+      flex: 1;
+      height: 1.625rem;
+    }
+    li:not(:first-child) :is([data-name], .turn, .blip) {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+  }
+</style>

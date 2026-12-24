@@ -1,0 +1,168 @@
+---
+/** For people whose coding agent should use the consoles: two lines to paste, what the agent can do, and one full round as recorded. */
+import AgentLine from '../components/AgentLine.astro'
+import CommandList from '../components/CommandList.astro'
+import Icon from '../components/Icon.astro'
+import Intro from '../components/Intro.astro'
+import Next from '../components/Next.astro'
+import remote from '../data/remote.json'
+import Page from '../layouts/Page.astro'
+import { AGENT_INSTALL, AGENT_SKILL, doc } from '../lib/links'
+import { tie } from '../lib/words'
+
+const title = 'pTTY for AI agents: persistent consoles over SSH'
+const description =
+  'Claude Code, Codex and other agents can open a pTTY console on your server, type into it and read it. SKILL.md, the ptty command and the rules an agent follows.'
+
+/* SOURCE: `ptty help` (src/ptty) and docs/AGENTS.md. */
+const CAN = [
+  { command: 'ptty list', text: 'See what every console is doing.' },
+  { command: 'ptty send 5 npm test', text: 'Type a command into console 5. If it sleeps, it starts.' },
+  { command: 'ptty wait 5', text: 'Wait until the shell is back or the bell rings, 10 minutes at most.' },
+  { command: 'ptty read 5 --new', text: 'Read only what console 5 printed since the last read.' },
+  { command: 'ptty read 5 --lines 50', text: 'Read the last 50 lines.' },
+  { command: 'ptty reset 5 --yes', text: 'Reset console 5: its program ends, a new shell starts.' },
+]
+/** One full round, as recorded from the real program (src/data/remote.json). */
+const SAYS = ['It looks at all ten consoles', 'It sends a command to console 5', 'It waits until the command is done', 'It reads what the command printed']
+const ROUND = remote.map((step, i) => ({
+  says: tie(SAYS[i]!),
+  command: `ssh server ptty ${step.args.join(' ')}`,
+  out: step.out.replace(/ +$/gm, '').trimEnd(),
+}))
+---
+
+<Page title={title} description={description}>
+  <Intro title="Your agent can also use persistent consoles">It reads a console, types into it and waits for it, over plain SSH.</Intro>
+  <section class="wide lines">
+    <AgentLine id="agent-install" icon="install" title="Let your agent install it" text={AGENT_INSTALL} label="Line that makes your agent install pTTY">
+      {/* SOURCE: docs/install-for-agents.md, steps 2 and 5, and "Tell the person". */}
+      It installs pTTY and sets up the bell, so its tab turns amber when it has a question. Then it tells you how to connect.
+    </AgentLine>
+    <AgentLine id="skill" icon="skill" title="Already installed? Teach your agent to use it" text={AGENT_SKILL} label="Line that gives your agent the skill">
+      {/* SOURCE: skills/ptty/SKILL.md, "Make your own console turn amber". The agent asks the person before it changes a settings file. */}
+      <a href={doc('skills/ptty/SKILL.md')}>SKILL.md for your agent</a> is one page. With it the agent reads, types and waits in your consoles, and
+      sets up the bell too.
+    </AgentLine>
+  </section>
+  <section class="section wide" id="can">
+    <h2 class="with-icon"><Icon name="agents" />What your agent can do</h2>
+    <p class="lead about">These commands are made for agents. You and your scripts can use them too.</p>
+    <CommandList items={CAN} />
+    <p class="about">From another machine, put <code>ssh server</code> before a command. Each call connects, does one thing and leaves.</p>
+  </section>
+  <section class="section wide round" id="round">
+    <h2 class="with-icon"><Icon name="terminal" />One full round</h2>
+    <ol>
+      {
+        ROUND.map(({ says, command, out }) => (
+          <li>
+            <p class="lead">{says}</p>
+            <pre class:list={['on-black', { scrolls: out.includes('SESSION') }]} tabindex="0" aria-label={command}><code><b>{command}</b>{out && `\n${out}`}</code></pre>
+          </li>
+        ))
+      }
+    </ol>
+    <p class="small soft">Recorded from the real program. <code>send</code> prints nothing, and <code>wait</code> says why it stopped waiting. {tie('The agent had read console 5 before: the first')} <code>read --new</code> also prints up to 50 older lines.</p>
+    <p class="guides">
+      <a class="with-icon" href={doc('docs/AGENTS.md')}><Icon name="guide" />AGENTS.md: the whole guide</a>
+      <a class="with-icon" href={doc('docs/AGENTS.md') + '#make-the-ai-cli-ring-the-bell'}><Icon name="needs-you" />Make your agent ring the bell</a>
+    </p>
+  </section>
+  <Next />
+</Page>
+
+<style>
+  .lines {
+    display: grid;
+    gap: 0.75rem;
+  }
+  .about {
+    max-width: 60ch;
+    margin-block: 0.75rem 1.25rem;
+  }
+  .round {
+    padding-top: 0;
+  }
+  ol {
+    display: grid;
+    gap: 1.25rem;
+    margin-block: 1.75rem 1rem;
+    counter-reset: round;
+  }
+  /* The number of a call: the circle of a step. */
+  li p {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    gap: 0.625rem;
+  }
+  li p::before {
+    counter-increment: round;
+    content: counter(round);
+    display: grid;
+    place-items: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    border: var(--border) solid var(--ink);
+    border-radius: 50%;
+    font-size: 0.9375rem;
+    font-weight: 650;
+    line-height: 1;
+    letter-spacing: 0;
+  }
+  li {
+    display: grid;
+    gap: 0.625rem;
+    min-width: 0;
+  }
+  pre {
+    min-width: 0;
+    padding: 1rem 1.125rem;
+    border-radius: 6px;
+    font-size: 0.875rem;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  /* A light edge shows on the side where more text is hidden, and leaves at the end. */
+  .scrolls {
+    --glow: rgb(255 255 255 / 0.34);
+    overflow-x: auto;
+    white-space: pre;
+    background:
+      linear-gradient(90deg, var(--screen) 50%, transparent) 0 0 / 5rem 100% local,
+      linear-gradient(-90deg, var(--screen) 50%, transparent) 100% 0 / 5rem 100% local,
+      linear-gradient(90deg, var(--glow), transparent) 0 0 / 1.75rem 100% scroll,
+      linear-gradient(-90deg, var(--glow), transparent) 100% 0 / 1.75rem 100% scroll,
+      var(--screen);
+    background-repeat: no-repeat;
+  }
+  code {
+    font-size: inherit;
+  }
+  b {
+    color: var(--here);
+  }
+  .guides {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 2rem;
+    max-width: none;
+    margin-top: 1.25rem;
+    font-weight: 600;
+  }
+  .guides a {
+    min-height: var(--control);
+  }
+  @media (min-width: 60.0625rem) {
+    li {
+      grid-template-columns: 3.6fr 9.4fr;
+      align-items: start;
+      gap: 2rem;
+    }
+    li p {
+      padding-top: 0.75rem;
+    }
+  }
+</style>

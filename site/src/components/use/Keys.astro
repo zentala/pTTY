@@ -1,0 +1,137 @@
+---
+/** The working row: Ctrl and twelve function keys, in fours as on a keyboard, on a piece of keyboard. */
+import { CONSOLES, STATE_NAMES } from '../../lib/screens'
+import '../../styles/keys.css'
+
+const TOOLS = [
+  { n: 11, what: 'all ten', says: 'opens the list of' },
+  { n: 12, what: 'help', says: 'opens' },
+]
+const digit = (n: number) => String(n % 10)
+const what = (c: (typeof CONSOLES)[number]) =>
+  c.state === 'here' || c.state === 'running' ? c.program : STATE_NAMES[c.state]
+---
+
+<div class="deck">
+  <div class="keys" role="group" aria-label="Function keys. Each one switches the screen above.">
+    <span class="key mod ctrl" data-ctrl aria-hidden="true"><span class="top">Ctrl</span></span>
+    {
+      CONSOLES.map((c) => (
+        <button class="key" type="button" data-key={c.n} data-state={c.state} aria-pressed={String(c.n === 1)}>
+          <span class="top">
+            <span class="legend">{`F${c.n}`}</span>
+            <span class="hidden">{`, console ${c.n}: `}</span>
+            <span class="what" data-what>{what(c)}</span>
+            <span class="digit" aria-hidden="true">{digit(c.n)}</span>
+          </span>
+        </button>
+      ))
+    }
+    {
+      TOOLS.map((t) => (
+        <button class="key mod" type="button" data-key={t.n} aria-pressed="false">
+          <span class="top">
+            <span class="legend">{`F${t.n}`}</span>
+            <span class="hidden">{`, ${t.says} `}</span>
+            <span class="what">{t.what}</span>
+          </span>
+        </button>
+      ))
+    }
+  </div>
+</div>
+
+<style>
+  /* The plate: its corner is the corner of a key plus the plate around it. */
+  .deck {
+    --pad: 0.5rem;
+    padding: var(--pad);
+    border-radius: calc(var(--k) * 0.12 + var(--pad));
+    background: var(--deck);
+  }
+  .deck,
+  .key {
+    --k: 4.25rem;
+  }
+  .keys {
+    display: grid;
+    grid-template-columns: 1.35fr 0.4fr repeat(4, 1fr) 0.25fr repeat(4, 1fr) 0.25fr repeat(4, 1fr);
+    gap: 0.3125rem;
+  }
+  .ctrl {
+    grid-column: 1;
+  }
+  .keys :nth-child(2) {
+    grid-column: 3;
+  }
+  .keys :nth-child(6) {
+    grid-column: 8;
+  }
+  .keys :nth-child(10) {
+    grid-column: 13;
+  }
+  .key {
+    min-width: 0;
+  }
+  button.key {
+    cursor: pointer;
+  }
+  button.key:hover {
+    filter: brightness(1.06);
+  }
+  .top {
+    position: relative;
+    padding: 0.3rem 0.3rem 0.3rem 0.375rem;
+    font-size: 1.0625rem;
+    font-weight: 650;
+    letter-spacing: -0.01em;
+  }
+  .what {
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+  }
+  /* The digit that opens the same console, at the right of the cap. In a browser it is the safe way. */
+  .digit {
+    position: absolute;
+    top: 0.3rem;
+    right: 0.4375rem;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    opacity: 0.75;
+  }
+  :global(.offline) .key[data-key] {
+    --top: var(--case);
+    --side: var(--case);
+    --legend: var(--ink-soft);
+  }
+
+  /* Narrow keys: a state of two words takes two lines, and the digit stays clear of the name. */
+  @media (min-width: 60.01rem) and (max-width: 74.99rem) {
+    .top {
+      font-size: 0.9375rem;
+    }
+    .what {
+      line-height: 1.05;
+      white-space: normal;
+    }
+    .digit {
+      right: 0.25rem;
+    }
+  }
+  @media (max-width: 60rem) {
+    .keys {
+      grid-template-columns: repeat(4, 1fr);
+    }
+    .keys > :nth-child(n) {
+      grid-column: auto;
+    }
+    .keys > .ctrl {
+      display: none;
+    }
+    .deck,
+    .key {
+      --k: 4rem;
+    }
+  }
+</style>

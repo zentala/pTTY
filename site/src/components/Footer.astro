@@ -1,0 +1,83 @@
+---
+/** The same on every page: the logo of the header, and where the project lives. */
+import type { IconName } from '../lib/icons'
+import { AGENCY, DEVSTAGE, doc, REPO } from '../lib/links'
+import Icon from './Icon.astro'
+import Logo from './Logo.astro'
+
+const LINKS: { href: string; icon: IconName; text: string }[] = [
+  { href: REPO, icon: 'github', text: 'Source' },
+  { href: `${REPO}/issues`, icon: 'issues', text: 'Issues' },
+  { href: doc('CHANGELOG.md'), icon: 'changelog', text: 'Changelog' },
+  { href: doc('LICENSE'), icon: 'license', text: 'MIT license' },
+]
+---
+
+<footer class="on-black">
+  <div class="wide">
+    <Logo />
+    <nav aria-label="Project">
+      {
+        LINKS.map(({ href, icon, text }) => (
+          <a class="menu-link" href={href}>
+            <Icon name={icon} />
+            {text}
+          </a>
+        ))
+      }
+    </nav>
+    <p class="quiet"><Icon name="privacy" />No cookies, no tracking</p>
+    <p class="made">pTTY is short for persistent TTY. Made by <a href={AGENCY.href}>{AGENCY.name}</a> and <a href={DEVSTAGE.href}>{DEVSTAGE.name}</a></p>
+  </div>
+</footer>
+
+<style>
+  footer {
+    background: var(--bar);
+    color-scheme: dark;
+  }
+  .wide {
+    display: grid;
+    gap: 0.75rem;
+    padding-block: 1.75rem;
+  }
+  .wide > :global(.logo) {
+    width: max-content;
+  }
+  nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1.5rem;
+  }
+  nav {
+    --menu-icon: var(--on-screen-soft);
+  }
+  .quiet {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-height: var(--control);
+    color: var(--on-screen-soft);
+  }
+  .made {
+    max-width: none;
+    color: var(--on-screen-soft);
+    font-size: var(--size-small);
+  }
+  .made a {
+    color: inherit;
+  }
+  .made a:hover {
+    color: var(--on-screen);
+  }
+  @media (min-width: 60.0625rem) {
+    .wide {
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+      gap: 0 3rem;
+    }
+    .made {
+      grid-column: 1 / -1;
+    }
+  }
+</style>

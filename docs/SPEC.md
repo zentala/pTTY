@@ -1,450 +1,181 @@
-# pTTY - Unified Specification
-
-**Version:** 3.1
-**Date:** 2025-10-08
-**Status:** Active specification - all development MUST follow this document
-
----
-
-## 📋 Table of Contents
-
-1. [Project Identity](#project-identity)
-2. [F-Key Bindings](#f-key-bindings)
-3. [Status Bar Specification](#status-bar-specification)
-4. [Active vs Suspended Terminals](#active-vs-suspended-terminals)
-5. [Manager Menu (F11)](#manager-menu-f11)
-6. [Help Reference (F12)](#help-reference-f12)
-7. [Icons & Iconography](#icons--iconography)
-8. [Open Questions](#open-questions)
+# What pTTY does
 
----
+## TLDR
 
-## Project Identity
+pTTY gives a server ten fixed consoles, one key each. Programs in them keep running
+when your connection ends. This page says how each part behaves and what is out of
+scope. How it is built: [architecture](ARCHITECTURE.md).
 
-### Naming Convention
+## The promise
 
-**Primary name:** `pTTY` (PersistentTTY)
-**Full name:** `PersistentTTY`
-**Short name:** `ptty` (lowercase, filesystem/CLI usage)
+A program in a console survives everything that happens on your side: a lost ssh
+connection, a new network, a laptop that sleeps or restarts, a closed window, an
+`exit` typed by habit. It does not survive a restart of the server. Then empty
+consoles start again, and the programs, their output and an AI conversation held in
+memory are gone.
 
-**Usage rules:**
-- **GUI/Display**: Use `pTTY` with capital letters
-- **CLI/Filesystem**: Use lowercase `ptty` (commands, folders, etc.)
-- **Status bar**: `pTTY` (branded display)
-- **Documentation titles**: `pTTY` or full `PersistentTTY`
+Installing, upgrading and the systemd service never close or restart a console that
+runs. Only you do: with a reset, with `\exit`, or by uninstalling.
 
-**See:** `docs/naming.md` for complete naming conventions
+## Consoles
 
-### Application Purpose
+There are always ten: `console-1` to `console-10`. Four start by themselves, or as
+many as `ptty set awake` says (1 to 10). The others are
+asleep, which means only that they have not been started yet.
 
-**Primary goal:** Provide persistent SSH terminal sessions that survive disconnections.
+| State | Means | Tab |
+|---|---|---|
+| here | the console you look at | cyan block |
+| needs you | its program rang the bell and you have not looked yet | amber block |
+| running | something other than a shell runs | green text |
+| idle | a shell waits for a command | grey text |
+| asleep | not started | dark text |
 
-**Core use cases:**
-- Remote server management via SSH
-- AI CLI tools (Claude Code, OpenAI Codex CLI)
-- Long-running operations during unstable connections
-- System updates and maintenance without losing session
+While the manager or the help is open, its own tab is the cyan block and the console
+under it has cyan text. Each terminal shows only its own popups.
 
-**Design principles:**
-- Developer-friendly (good DevEx)
-- Works out-of-the-box without configuration
-- Intuitive interface (self-describing)
-- Low-code approach - minimal user setup required
-- F-key navigation (familiar from Linux TTY switching)
-
----
+An asleep console starts when you press its key, click its tab, pick it in the
+manager or send text to it with `ptty send`. A console you closed is asleep again.
 
-## F-Key Bindings
+## Keys
 
-### Core Concept
+The [README](../README.md#usage) lists the keys. Rules behind them:
 
-**Only 5 active terminals by default (F1-F5)**
-**5 suspended terminals available (F6-F10)**
-**F11** = Manager Menu (interactive TUI)
-**F12** = Help Reference (static text)
+- `Ctrl+F1` to `Ctrl+F10` are consoles. `Ctrl+F11` and `Ctrl+F12` are tools, never
+  consoles.
+- Every F-key has a second way in, for terminals that keep the F-keys: `Ctrl+B` with
+  a digit for the consoles, `Ctrl+B H` for the help, a click for all of them.
+- `Ctrl+Shift+←` and `Ctrl+Shift+→` follow the order of the tabs and skip asleep consoles.
+- pTTY takes no key without a modifier, and leaves `Ctrl+R`, `Ctrl+H`, `Ctrl+←` and `Ctrl+→`
+  to the program.
 
-### Complete Key Map
+## Status bar
 
-| Key | Function | Status | Description |
-|-----|----------|--------|-------------|
-| **Ctrl+F1** | Console 1 | Active | AI development (Claude Code) |
-| **Ctrl+F2** | Console 2 | Active | AI CLI (Copilot, etc.) |
-| **Ctrl+F3** | Console 3 | Active | General development |
-| **Ctrl+F4** | Console 4 | Active | Testing & QA |
-| **Ctrl+F5** | Console 5 | Active | Monitoring & Logs |
-| **Ctrl+F6** | Console 6 | Suspended | Available on demand |
-| **Ctrl+F7** | Console 7 | Suspended | Available on demand |
-| **Ctrl+F8** | Console 8 | Suspended | Available on demand |
-| **Ctrl+F9** | Console 9 | Suspended | Available on demand |
-| **Ctrl+F10** | Console 10 | Suspended | Available on demand |
-| **Ctrl+F11** | Manager Menu | Special | Interactive terminal manager (TUI) |
-| **Ctrl+F12** | Help Reference | Special | Static help text |
-
-### Additional Navigation
-
-| Key | Function | Description |
-|-----|----------|-------------|
-| **Ctrl+Left** | Previous Session | Navigate backwards through sessions |
-| **Ctrl+Right** | Next Session | Navigate forwards through sessions |
-| **Ctrl+B H** | Shortcuts Popup | Quick reference popup |
-| **Ctrl+B R** | Restart Console | Restart current console (with confirmation) |
-| **Ctrl+Alt+R** | Reset Terminal | Clear and reset current terminal |
-| **Ctrl+Esc** | Detach | Safe disconnect (future, see Open Questions) |
-| **Ctrl+Del** | Restart Terminal | Same popup as Ctrl+B R (future) |
-
-### Backup: Traditional tmux navigation
-
-| Key | Function |
-|-----|----------|
-| **Ctrl+b, s** | Visual session list |
-| **Ctrl+b, 1-10** | Switch to console 1-10 |
-| **Ctrl+b, (** | Previous session |
-| **Ctrl+b, )** | Next session |
-| **Ctrl+b, L** | Last used session |
-
----
-
-## Status Bar Specification
-
-### Complete Status Bar Layout
-
-```
-[ 󰢩 pTTY ][ 󰀉 user @ server ]  󰢩 F1  󰢩 F2  󰢩 F3  󰢩 F4  󰢩 F5   F6   F7   F8-10   F11   F12
-                                 \______/  \____/  \____/  \_____/  \______/  \______/  \______/
-                                  active    avail   avail    susp    manager    help
-```
-
-**Note:** Active tab (e.g., "󰢩 F1") has shadow/depth effect with background highlighting
-
-### Status Bar Zones
-
-**Left zone (fixed):**
-- Application branding: `[ 󰢩 pTTY ]` - Icon + brand name
-- User/host info: `[ 󰀉 zentala @  contabo ]` - User icon + username + server icon + hostname
-
-**Center/Right zone (dynamic):**
-- **Sessions F1-F10**: Icon + key label (e.g., `󰢩 F1`, `󰢩 F2`, ` F6`)
-- **Grouping**: Consecutive suspended sessions collapse (e.g., ` F8-10` if F8/F9/F10 all suspended)
-- **Manager (F11)**: ` F11` - Icon + label
-- **Help (F12)**: ` F12` - Icon + label
-
-### Session Tab Format
-
-**Individual tab structure:**
-```
-<icon> F<number>
-```
-
-**Examples:**
-- Active session: `󰢩 F1` (cyan, highlighted background with shadow)
-- Available session: `󰢩 F2` (white, normal background)
-- Suspended session: ` F6` (dark gray, no background)
-- Grouped suspended: ` F8-10` (dark gray, collapsed range)
-
-### Visual States
-
-**Session states (color + icon):**
-
-| State | Color | Icon | Description |
-|-------|-------|------|-------------|
-| **Active** | `colour39` (cyan) | 󰢩 | Currently focused session - NO BOLD |
-| **Available** | `colour255` (white) | 󰱠 | Created session, idle |
-| **Suspended** | `colour240` (dark gray) | 󰲝 | Not created yet, available on demand |
-| **Crashed** | `colour196` (red) | 󰱟 | Session killed/crashed |
-
-**Special elements (F11/F12):**
-
-| Element | Color | Icon | Label |
-|---------|-------|------|-------|
-| **Manager** | `colour255` (white) | 󱫋 | F11 |
-| **Help** | `colour255` (white) | 󰲊 | F12 |
-
-### Background & Shadow Effects
-
-**Background colors:**
-- Status bar background: `colour234` (lighter gray)
-- Session terminal background: `colour235` (darker gray)
-- Active tab background: `colour236` (medium gray)
-
-**Active tab shadow/depth:**
-```tmux
-# Active tab with shadow effect:
-#[fg=colour236,bg=colour234]  #[fg=colour39,bg=colour236] 󰢩 1 #[fg=colour236,bg=colour234]
-  └─ left shadow            └─ tab content            └─ right shadow
-```
-
-**Non-active tabs (no shadow):**
-```tmux
-# Available/suspended tabs (flat):
-#[fg=colour255,bg=colour234] 󰢩 2
-#[fg=colour240,bg=colour234]  6
-```
-
-### Icon Reference
-
-**All icons from:** `docs/ICONS-NETWORK-SET.md` (network theme only)
-
-**Theme configuration:** `src/theme-config.sh`
-
-**Icon variables:**
-- `$ICON_SESSION_ACTIVE` = 󰢩 (nf-md-console_network, f08a9)
-- `$ICON_SESSION_AVAILABLE` = 󰱠 (nf-md-console_network_outline, f0c60)
-- `$ICON_SESSION_SUSPENDED` = 󰲝 (nf-md-network_outline, f0c9d)
-- `$ICON_SESSION_CRASHED` = 󰱟 (nf-md-close_network_outline, f0c5f)
-- `$ICON_MANAGER` = 󱫋 (nf-md-network_pos, f1acb)
-- `$ICON_HELP` = 󰲊 (nf-md-help_network_outline, f0c8a)
-
-**Fallback mode (non-NF):** See `src/theme-config.sh` for ASCII replacements
-
-### Implementation Requirements
-
-1. **NO FLICKER** - Use native tmux format strings only (NO external scripts)
-2. **Dynamic session detection** - Show/hide tabs based on session existence
-3. **Auto-grouping** - Collapse consecutive suspended sessions (F8-F10 → ` 8-10`)
-4. **Shadow effect** - Active tab has subtle 3D depth using background colors
-5. **Responsive layout** - Adjust spacing based on terminal width (future)
-
----
-
-## Active vs Suspended Terminals
-
-### Default Configuration
-
-**Active terminals (5):**
-- Consoles 1-5 are created on startup
-- Available immediately via F1-F5
-- Visible in status bar with active styling
-
-**Suspended terminals (5):**
-- Consoles 6-10 are NOT created by default
-- Can be activated on demand
-- Show as "available" in status bar (dimmed/empty icons)
-
-### User Configuration
-
-**Settings location:** TBD (likely in config file or F11 Manager → Settings)
-
-**Configurable options:**
-- Number of active terminals (default: 5)
-- Can increase up to 10 active terminals
-- Can decrease to fewer active terminals
-- Setting to 0 or "all" = all 10 active
-
-**Questions:**
-- Where to store this config? (`~/.vps/sessions/config.yaml`?)
-- How to activate suspended terminal? (Auto-create on F6-F10 press?)
-- Performance impact of 10 active sessions? (Minimal, but test)
-
----
-
-## Manager Menu (F11)
-
-### Purpose
-
-**Interactive TUI for terminal management**
-
-**Functionality:**
-- List all active terminals (interactive, like tabs on bottom but with more info)
-- Show terminal status (active, suspended, running processes)
-- Actions: restart, kill, activate suspended terminal
-- Show keyboard shortcuts
-- Access settings (configure active terminal count)
-
-### Technical Implementation
-
-**File:** `src/manager-menu.sh`
-**UI Library:** `gum` (interactive TUI)
-**Session:** Creates dedicated "manager" session
-**Behavior:** Reuses existing session if already open
-
-**Features:**
-- Interactive list of all consoles
-- Show running processes per console
-- Restart/Kill actions
-- Settings menu
-- Keyboard shortcut reference
-
-**See:** `ARCHITECTURE.md` lines 77-162 for detailed spec
-
-### Current Issue
-
-**CRITICAL:** F11 currently **exits immediately** instead of staying open
-
-**Investigation needed:**
-- Why does manager session close?
-- Check `src/manager-menu.sh` script
-- Verify tmux session creation
-- Compare with F12 help (which works)
-
-**Action:** Fix F11 manager session persistence before implementing new features
-
----
-
-## Help Reference (F12)
-
-### Purpose
-
-**Static help text - keyboard shortcuts reference**
-
-**Functionality:**
-- Display all F-key bindings
-- Show additional shortcuts (Ctrl+B H, Ctrl+B R, etc.)
-- Basic usage instructions
-- Non-interactive (read-only)
-
-### Technical Implementation
-
-**File:** `src/help-reference.sh`
-**UI:** Simple text display (no interaction required)
-**Session:** Creates dedicated "help" session
-**Behavior:** Reuses existing session if already open
-
-**Current status:** ✅ Working correctly
-
-**See:** `F12-ISSUES-LOG.md` for implementation history
-
----
-
-## Icons & Iconography
-
-### Icon Set: Nerd Fonts (NF)
-
-**Assumption:** User has Nerd Fonts installed
-**Fallback:** TBD - consider icon-free mode for users without NF
-
-### Icon Mapping
-
-**Application & System:**
-- **pTTY logo:** `` (nf-md-console_network_outline - f0c60)
-- **Server name:** `` (nf-md-server_network - f048d)
-- **Username:** `` (nf-md-account_network_outline - f0be6)
-
-**Terminal States:**
-- **Active terminal:** `` (nf-md-play_network - f08a9)
-- **Suspended/killed terminal:** `` (nf-md-close_network_outline - f0c5f)
-- **Available terminal:** `` (nf-md-network_outline - f0c9d)
-
-**Special Functions:**
-- **Manager (F11):** `` (nf-md-table_network - f13c9) or `` (nf-md-network_pos - f1acb)
-- **Help (F12):** `` (nf-md-help_network_outline - f0c8a)
-
-### Network Icon Theme
-
-**Why network icons?**
-- pTTY is designed for remote SSH sessions
-- Network theme emphasizes connectivity and persistence
-- Consistent visual metaphor (terminals = network nodes)
-
-**Complete NF network icon set available in:** `docs/ICONS.md`
-
----
-
-## Open Questions
-
-### 1. Ctrl+Esc and Ctrl+Del bindings ✅ RESOLVED
-
-**Decision:** YES - implement both
-
-**Implementation:**
-- `Ctrl+Esc` = Detach (safe disconnect)
-- `Ctrl+Del` = Restart terminal (same popup as Ctrl+B R)
-
-**Status:** ✅ Approved - ready for implementation
-
-### 2. Suspended Terminal Activation ✅ RESOLVED
-
-**Decision:** Hybrid approach - popup + manager view
-
-**Implementation:**
-- **On F6-F10 press:** Show popup asking if user wants to activate (it's inactive, you can enable it)
-- **Alternative method:** Activate via F11 Manager menu
-- **Both methods available** - user can choose preferred workflow
-
-**Behavior:**
-- Popup is informative (shows it's inactive state)
-- User can confirm activation
-- Also manageable through F11 Manager
-
-**Status:** ✅ Approved - ready for implementation
-
-### 3. Configuration File Location ✅ RESOLVED
-
-**Decision:** `~/.ptty.conf`
-
-**Location:** `~/.ptty.conf` (dotfile in home directory)
-
-**Settings to expose:**
-- Number of active terminals (default: 5, max: 10)
-- Icon mode (NF icons vs plain text fallback)
-- Default console names/purposes
-- Other user preferences
-
-**Status:** ✅ Approved - ready for implementation
-
-### 4. F11 Manager Detach Issue 🔴 CRITICAL
-
-**Problem:** F11 does detach instead of staying in manager session
-
-**User report** (original user feedback, Polish): "F11 ona się nie zamyka, ona znam rozłącza tmux jakby robił detach"
-
-**Root cause investigation needed:**
-- Check `src/manager-menu.sh` script
-- Why does it trigger detach instead of staying in session?
-- Compare with F12 help-reference.sh (which works correctly)
-
-**Critical because:** Can't implement Manager features until session stays open
-
-**Next steps:**
-1. Investigate why manager session triggers detach
-2. Fix manager-menu.sh to stay in session like help-reference.sh
-3. Then implement full Manager Menu vision
-
-**Status:** 🔴 BLOCKING - Must fix before implementing Manager vision
-
-### 5. Status Bar & Manager Menu Vision ⏳ IN PROGRESS
-
-**User requirement** (original user feedback, Polish): "Najpierw zróbmy spec na wszystko i dokładną wizję a później będziemy dzielili na etapy. Nie chcę robić etapami tylko chcę mieć skończoną wizję na całość i ją skończyć."
-
-**Action required:**
-1. Create complete Manager Menu (F11) specification
-   - Full TUI design with gum
-   - All features and interactions
-   - Complete visual mockup
-2. Create complete Status Bar specification
-   - Tab shadows implementation
-   - Active vs suspended visual states
-   - Color scheme
-   - Icon placement
-   - Complete layout mockup
-
-**Status:** ⏳ Need to create complete vision specs before implementation
-
-**Next step:** Ask user for Manager Menu requirements and create comprehensive spec
-
----
-
-## References
-
-- **Full naming convention:** `docs/naming.md`
-- **Icon reference:** `docs/ICONS.md`
-- **Architecture details:** `ARCHITECTURE.md`
-- **F12 implementation history:** `F12-ISSUES-LOG.md`
-- **Status bar flickering fix:** `techdocs/lesson-01-status-bar-flickering.md`
-
----
-
-## Changelog
-
-**2025-10-08:** Initial unified specification created
-- Consolidated conflicting docs (README, TODO, ICONS, ARCHITECTURE)
-- Defined 5 active + 5 suspended terminal model
-- Clarified F11 Manager vs F12 Help distinction
-- Documented open questions for user decision
-
----
-
-**END OF SPECIFICATION**
-
-All implementation work MUST reference this document.
-All documentation MUST align with this specification.
-All conflicts MUST be resolved by updating this SPEC.md first.
+- All ten tabs are visible from 40 columns up. Below 70 columns they are digits only.
+  From 160 columns up, or 205 with icons, they also name the running program.
+- A tab never moves: each console has its place, asleep or not.
+- A click opens a tab. A right-click opens its menu: open, reset, all consoles.
+- The right side shows user and host from 110 columns up, or 120 with icons, then Menu and
+  Help. A user and host that do not fit are cut. Menu and Help are whole, only at 70
+  to 72 columns Menu loses its first characters.
+- With `icons on` the logo, Menu and Help are icons, and from 93 columns up every tab has
+  one, asleep or not. That is the width where all of them fit. Icons go before program
+  names: at 205 columns both fit, with ten busy tabs and a user and host of 20 characters.
+  With `icons off`, and always below 70 columns, no character on the bar, in the manager or
+  in the help needs a special font: a phone has none, and the setting is one for the server.
+
+## Manager (`Ctrl+F11`)
+
+- One row per console: key, state or program, time since its last output, and the
+  title the program has set, or else the folder. Your other tmux sessions follow
+  below.
+- A live preview of the selected console, on terminals of 90 columns or more.
+- Type to search. `Enter` opens, `F1` to `F10` jump, `Ctrl+R` resets the selected
+  console, `Ctrl+D` detaches, `Esc` closes.
+- It needs fzf. Without it the manager says how to install it.
+
+## Help (`Ctrl+F12`)
+
+One page. Any key closes it. When the screen is too small for it, the arrows scroll
+and `q` closes it. `console-help` shows the same page in any shell.
+
+## Reset
+
+A reset stops the program in one console, clears its history and starts a new shell.
+You stay connected, and no other console changes. It asks first: `y` resets; `Enter`,
+`Esc` and `n` keep the console.
+
+## Connecting
+
+`ptty` without arguments opens the console that was on a screen last, or console 1. In a
+console it prints its help. `ptty 3` opens console 3.
+
+With `ptty set login on`, a login over ssh does the same, in bash and zsh. Leaving the
+console with `exit` or `Ctrl+B D` ends the connection. These get no console:
+
+- a command (`ssh HOST CMD`, also with `-t`), scp, sftp, rsync, git
+- a terminal that ssh did not open: VS Code, screen, tmux, mosh, a login at the machine
+- a terminal of the type `dumb`, which is a program such as Emacs
+
+In every other case the user gets a normal shell: a file of pTTY is missing or damaged, tmux is missing, fails or does not answer for 5 seconds, or the console
+closes. A line says that no console is open, unless the damaged file is one that the line
+itself needs. `ssh -t HOST bash`, `ssh HOST COMMAND` and `ssh HOST ptty set login off` work in all
+of them. The exceptions are in [if pTTY breaks](remote-access.md#if-ptty-breaks).
+
+## Settings
+
+`ptty set` shows them, `ptty set NAME VALUE` changes one at once. They are lines in
+`~/.config/ptty/config`, which is read as text and never run.
+
+| Setting | Line | Without it |
+|---|---|---|
+| `login` | `PTTY_LOGIN=on` | off |
+| `icons` | `PTTY_ICONS=on` | off |
+| `awake` | `PTTY_AWAKE=6` | 4 |
+| `updates` | `PTTY_UPDATES=off` | on |
+
+`ptty set login on` also adds three lines to the start file of the login shell. A line
+written by hand counts for login after the next install or update.
+
+## Updates
+
+- `ptty update` installs the published version when it is newer, and prints the old and the
+  new one. No program ends. When yours is current or newer it changes nothing.
+- `ptty update --check` prints one line. It ends with 0 when it has an answer, whether or
+  not there is a new version, and with 1 when it has none. It takes 5 seconds at most.
+- Opening the help starts the same check in the background when the last one is more than
+  a day old. The help does not wait for it. When the last answer was a newer version, the
+  last line of the help says `New version: ptty update`.
+- `ptty doctor` checks too. No answer is a hint, not a problem.
+- The check reads `install.sh` from the `main` branch on GitHub and sends nothing about the
+  user. With `updates off` only `ptty update` and `ptty update --check` ask.
+
+## Leaving
+
+`exit`, `Ctrl+B D` and `Ctrl+D` in the manager leave at once and ask nothing. The console
+keeps running, and a note on your own terminal says how to come back:
+[leaving a console](specs/SAFE-EXIT-SPEC.md).
+
+## From a script or another machine
+
+`ptty` lists, reads, types into and waits for consoles:
+[pTTY for agents and scripts](AGENTS.md).
+
+## Install and uninstall
+
+- Your own `~/.tmux.conf` is set aside and comes back when you uninstall. When you had
+  several, the one that pTTY replaced last comes back and the others stay as backups.
+  A command of yours in `~/bin` that has the name of one of ours comes back too.
+- Files of pTTY that you changed are copied to `<file>.changed-<date>` before an
+  upgrade replaces or uninstall deletes them. When no copy can be made, uninstall
+  removes nothing.
+- Setup switches on lingering, with sudo if it must. Without it systemd would end every
+  program in the consoles when you log out, so then, or where systemd does not answer,
+  pTTY runs without the service and a console starts when you open it. Uninstall switches
+  lingering off again unless something else needs it.
+- `--update` keeps an install without the service as it is. A plain install tries to set
+  the service up.
+- fzf is optional. When it cannot be installed, everything but the manager works.
+- A tmux that runs already with sessions of yours is not changed. The installer prints the
+  command that switches it over.
+- `ptty uninstall --yes` ends the consoles, removes what the installer made and lists what
+  it kept. Without `--yes` it removes nothing and says what it would do. It does not remove
+  tmux, fzf or your settings in `~/.config/ptty/config`. When it was stopped, finish with
+  `~/bin/uninstall-console`.
+- A new install shows an icon and asks whether you see it. When nobody can answer, icons
+  stay off. An upgrade from a version that always had icons keeps them. `--icons on|off`
+  decides without a question.
+- `ptty doctor` checks the install and prints a command for each problem. `ptty-doctor` is
+  the same, for when `ptty` itself does not start.
+
+## Out of scope
+
+- More than ten consoles, split panes managed by pTTY, or layouts. tmux has them.
+- Bringing programs back after a restart of the server.
+- A plugin for each AI program. The terminal bell is the one signal.
+- A daemon of its own, a web page, or anything to install on your laptop.
+
+## Names
+
+Write `pTTY` in text and `ptty` in commands and files. A numbered terminal is a
+"console", and one without a session is "asleep".

@@ -1,0 +1,104 @@
+/*
+ * A keyboard key seen from above and a little from the front: a body and, set
+ * into it, the top you press. The sides are thin and the front is deep, as on a
+ * real key. The outer corner is the inner corner plus the rim, so both curves
+ * share one centre. --k is the height of a key, --w its width in keys.
+ */
+.key {
+  --size: var(--k, 2.5rem);
+  --rim: max(1px, round(calc(var(--size) * 0.05), 1px));
+  --front: round(calc(var(--size) * 0.15), 1px);
+  --corner: round(calc(var(--size) * 0.07), 1px);
+  --top: var(--cap);
+  --side: var(--cap-side);
+  --legend: var(--ink);
+  position: relative;
+  display: inline-flex;
+  box-sizing: border-box;
+  min-width: calc(var(--size) * var(--w, 1));
+  height: var(--size);
+  padding: var(--rim) var(--rim) var(--front);
+  border: 0;
+  border-radius: calc(var(--corner) + var(--rim));
+  background: var(--side);
+  color: var(--legend);
+  font: 650 calc(var(--size) * 0.32) / 1.1 var(--text);
+  text-align: left;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.key .top {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-width: 0;
+  padding: 0.22em 0.36em;
+  border-radius: var(--corner);
+  background: var(--top);
+}
+.key.mod {
+  --w: 1.5;
+  --top: var(--mod);
+  --side: var(--mod-side);
+}
+.key[data-state='here'] {
+  --top: var(--here);
+  --side: var(--here-side);
+  --legend: var(--on-signal);
+}
+.key[data-state='needs-you'] {
+  --top: var(--needs-you);
+  --side: var(--needs-you-side);
+  --legend: var(--on-signal);
+}
+/* A console that works has its program in green, as its tab has. */
+.key[data-state='running'] :is(.legend, .what) {
+  color: light-dark(var(--yes), #a9e6a9);
+}
+/* A sleeping console is dark, on the keys as in the status bar. */
+.key[data-state='asleep'] {
+  --top: var(--case);
+  --side: var(--mod-side);
+  --legend: var(--ink-soft);
+}
+/* A pressed key: the top goes down into the body. */
+.key.down .top,
+button.key:active .top {
+  translate: 0 round(calc(var(--front) * 0.5), 1px);
+  filter: brightness(0.93);
+}
+
+/* The piece of keyboard that keys sit in. */
+.keyboard {
+  --pad: round(calc(var(--k, 2.5rem) * 0.09), 1px);
+  display: inline-flex;
+  align-items: center;
+  gap: round(calc(var(--k, 2.5rem) * 0.07), 1px);
+  padding: var(--pad);
+  /* The corner of a key (inner corner + rim) plus the plate around it. */
+  border-radius: calc(var(--k, 2.5rem) * 0.12 + var(--pad));
+  background: var(--deck);
+  vertical-align: middle;
+}
+.chord {
+  white-space: nowrap;
+}
+.chord.small {
+  --k: 2rem;
+}
+/* In a line of text: no plate, as tall as the line allows, and a legend large enough to read there. */
+.chord.inline {
+  --k: 1.75rem;
+  gap: 0.1875rem;
+  padding: 0;
+  background: none;
+}
+.chord.inline .key {
+  font-size: calc(var(--size) * 0.42);
+}
+.chord.inline .top {
+  align-items: center;
+  justify-content: center;
+  padding: 0 0.4em;
+}

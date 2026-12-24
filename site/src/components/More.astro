@@ -1,0 +1,59 @@
+---
+/** What only some readers need: one line that opens. The page reads whole without it. */
+import Icon from './Icon.astro'
+
+interface Props {
+  title: string
+}
+---
+
+<details class="more">
+  <summary><Icon name="forward" /><span>{Astro.props.title}</span></summary>
+  <div><slot /></div>
+</details>
+
+<style>
+  summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    min-height: var(--control);
+    margin-left: -0.25rem;
+    padding-right: 0.5rem;
+    border-radius: var(--radius);
+    font-weight: 600;
+    cursor: pointer;
+    list-style: none;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  summary span {
+    text-decoration: underline;
+    text-decoration-color: var(--line);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.25em;
+  }
+  summary:hover span {
+    text-decoration-color: currentcolor;
+    text-decoration-thickness: 2px;
+  }
+  summary :global(.icon) {
+    transition: rotate 0.16s var(--ease);
+  }
+  [open] > summary :global(.icon) {
+    rotate: 90deg;
+  }
+  div {
+    display: grid;
+    gap: 0.625rem;
+    padding: 0.125rem 0 0.25rem 1.375rem;
+  }
+  div :global(ul) {
+    display: grid;
+    gap: 0.5rem;
+    max-width: 68ch;
+    padding-left: 1.125rem;
+    list-style: disc;
+  }
+</style>

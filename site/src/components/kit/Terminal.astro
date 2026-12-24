@@ -1,0 +1,81 @@
+---
+/** Kit: the terminal. A window with the recorded screen, the status bar at every width, and each tab. */
+import { hostFrom, lookOf, TAB_ICONS_FROM, type BarLook, type TabState } from '../../lib/bar'
+import { OPENING_SECOND, STAGE_CONSOLES } from '../../lib/demo'
+import { CONNECT } from '../../lib/links'
+import { STAGE } from '../../lib/recordings'
+import { frameAt } from '../../lib/screens'
+import { tie } from '../../lib/words'
+import StatusBar from '../StatusBar.astro'
+import Tab from '../Tab.astro'
+import TerminalWindow from '../TerminalWindow.astro'
+import Spec from './Spec.astro'
+
+const recording = STAGE.wide
+const phone = STAGE.narrow
+const tabs = STAGE_CONSOLES.map((c) => c.state)
+const rows = (screen: string) => frameAt(recording.screens[screen]!, OPENING_SECOND).slice(0, recording.rows - 1).map((row) => recording.lines[row])
+const look = lookOf(recording)
+const BARS: { name: string; look: BarLook; host?: string }[] = [
+  { name: 'Under 70 columns: numbers only', look: lookOf(phone) },
+  { name: 'From 70 columns: the logo and F before a number', look: { cols: 80, icons: true, tabIcons: false } },
+  { name: `From ${TAB_ICONS_FROM} columns, icons on: an icon in every tab`, look: { cols: TAB_ICONS_FROM, icons: true, tabIcons: true } },
+  { name: `From ${hostFrom(false)} columns, icons off: user@host and plain characters`, look: { cols: hostFrom(false), icons: false, tabIcons: false }, host: look.host },
+  { name: `From ${hostFrom(true)} columns, icons on: user@host`, look, host: look.host },
+]
+const STATES: TabState[] = ['here', 'needs-you', 'running', 'idle', 'asleep', 'waking', 'under', 'tool']
+---
+
+<Spec name="TerminalWindow" file="src/components/TerminalWindow.astro" stacked>
+  <Fragment slot="note">A title bar that names the command, a frame, the screen, and the status bar inside at the bottom. The screen is a recording.</Fragment>
+  <TerminalWindow title={CONNECT} cols={recording.cols}>
+    <pre class="screen" role="img" aria-label="Terminal, console 1: a system upgrade is running.">{rows('1').map((row) => <span class="row" set:html={row} />)}</pre>
+    <StatusBar look={look} host={look.host} tabs={tabs} live />
+  </TerminalWindow>
+  <div class="offline">
+    <TerminalWindow title={CONNECT} away="you@laptop" cols={recording.cols}>
+      <pre class="screen" role="img" aria-label="Terminal on the laptop after the connection was lost.">{rows('drop').map((row) => <span class="row" set:html={row} />)}</pre>
+      <StatusBar look={look} host={look.host} tabs={tabs} />
+    </TerminalWindow>
+  </div>
+</Spec>
+
+<Spec name="StatusBar" file="src/components/StatusBar.astro, src/lib/bar.ts" stacked>
+  <Fragment slot="note">pTTY's own words at each width. The page draws the bar from state; a test holds it against the recordings.</Fragment>
+  {
+    BARS.map((bar) => (
+      <figure>
+        <figcaption class="small">{tie(bar.name)}</figcaption>
+        <div class="terminal" style={`--cols: ${Math.max(bar.look.cols, 100)}`}><StatusBar look={bar.look} host={bar.host} tabs={tabs} /></div>
+      </figure>
+    ))
+  }
+</Spec>
+
+<Spec name="Tab" file="src/components/Tab.astro">
+  <Fragment slot="note">The colour says the state. In a live bar a tab is a button.</Fragment>
+  <ul class="tabs">
+    {STATES.map((state) => <li><span class="bar piece"><Tab n={state === 'tool' ? 11 : 2} state={state} look={look} /></span>{state}</li>)}
+    <li><span class="bar piece"><Tab n={3} state="idle" look={look} live /></span>a button</li>
+    <li><span class="bar piece"><Tab n={3} state="idle" look={look} live data-look="hover" /></span>hover</li>
+    <li><span class="bar piece"><Tab n={3} state="idle" look={look} live data-look="focus" /></span>focus</li>
+  </ul>
+</Spec>
+
+<style>
+  figure {
+    display: grid;
+    gap: 0.375rem;
+  }
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1.25rem;
+    font-size: var(--size-small);
+  }
+  .tabs li {
+    display: grid;
+    justify-items: start;
+    gap: 0.25rem;
+  }
+</style>

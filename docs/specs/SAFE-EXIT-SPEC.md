@@ -1,180 +1,65 @@
-**Purpose:** Safe exit wrapper specification to prevent accidental tmux session termination
+# Leaving a console
 
----
+## TLDR
 
-# Safe Exit - protection against accidentally killing a tmux session
+`exit` in a console asks nothing. Your terminal leaves, everything in the console keeps
+running, and a short note says how to come back.
 
-## Problem
-Typing `exit` in a tmux session kills the shell → ends the tmux session → you lose:
-- The full command history from that session
-- Any running processes
-- The scrollback buffer
+## `exit`
 
-## Solution: Safe Exit Wrapper
+`exit` and `logout` do what `Ctrl+B D` does: the terminal that typed it leaves. Other
+people who look at the same console stay. On your own terminal you read:
 
-The wrapper guards two exit paths from an interactive shell: typing
-`exit` (via an alias) and pressing Ctrl+D / EOF (via `IGNOREEOF` /
-`IGNORE_EOF`). See [Technical details](#technical-details) and
-[Honest limits](#honest-limits-what-is-not-protected) below.
-
-### How it works
-When you type `exit` in a tmux session, you get an interactive menu:
-
-```
-⚠️  WARNING: You are in a tmux session!
-
-If you exit this shell, the tmux session will be DESTROYED and you will lose:
-  • Command history from this session
-  • Any running processes
-  • Scrollback buffer
-
-Options:
-  [Enter] - Detach safely (recommended) - keeps session alive
-  [Y]     - YES, kill this session permanently (Shift+Y required)
-  [ESC]   - Cancel, stay in session
-
-What do you want to do? [Enter/Y/ESC]:
+```text
+Console 3 keeps running on this server.
+Come back: ptty 3
 ```
 
-### Options
+When the ssh connection ends with it (`ssh -t HOST ptty`, `ptty set login on`), that
+command would run on the wrong computer, so the last line is:
 
-1. **Enter** (default) - Detach safely
-   - The session stays alive
-   - History and processes are preserved
-   - You can reattach later: `tmux attach -t console-1`
-
-2. **Y** (Shift+Y) - Kill the session permanently
-   - Only when you really want to remove the session
-   - Requires **Shift+Y** (uppercase) - an extra safeguard
-   - **WARNING**: you lose history and processes!
-
-3. **ESC** - Cancel, stay in the session
-   - Returns to normal work
-   - The session is left unchanged
-
-### Installation
-
-#### Automatic (during pTTY install)
-Safe exit is installed automatically by `install.sh`.
-
-#### Manual installation
-```bash
-# Copy the file
-cp ~/.vps/sessions/src/safe-exit.sh ~/.tmux-persistent-console/safe-exit.sh
-
-# Add to ~/.bashrc
-echo "" >> ~/.bashrc
-echo "# Safe exit wrapper for tmux sessions" >> ~/.bashrc
-echo "[ -f ~/.tmux-persistent-console/safe-exit.sh ] && source ~/.tmux-persistent-console/safe-exit.sh" >> ~/.bashrc
-
-# Reload bashrc
-source ~/.bashrc
+```text
+Come back: the same ssh command
 ```
 
-### Test
-```bash
-# Attach to a session
-tmux attach -t console-1
+No line is wider than 42 columns. The note does not mention the
+[reset](../SPEC.md#reset): who leaves wants to come back, and the help (`Ctrl+F12`) has it.
 
-# Type: exit
-# You will see the choice menu
+The same note follows `Ctrl+B D` and `Ctrl+D` in the manager.
 
-# Press Enter (detach safely)
-# Or ESC (stay in the session)
-# Or Shift+Y (kill the session - careful!)
-```
+When no terminal looks at the console, an agent has sent `exit`. The shell stays, and the
+console says so in one line, with the command for a reset.
 
-### Safety notes
-- **Default action (Enter)**: always safe - only detaches
-- **Requires Shift+Y**: killing the session needs a deliberate **uppercase Y**
-- **ESC cancels**: the natural "leave the menu" option keeps you in the session
-- **Warns about consequences**: shows a warning before killing the session
-- **Inactive outside tmux**: if you are not in a tmux session, `exit` behaves normally
+In a script that you load with `source`, `exit` leaves too, and the script stops there.
 
-### Alternatives to exit
-- **Ctrl+B, d** - Standard tmux detach shortcut
-- **Ctrl+F8** - Function-key detach shortcut (if configured)
+Why no question: leaving loses nothing, and connecting again undoes it. Only a reset
+cannot be undone, and a reset asks.
 
-### Technical details
-- File: `~/.tmux-persistent-console/safe-exit.sh`
-- Mechanism (typed `exit`): `exit` alias → `safe_exit()` function
-- Mechanism (Ctrl+D / EOF): `IGNOREEOF=2` (bash) / `setopt IGNORE_EOF` (zsh),
-  set only when `$TMUX` and `$PS1` are set (an interactive tmux session).
-  The first Ctrl+D shows the shell's own message
-  (`Use "exit" to leave the shell.`) instead of closing the shell; typing
-  `exit` afterward hits the alias and goes through `safe_exit()`.
-- tmux detection: checks the `$TMUX` variable
-- Action: `tmux detach-client` instead of `builtin exit`
+## `Ctrl+D`
 
-### Honest limits (what is NOT protected)
-The protection covers only two specific exit paths from an interactive
-login shell. It is not a sandbox or a tmux-level lock — it is
-bypassable by design:
+The shell does not end. It answers with its own hint to use `exit`. zsh gives up after
+ten in a row and closes the console; that limit is built into zsh.
 
-- **`\exit` or `command exit` or `builtin exit`** — skips the alias, calls
-  the real builtin `exit`. An alias is a shell convention, not a lock.
-- **Scripts and subshells** (`bash -c 'exit'`, `( exit )`, a script run
-  as a file) — the alias only applies in the interactive shell that
-  defined it; a new process does not inherit it.
-- **`tmux kill-session` called externally** (another terminal, the F11
-  manager menu, a scheduled task) — this is a direct tmux command and
-  never goes through the shell at all.
-- **`kill`/`kill -9` on the shell or tmux server process** — a signal
-  kills the process regardless of shell aliases and traps.
-- **A crash of the shell or the tmux server** — nothing on the shell
-  side prevents that.
-- **Ctrl+D pressed `IGNOREEOF+1` times in a row** — `IGNOREEOF=2`
-  requires 3 consecutive EOFs before the shell actually closes (without
-  going through `safe_exit()`); this is a deliberate trade-off of the
-  standard shell mechanism, not a bug.
+## Where `exit` is the normal one
 
-In other words: safe-exit protects against **accidentally** typing
-`exit` or pressing Ctrl+D in an interactive session — not against a
-deliberate or programmatic kill of the session from outside.
+It ends the shell and keeps its exit status:
 
-### What happens when:
-| Action | Result |
-|-------|----------|
-| `exit` + Enter | Detach safely (session stays alive) |
-| `exit` + ESC | Cancel, stay in the session |
-| `exit` + Y (Shift+Y) | **KILLS THE SESSION** (history lost!) |
-| `exit` + another key | Detach safely (default action) |
-| `exit` outside tmux | Normal shell exit |
+- outside tmux, and in tmux sessions other than console 1 to 10
+- in a shell you started inside a console, such as `bash` or `nix-shell`, and in a
+  subshell
+- in a second window or a split pane of a console
+- in scripts, and in shells other than bash and zsh
 
-### Usage example
-```bash
-$ ssh zentala@164.68.104.13 -t "tmux attach -t console-1"
-zentala@vps:~$ exit
+## What closes a console
 
-⚠️  WARNING: You are in a tmux session!
-[...]
-What do you want to do? [Enter/d/y/n]: ← press Enter
+`\exit`, `builtin exit`, `kill`, `tmux kill-session`, a crash, and a restart of the
+server. Press its key and it starts again, empty.
 
-👋 Detaching safely from session...
-Connection to 164.68.104.13 closed.
+## How it works
 
-# Later you can come back:
-$ ssh zentala@164.68.104.13 -t "tmux attach -t console-1"
-zentala@vps:~$ # History preserved!
-```
-
-## Restarting a session (after killing it)
-
-If you accidentally killed a session, you can recreate it:
-
-```bash
-# On the server
-setup-console-sessions  # Recreates all 7 sessions
-
-# Or manually
-tmux new-session -d -s console-1 -n "main"
-```
-
-## Summary
-✅ **Safe default action** (Enter = detach)
-✅ **Requires confirmation to kill a session** (y = kill)
-✅ **Warns about consequences**
-✅ **Does not get in the way outside tmux**
-✅ **Intuitive choice menu**
-
-**No more accidentally killed sessions.**
+`~/.bashrc` and `~/.zshrc` load `safe-exit.sh` (for a bash login that never reads
+`~/.bashrc`, the installer adds it to the login file), which makes `exit` an alias for a
+function and sets `IGNOREEOF` (bash) or `IGNORE_EOF` (zsh). The function runs
+`tmux detach-client -E`, which puts `leave.sh` in the place of the tmux client, so the
+note appears on your terminal. A shell that was open before the installation does not
+have it: run `exec bash` or `exec zsh` there once.

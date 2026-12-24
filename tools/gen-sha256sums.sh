@@ -16,7 +16,7 @@ ROOT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 SUMS_FILE="$ROOT_DIR/SHA256SUMS"
 INSTALL_SH="$ROOT_DIR/install.sh"
 
-# Must match the files downloaded by install.sh's remote (else) branch.
+# Must match FILES in install.sh.
 FILES=(
     src/setup.sh
     src/connect.sh
@@ -24,21 +24,28 @@ FILES=(
     src/tmux-console.service
     src/uninstall.sh
     src/safe-exit.sh
-    src/console-help.sh
+    src/leave.sh
+    src/login.sh
     src/help-reference.sh
     src/status-format-v4.tmux
-    src/theme-config.sh
     src/mission-control.sh
-    src/shortcuts-popup.sh
-    src/click-session.sh
+    src/popup.sh
     src/restart-confirm.sh
     src/restart-session.sh
-    src/tui/tui-core.sh
-    src/tui/tui-menu.sh
-    src/tui/tui-dialogs.sh
-    src/tui/tui-list.sh
-    src/tui/tui-status.sh
+    src/ptty
     src/lib/session-list.sh
+    src/lib/ptty-common.sh
+    src/lib/ptty-list.sh
+    src/lib/ptty-read.sh
+    src/lib/ptty-send.sh
+    src/lib/ptty-wait.sh
+    src/lib/ptty-set.sh
+    src/lib/ptty-update.sh
+    src/lib/config.sh
+    src/lib/rc-files.sh
+    src/lib/changed-files.sh
+    src/lib/tmux-conf.sh
+    src/lib/commands.sh
     scripts/doctor.sh
 )
 

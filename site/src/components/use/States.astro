@@ -1,0 +1,152 @@
+---
+/** pTTY's status bar, enlarged until it explains itself: one real tab for every state. */
+import { lookOf, type BarLook } from '../../lib/bar'
+import type { IconName } from '../../lib/icons'
+import { doc } from '../../lib/links'
+import { SCREENS } from '../../lib/recordings'
+import type { State } from '../../lib/screens'
+import Icon from '../Icon.astro'
+import Tab from '../Tab.astro'
+
+/* NOTE(intent): the look is read from the wide recording, so these tabs carry the icons the program showed there. */
+const look: BarLook = lookOf(SCREENS.wide)
+const TABS: { n: number; state: State & IconName; name: string; text: string }[] = [
+  { n: 1, state: 'here', name: 'You are here', text: 'The console on your screen.' },
+  { n: 2, state: 'needs-you', name: 'Needs you', text: 'Its program rang the bell.' },
+  { n: 4, state: 'running', name: 'Running', text: 'A program works there.' },
+  { n: 3, state: 'idle', name: 'Idle', text: 'A shell waits for a command.' },
+  { n: 9, state: 'asleep', name: 'Asleep', text: 'It starts when you go to it.' },
+]
+---
+
+<section id="colours">
+  <div class="wide head">
+    <h2 class="with-icon"><Icon name="colours" />What the colours mean</h2>
+  </div>
+  <dl>
+    {
+      TABS.map(({ n, state, name, text }) => (
+        <div class="state">
+          <dt>
+            <span class="slot" aria-hidden="true"><Tab n={n} state={state} look={look} /></span>
+            <span class="name"><Icon name={state} />{name}</span>
+          </dt>
+          <dd>{text}</dd>
+        </div>
+      ))
+    }
+  </dl>
+  <div class="wide foot">
+    <p class="lead">
+      Tell your agent to ring the terminal bell when it has a question:
+      <a href={doc('docs/AGENTS.md') + '#make-the-ai-cli-ring-the-bell'}>settings for Claude Code, Codex and Gemini CLI</a>
+    </p>
+  </div>
+</section>
+
+<style>
+  section {
+    padding-block: var(--section);
+    background: var(--needs-you-tint);
+  }
+  dl {
+    --pad: max(var(--edge), calc((100% - var(--wide)) / 2));
+    display: grid;
+    margin-block: clamp(2rem, 4vw, 3.5rem);
+  }
+  .state {
+    display: grid;
+    grid-template-columns: 42% 1fr;
+    column-gap: 1rem;
+    padding-right: var(--edge);
+  }
+  dt {
+    display: contents;
+  }
+  /* The dark bar shows on all sides of a tab, or the amber one melts into the ground. */
+  .slot {
+    display: flex;
+    grid-row: 1 / 3;
+    align-items: center;
+    padding: 0.625rem 0.75rem 0.625rem calc(var(--edge) - 0.5rem);
+    background: var(--bar);
+    color: #949494;
+    font: 400 1.125rem / 1 var(--mono);
+  }
+  .slot :global(.tab) {
+    padding-block: 0.625rem;
+    white-space: pre;
+  }
+  .name {
+    display: flex;
+    align-items: center;
+    align-self: end;
+    gap: 0.4rem;
+    padding-top: 0.75rem;
+    font-weight: 700;
+  }
+  dd {
+    padding-bottom: 0.75rem;
+    line-height: 1.35;
+  }
+  .foot p {
+    font-weight: 500;
+  }
+
+  @media (min-width: 60.0625rem) {
+    dl {
+      grid-template-columns: var(--pad) repeat(5, minmax(0, 1fr)) var(--pad);
+    }
+    /* The bar runs from edge to edge, as it does in a terminal. */
+    dl::before {
+      content: '';
+      grid-area: 1 / 1 / 2 / -1;
+      height: clamp(4.5rem, 7vw, 8rem);
+      background: var(--bar);
+    }
+    .state {
+      grid-row: 1;
+      display: block;
+      padding-right: 0.75rem;
+    }
+    .state:nth-child(1) {
+      grid-column: 2;
+    }
+    .state:nth-child(2) {
+      grid-column: 3;
+    }
+    .state:nth-child(3) {
+      grid-column: 4;
+    }
+    .state:nth-child(4) {
+      grid-column: 5;
+    }
+    .state:nth-child(5) {
+      grid-column: 6;
+    }
+    .state:last-child {
+      padding-right: 0;
+    }
+    .state:last-child .slot {
+      margin-right: 0;
+    }
+    dt {
+      display: block;
+    }
+    .slot {
+      height: clamp(4.5rem, 7vw, 8rem);
+      margin-right: -1.5rem;
+      padding: 0;
+      font-size: clamp(1.25rem, 1.9vw, 2.125rem);
+    }
+    .slot :global(.tab) {
+      padding-block: 0.75rem;
+    }
+    /* The name and its line start at the left edge of their tab. */
+    .name {
+      padding: 1.25rem 0 0.25rem;
+      font-size: var(--size-lead);
+      letter-spacing: -0.015em;
+    }
+  }
+</style>

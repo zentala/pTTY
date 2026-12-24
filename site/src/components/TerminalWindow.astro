@@ -1,0 +1,73 @@
+---
+/**
+ * A terminal window: a title bar that names the command, a frame, and inside it
+ * the screen with the status bar at the bottom, over the full width.
+ * Put a <pre class="screen"> and a StatusBar inside. `bare` leaves out the title
+ * bar and the frame, for a place that draws its own (demo/Stage.astro).
+ */
+import Icon from './Icon.astro'
+
+interface Props {
+  /** What runs in the window, as a command. */
+  title: string
+  /** The title while there is no connection. */
+  away?: string
+  /** Columns of the recorded screen. */
+  cols: number
+  bare?: boolean
+}
+const { title, away, cols, bare = false } = Astro.props
+---
+
+<div class:list={['window', { bare }]} data-ui data-cols={cols}>
+  {
+    !bare && (
+      <div class="titlebar">
+        <Icon name="terminal" />
+        <span class="title"><code class="there">{title}</code>{away && <code class="away">{away}</code>}</span>
+      </div>
+    )
+  }
+  <div class="terminal" style={`--cols: ${cols}`}><slot /></div>
+</div>
+
+<style is:global>
+  /* A picture of a terminal: a drag across it selects nothing. */
+  .window {
+    user-select: none;
+    -webkit-user-select: none;
+    border: var(--frame) solid var(--chrome);
+    border-radius: 8px;
+    background: var(--screen);
+    color: var(--on-screen);
+    overflow: hidden;
+  }
+  .window.bare {
+    border: 0;
+    border-radius: 0;
+  }
+  .titlebar {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    height: 2rem;
+    padding-inline: 0.625rem;
+    background: var(--chrome);
+    color: #e4e4e4;
+    font-size: 0.8125rem;
+  }
+  .titlebar .title {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .titlebar .away,
+  .offline .titlebar .there {
+    display: none;
+  }
+  .offline .titlebar .away {
+    display: inline;
+  }
+</style>

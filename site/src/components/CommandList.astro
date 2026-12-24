@@ -1,0 +1,55 @@
+---
+/** Short commands, each on a black chip, with one sentence about what it does. */
+import { tie } from '../lib/words'
+
+interface Props {
+  items: { command: string; text: string }[]
+}
+const { items } = Astro.props
+---
+
+<dl class="command-list">
+  {
+    items.map(({ command, text }) => (
+      <div>
+        <dt><code>{command}</code></dt>
+        <dd>{tie(text)}</dd>
+      </div>
+    ))
+  }
+</dl>
+
+<style>
+  dl {
+    display: grid;
+    gap: 0.25rem;
+  }
+  dl > div {
+    display: grid;
+    gap: 0.25rem 1.5rem;
+    padding-block: 0.5rem;
+  }
+  dt code {
+    display: inline-block;
+    padding: 0.375rem 0.75rem;
+    border-radius: 6px;
+    background: var(--screen);
+    color: var(--on-screen);
+  }
+  dd {
+    max-width: 60ch;
+    text-wrap: pretty;
+    font-size: var(--size-lead);
+    letter-spacing: -0.012em;
+    line-height: 1.35;
+  }
+  @media (min-width: 60.0625rem) {
+    dl > div {
+      grid-template-columns: 19rem 1fr;
+      align-items: center;
+    }
+    dd {
+      text-wrap: balance;
+    }
+  }
+</style>

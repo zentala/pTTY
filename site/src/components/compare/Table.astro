@@ -1,0 +1,240 @@
+---
+/**
+ * The comparison as a real table: three products, each with its logo in the head.
+ * On a phone a row becomes a block with the three products under each other, so
+ * nothing scrolls sideways. The roles keep it a table for a screen reader there too.
+ */
+import herdrLogo from '../../icons/herdr.png'
+import { GROUPS, PRODUCTS } from '../../lib/compare'
+import { tie } from '../../lib/words'
+import Icon from '../Icon.astro'
+
+const LOGO_PX = 56
+---
+
+<table role="table">
+  <caption class="hidden">Plain SSH, pTTY and Herdr TUI, row by row</caption>
+  <thead role="rowgroup">
+    <tr role="row">
+      <td role="cell"></td>
+      {
+        PRODUCTS.map(({ id, name, line }) => (
+          <th role="columnheader" scope="col" class={id}>
+            {id === 'herdr' ? (
+              <img class="logo" src={herdrLogo.src} width={LOGO_PX} height={LOGO_PX} alt="" />
+            ) : (
+              <span class="logo"><Icon name={id === 'ptty' ? 'logo' : 'terminal'} /></span>
+            )}
+            <span class="name">{name}</span>
+            <span class="line">{line}</span>
+          </th>
+        ))
+      }
+    </tr>
+  </thead>
+  {
+    GROUPS.map(({ name, rows }) => (
+      <tbody role="rowgroup">
+        <tr role="row" class="group">
+          <th role="columnheader" colspan="4" scope="colgroup">{name}</th>
+        </tr>
+        {rows.map(([what, ...cells]) => (
+          <tr role="row">
+            <th role="rowheader" scope="row">{what}</th>
+            {cells.map(({ value, note, mark }, i) => (
+              <td role="cell" class={PRODUCTS[i]!.id} data-mark={mark}>
+                <span class="who">{PRODUCTS[i]!.name}</span>
+                <span class="says">
+                  <strong>{mark && <Icon name={mark} />}{tie(value)}</strong>
+                  {note && <span class="note">{tie(note)}</span>}
+                </span>
+              </td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    ))
+  }
+</table>
+
+<style>
+  table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    line-height: 1.3;
+  }
+  th,
+  td {
+    padding: 0.875rem 1.125rem;
+    text-align: left;
+    vertical-align: top;
+  }
+  thead th {
+    padding-block: 1.25rem 1rem;
+    font-weight: 400;
+  }
+  .logo {
+    display: grid;
+    place-items: center;
+    width: 3.25rem;
+    height: 3.25rem;
+    margin-bottom: 0.75rem;
+    border-radius: 10px;
+    background: var(--screen);
+    color: var(--on-screen);
+  }
+  .logo :global(.icon) {
+    width: 1.875rem;
+    height: 1.875rem;
+  }
+  .ptty .logo {
+    background: var(--here);
+    color: #000;
+  }
+  .name {
+    display: block;
+    font-size: var(--size-lead);
+    font-weight: 750;
+    letter-spacing: -0.02em;
+  }
+  .line {
+    display: block;
+    color: var(--ink-soft);
+    font-size: var(--size-small);
+  }
+  tbody th[scope='row'] {
+    padding-left: 0;
+    font-weight: 600;
+  }
+  .group th {
+    padding: 2rem 0 0.5rem;
+    color: var(--ink-soft);
+    font-size: var(--size-small);
+    font-weight: 650;
+  }
+  tbody:first-of-type .group th {
+    padding-top: 0.5rem;
+  }
+  .says {
+    display: grid;
+    gap: 0.125rem;
+  }
+  strong {
+    display: flex;
+    align-items: baseline;
+    gap: 0.375rem;
+    font-size: 1.125rem;
+    font-weight: 700;
+    letter-spacing: -0.012em;
+  }
+  strong :global(.icon) {
+    align-self: center;
+    width: 1.25rem;
+    height: 1.25rem;
+    stroke-width: 3;
+  }
+  [data-mark='yes'] :global(.icon) {
+    color: var(--yes);
+  }
+  [data-mark='no'] strong {
+    color: var(--ink-soft);
+  }
+  .note {
+    color: var(--ink-soft);
+    font-size: var(--size-small);
+    text-wrap: balance;
+  }
+  .who {
+    display: none;
+  }
+  /* pTTY is one column from the head to the last row, in a quiet tint of its own blue. */
+  .ptty {
+    background: var(--here-tint);
+  }
+
+  @media (min-width: 43.75rem) {
+    table {
+      table-layout: fixed;
+    }
+    thead th,
+    tbody td {
+      width: 25%;
+    }
+    tbody tr:not(.group) > * {
+      border-top: var(--border) solid color-mix(in srgb, var(--line) 38%, transparent);
+    }
+    thead .ptty {
+      border-radius: var(--radius) var(--radius) 0 0;
+    }
+    tbody:last-child tr:last-child .ptty {
+      border-radius: 0 0 var(--radius) var(--radius);
+    }
+    /* The tint does not stop at the name of a group. */
+    .group th {
+      background: linear-gradient(var(--here-tint), var(--here-tint)) calc(200% / 3) 0 / 25% 100% no-repeat;
+    }
+  }
+  /* A phone: the row is a heading, and the three products stand under it. */
+  @media (max-width: 43.74rem) {
+    table,
+    tbody,
+    tr {
+      display: block;
+    }
+    /* The head stays as a legend: three logos with their names. */
+    thead tr {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.5rem;
+    }
+    thead td,
+    thead .line {
+      display: none;
+    }
+    thead th {
+      padding: 0.625rem;
+      border-radius: var(--radius);
+    }
+    .logo {
+      width: 2.5rem;
+      height: 2.5rem;
+      margin-bottom: 0.375rem;
+    }
+    .name {
+      font-size: var(--size-body);
+    }
+    tbody tr:not(.group) {
+      padding-block: 0.75rem;
+    }
+    th,
+    td {
+      display: block;
+      padding: 0;
+    }
+    tbody th[scope='row'] {
+      padding-bottom: 0.375rem;
+      font-size: 1.125rem;
+      font-weight: 700;
+    }
+    tbody td {
+      display: grid;
+      grid-template-columns: 5.25rem minmax(0, 1fr);
+      gap: 0.75rem;
+      padding: 0.5rem 0.625rem;
+    }
+    .who {
+      display: block;
+      padding-top: 0.125rem;
+      color: var(--ink-soft);
+      font-size: var(--size-small);
+      font-weight: 600;
+    }
+    strong {
+      font-size: var(--size-body);
+    }
+    .ptty {
+      border-radius: var(--radius);
+    }
+  }
+</style>

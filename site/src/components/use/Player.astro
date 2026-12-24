@@ -1,0 +1,119 @@
+---
+/**
+ * The recorded consoles with the keys that drive them: a terminal window with
+ * its Play button and clock, one sentence about what it shows, the controls, and
+ * the row of keys at the bottom.
+ * On a desktop all of it fits in one window. Behaviour: src/scripts/player.ts.
+ */
+import { lookOf } from '../../lib/bar'
+import { CONNECT } from '../../lib/links'
+import { SCREENS } from '../../lib/recordings'
+import { CONSOLES, frameAt, OPENING_SECOND, type Recording } from '../../lib/screens'
+import StatusBar from '../StatusBar.astro'
+import TerminalWindow from '../TerminalWindow.astro'
+import Controls from './Controls.astro'
+import Keys from './Keys.astro'
+import Transport from './Transport.astro'
+
+const recordings = [SCREENS.wide, SCREENS.narrow]
+const tabs = CONSOLES.map((c) => c.state)
+const LABEL = 'Terminal, console 1: a system upgrade is running. The status bar shows ten tabs.'
+/** The screen above the status bar, as the page opens. */
+const rows = (recording: Recording) =>
+  frameAt(recording.screens['1']!, OPENING_SECOND).slice(0, recording.rows - 1).map((row) => recording.lines[row])
+---
+
+<section class="player wide" id="try" data-player>
+  <h2 class="hidden">Try the keys</h2>
+  <div class="monitor">
+    {
+      recordings.map((recording) => (
+        <TerminalWindow title={CONNECT} away="you@laptop" cols={recording.cols}>
+          <pre class="screen" role="img" aria-label={LABEL}>{rows(recording).map((row) => <span class="row" set:html={row} />)}</pre>
+          <StatusBar look={lookOf(recording)} host={lookOf(recording).host} tabs={tabs} live />
+        </TerminalWindow>
+      ))
+    }
+    <Transport />
+    <p class="hidden" role="status" data-say></p>
+  </div>
+  {/* NOTE(intent): this sentence also has to work without JavaScript, where the screen stands still. */}
+  <p class="caption" data-caption>Console&nbsp;1: a system upgrade. Console&nbsp;2 is amber: an agent waits for an answer.</p>
+  <Controls />
+  <Keys />
+  <p class="small soft note">Recorded from the real program. The upgrade, the agent and the dev server are scripts that print fixed text.</p>
+</section>
+
+<script>
+  import '../../scripts/player'
+</script>
+
+<style>
+  .player {
+    display: grid;
+    grid-template-areas: 'monitor' 'caption' 'keys' 'controls' 'note';
+    gap: 0.75rem;
+  }
+  .monitor {
+    grid-area: monitor;
+    min-width: 0;
+  }
+  .monitor > :global(.window:nth-child(1)) {
+    display: none;
+  }
+  .caption {
+    grid-area: caption;
+    max-width: none;
+    /* Room for the longest caption, so the keys below never move. */
+    min-height: 3lh;
+    font-size: clamp(1.125rem, 1rem + 0.45vw, 1.3125rem);
+    font-weight: 600;
+    line-height: 1.35;
+    letter-spacing: -0.012em;
+  }
+  .player > :global(.controls) {
+    grid-area: controls;
+  }
+  .player > :global(.deck) {
+    grid-area: keys;
+  }
+  .note {
+    grid-area: note;
+    max-width: none;
+  }
+  @media (min-width: 60rem) {
+    .caption {
+      min-height: 2lh;
+    }
+    .monitor > :global(.window:nth-child(1)) {
+      display: block;
+    }
+    .monitor > :global(.window:nth-child(2)) {
+      display: none;
+    }
+  }
+  /* The window with its side panel, and the keys under both: on a tablet with the narrow recording, on a desktop with the wide one. */
+  @media (min-width: 44rem) and (max-width: 59.99rem), (min-width: 80rem) {
+    .player {
+      /* The narrow recording no wider than 30rem, or its text shouts. */
+      grid-template-columns: minmax(0, 30rem) minmax(12.5rem, 1fr);
+      grid-template-rows: auto 1fr auto auto;
+      grid-template-areas: 'monitor caption' 'monitor controls' 'keys keys' 'note note';
+      column-gap: 1.5rem;
+    }
+    .caption {
+      min-height: 0;
+    }
+    .player > :global(.controls) {
+      align-self: stretch;
+    }
+  }
+  /* A desktop: all of it in one window of the browser. */
+  @media (min-width: 80rem) {
+    .player {
+      /* As wide as the height of the browser allows: header, title, the Play row, keys and gaps take 20.25rem. */
+      --window: calc((100dvh - 20.25rem) * 2.4);
+      grid-template-columns: minmax(0, var(--window)) minmax(17rem, 1fr);
+    }
+  }
+</style>

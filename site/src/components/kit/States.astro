@@ -1,0 +1,42 @@
+---
+/** A table of specimens on the kit page: one named row per state. */
+interface Props {
+  rows: string[]
+}
+const { rows } = Astro.props
+const cells = await Promise.all(rows.map((row) => Astro.slots.render('default', [row])))
+---
+
+<dl class="kit-states">
+  {
+    rows.map((row, i) => (
+      <div>
+        <dt>{row}</dt>
+        <dd set:html={cells[i]} />
+      </div>
+    ))
+  }
+</dl>
+
+<style is:global>
+  .kit-states {
+    display: grid;
+    gap: 0.625rem;
+  }
+  .kit-states > div {
+    display: grid;
+    grid-template-columns: 5.5rem minmax(0, 1fr);
+    align-items: center;
+    gap: 0.75rem;
+  }
+  .kit-states dt {
+    color: var(--ink-soft);
+    font-size: var(--size-small);
+  }
+  .kit-states dd {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+</style>

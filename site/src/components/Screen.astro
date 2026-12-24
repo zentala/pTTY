@@ -1,0 +1,20 @@
+---
+/** One recorded screen as text, outside a window. Put a StatusBar inside to show the bar under it. */
+import { frameAt, OPENING_SECOND, type Recording } from '../lib/screens'
+
+interface Props {
+  recording: Recording
+  screen: string
+  label: string
+  rows?: [from: number, to: number]
+  /** Show only this many columns, when the text of the screen is narrow. */
+  cols?: number
+}
+const { recording, screen, label, rows = [0, recording.rows - 1], cols = recording.cols } = Astro.props
+const visible = frameAt(recording.screens[screen]!, OPENING_SECOND).slice(...rows)
+---
+
+<div class="terminal" style={`--cols: ${cols}`} data-cols={recording.cols}>
+  <pre role="img" aria-label={label}>{visible.map((line) => <span class="row" set:html={recording.lines[line]} />)}</pre>
+  <slot />
+</div>

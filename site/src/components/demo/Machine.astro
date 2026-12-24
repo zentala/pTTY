@@ -1,0 +1,60 @@
+---
+/**
+ * One of the two machines of the demo, your computer or the server: a frame with
+ * a strip that names it, and what is inside. Both strips are the same, so the
+ * two boxes read as a pair. The named slot "strip" stands behind the name.
+ */
+import type { IconName } from '../../lib/icons'
+import Icon from '../Icon.astro'
+
+interface Props {
+  name: string
+  icon: IconName
+  class?: string
+}
+const { name, icon, class: extra } = Astro.props
+---
+
+<div class:list={['machine', extra]}>
+  <p class="place"><Icon name={icon} /><b>{name}</b><slot name="strip" /></p>
+  <slot />
+</div>
+
+<style>
+  .machine {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    border: var(--frame) solid var(--chrome);
+    border-radius: 8px;
+    background: var(--bar);
+    color: var(--on-screen);
+    transition: border-color 0.4s;
+  }
+  .place {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    max-width: none;
+    height: 2.5rem;
+    padding-inline: 0.75rem;
+    /* Inside the frame: square corners would show beside the round ones. */
+    border-radius: 5px 5px 0 0;
+    background: var(--chrome);
+    line-height: 1;
+    white-space: nowrap;
+  }
+  b {
+    font-weight: 650;
+  }
+  @media (max-width: 24rem) {
+    .place {
+      gap: 0.375rem;
+      padding-inline: 0.625rem;
+    }
+    .place > :global(.icon) {
+      display: none;
+    }
+  }
+</style>
