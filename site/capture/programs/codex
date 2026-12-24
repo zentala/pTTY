@@ -67,7 +67,8 @@ sleep 1.5
 printf '\a'
 read -rs -n 1
 
-talk+=('' "$soft✔$off You approved codex to run $COMMAND this time")
+talk+=('')
+wrap talk "$soft✔$off " '  ' '' "You approved codex to run $COMMAND this time"
 for ((second = 0; second < WORK_SECONDS; second++)); do
     field '' "• ${bold}Running$off $COMMAND" '' "• ${bold}Working$off $soft(${second}s • esc to interrupt)$off"
     sleep 1
