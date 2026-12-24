@@ -1,7 +1,7 @@
 ---
 /** The same on every page: the logo of the header, and where the project lives. */
 import type { IconName } from '../lib/icons'
-import { doc, REPO } from '../lib/links'
+import { AGENCY, DEVSTAGE, doc, REPO } from '../lib/links'
 import Icon from './Icon.astro'
 import Logo from './Logo.astro'
 
@@ -27,6 +27,7 @@ const LINKS: { href: string; icon: IconName; text: string }[] = [
       }
     </nav>
     <p class="quiet"><Icon name="privacy" />No cookies, no tracking</p>
+    <p class="made">Made by <a href={AGENCY.href}>{AGENCY.name}</a> and <a href={DEVSTAGE.href}>{DEVSTAGE.name}</a></p>
   </div>
 </footer>
 
@@ -58,11 +59,25 @@ const LINKS: { href: string; icon: IconName; text: string }[] = [
     min-height: var(--control);
     color: var(--on-screen-soft);
   }
+  .made {
+    max-width: none;
+    color: var(--on-screen-soft);
+    font-size: var(--size-small);
+  }
+  .made a {
+    color: inherit;
+  }
+  .made a:hover {
+    color: var(--on-screen);
+  }
   @media (min-width: 60.0625rem) {
     .wide {
       grid-template-columns: auto 1fr auto;
       align-items: center;
-      gap: 3rem;
+      gap: 0 3rem;
+    }
+    .made {
+      grid-column: 1 / -1;
     }
   }
 </style>

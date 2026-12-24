@@ -1,5 +1,5 @@
 ---
-/** The same on every page: logo, the four other pages, colours, GitHub, star. */
+/** The same on every page: logo, the four other pages, GitHub and its star as one group, and the colours at the far right. */
 import { PAGES, REPO } from '../lib/links'
 import Button from './Button.astro'
 import Icon from './Icon.astro'
@@ -22,9 +22,11 @@ const here = Astro.url.pathname
     }
   </nav>
   <div class="tools">
+    <div class="repo joined">
+      <Button class="github" href={REPO} icon="github"><span>GitHub</span></Button>
+      <Button class="star" href={REPO} icon="star" data-star>Star</Button>
+    </div>
     <ThemeSwitch />
-    <a class="repo menu-link" href={REPO}><Icon name="github" /><span>GitHub</span></a>
-    <Button class="star" href={REPO} icon="star" data-star>Star</Button>
   </div>
 </header>
 
@@ -59,12 +61,13 @@ const here = Astro.url.pathname
     justify-self: end;
     gap: 0.5rem;
   }
-  .repo {
-    margin-inline: 0.375rem;
-    font-weight: 600;
-  }
-  .tools :global(.star) {
+  .repo :global(.button) {
     padding-inline: 0.875rem;
+  }
+  /* The star is yellow before anybody points at it. */
+  .repo :global(.icon-star) {
+    fill: var(--star);
+    color: var(--star);
   }
   @media (max-width: 30rem) {
     header {
@@ -73,10 +76,10 @@ const here = Astro.url.pathname
     .tools {
       gap: 0.25rem;
     }
-    .tools :global(.star) {
+    .repo :global(.button) {
       padding-inline: 0.625rem;
     }
-    .repo span {
+    .repo :global(.github span) {
       position: absolute;
       width: 1px;
       height: 1px;
@@ -87,8 +90,11 @@ const here = Astro.url.pathname
   /* A narrow phone: the words stay, and Star leads to GitHub too. */
   @media (max-width: 24rem) {
     nav :global(.icon),
-    .repo {
+    .repo :global(.github) {
       display: none;
+    }
+    .repo :global(.star) {
+      border-radius: var(--radius);
     }
   }
   @media (min-width: 60.0625rem) {

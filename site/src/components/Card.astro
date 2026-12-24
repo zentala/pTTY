@@ -79,11 +79,13 @@ const Tag = href ? 'a' : 'div'
   .card-ghost ~ :not(.card-title) {
     max-width: calc(100% - var(--ghost) + 0.5rem);
   }
+  /* At rest the line is quiet; it comes up with the pointer. */
   a.card {
-    border-color: var(--line);
-    box-shadow: 0 2px 0 var(--ledge);
+    border-color: color-mix(in srgb, var(--line) 45%, transparent);
+    box-shadow: 0 2px 0 color-mix(in srgb, var(--ledge) 55%, transparent);
     transition:
       background-color 0.14s,
+      border-color 0.14s,
       translate 0.07s,
       box-shadow 0.07s;
   }
@@ -99,7 +101,9 @@ const Tag = href ? 'a' : 'div'
   }
   a.card:hover,
   .card[data-look='hover'] {
+    border-color: var(--line);
     background: var(--card-up);
+    box-shadow: 0 2px 0 var(--ledge);
   }
   :is(a.card:hover, .card[data-look='hover']) .card-arrow {
     translate: 4px 0;
