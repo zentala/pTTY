@@ -229,6 +229,8 @@ manager_lists() { screen | sed '$d' | grep -qE "F$1 +[○●!·]|console-$1( |\$
 # tab_colour <tab text> <48;5;N background or 38;5;N text>
 tab_colour() { bar_colours | grep -qE "$2(;[0-9;]*)?m(.\[[0-9;]*m)* $1 "; }
 tab_current() { tab_colour "$1" '48;5;39'; }
+# The console under an open manager or help: cyan text, no block.
+tab_under() { tab_colour "$1" '38;5;39' && ! tab_current "$1"; }
 # Neighbours of one colour share one colour code: look for the last one before the tab.
 tab_asleep() {
     local bar; bar="$(bar_colours)"

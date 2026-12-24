@@ -31,7 +31,8 @@ versioning is [SemVer](https://semver.org/).
 - Mouse support on the status bar: click a tab to open that console, click
   F11 or F12 to open them, right-click a tab for its menu (tmux 3.4 or newer).
 - Tabs show state: here, running, needs you (the program rang the bell), idle,
-  asleep. Wide screens add the program name.
+  asleep. Wide screens add the program name. While the manager or the help is open,
+  F11 or F12 is the lit tab.
 - The manager (F11) shows what runs in each console, for how long, and the task
   an AI CLI puts in its title. The preview is live. F1-F10 (without Ctrl) jump from inside it.
 - A closed console starts again when you press its key, click its tab or pick it

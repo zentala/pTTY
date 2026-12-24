@@ -39,7 +39,12 @@ case "$view" in
     restart) script="$DIR/restart-confirm.sh" ;;
 esac
 
+# The status bar lights F11 or F12 on this terminal while its popup is open. tmux
+# edits the option itself (-F), so two terminals cannot overwrite each other.
+others="#{s| $client=[a-z]* ||:@ptty_popup}"
+tmux set-option -gF @ptty_popup "$others $client=$view "
 tmux display-popup -E -c "$client" -w "$width" -h "$height" "${style[@]}" \
     "bash $(printf '%q %q %q' "$script" "$session" "$client")"
+tmux set-option -gF @ptty_popup "$others"
 # Closing a popup with Esc is not an error; run-shell would print one.
 exit 0

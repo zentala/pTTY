@@ -31,6 +31,9 @@ asleep, which means only that they have not been started yet.
 | idle | a shell waits for a command | grey text |
 | asleep | not started | dark text |
 
+While the manager or the help is open, its own tab is the cyan block and the console
+under it has cyan text. Each terminal shows only its own popups.
+
 An asleep console starts when you press its key, click its tab, pick it in the
 manager or send text to it with `ptty send`. A console you closed is asleep again.
 
