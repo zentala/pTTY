@@ -50,3 +50,66 @@ test_does_not_flicker_or_run_scripts() {
     not grep -qF '#(' <<< "$(inner show-options -g | grep '^status')" \
         || fail "the bar runs a script on every redraw"
 }
+
+# lights <key> <tab of the tool> <tab of the console> <text in the popup> <key that closes it>
+lights() {
+    not tab_current "$2" || fail "$2 is lit before it is open"
+    key "$1"
+    expect "the popup opens" sees "$4"
+    expect "$2 is lit" tab_current "$2"
+    expect "$3 is no longer lit" tab_under "$3"
+    if [ "$5" = q ]; then type_text q; else key "$5"; fi
+    expect "$3 is lit again" tab_current "$3"
+    not tab_current "$2" || fail "$2 stays lit"
+}
+
+test_an_open_tool_is_the_lit_tab() {
+    start_ptty 120x30
+    lights C-F11 "≡ F11 Menu" F1 "Enter open" Esc
+    lights C-F12 "[?] F12 Help" F1 SWITCH Esc
+}
+
+test_an_open_tool_is_lit_on_a_phone() {
+    start_ptty 56x30
+    lights C-F11 ≡ 1 "Enter open" Esc
+    lights C-F12 "[?]" 1 SWITCH q
+}
+
+test_reset_lights_no_tool() {
+    start_ptty 120x30
+    key Prefix; type_text R
+    expect "the question opens" sees "starts a new shell"
+    holds "F1 stays lit" tab_current F1
+}
+
+test_only_your_own_terminal_lights_its_tool() {
+    start_ptty 120x30
+    attach b 120x28 2
+    key C-F12
+    expect "terminal b lights F12" tab_current "[?] F12 Help"
+    CLIENT=a
+    key C-F11
+    expect "terminal a lights F11" tab_current "≡ F11 Menu"
+    not tab_current "[?] F12 Help" || fail "terminal a lights the help of b"
+    key Esc
+    expect "terminal a lights its console" tab_current F1
+    CLIENT=b
+    holds "terminal b still lights F12" tab_current "[?] F12 Help"
+}
+
+test_a_lost_connection_leaves_no_lit_tool() {
+    start_ptty 120x30
+    key C-F11
+    expect "F11 is lit" tab_current "≡ F11 Menu"
+    outer kill-session -t =a
+    nothing_open() { [ -z "$(inner show-options -gv @ptty_popup | tr -d ' ')" ]; }
+    expect "pTTY forgets the popup" nothing_open
+}
+
+test_reading_the_config_again_keeps_the_tool_lit() {
+    start_ptty 120x30
+    key C-F12
+    expect "F12 is lit" tab_current "[?] F12 Help"
+    inner source-file "$HOME/.tmux-persistent-console/tmux.conf"
+    holds "F12 stays lit" tab_current "[?] F12 Help"
+}

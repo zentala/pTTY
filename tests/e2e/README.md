@@ -55,14 +55,14 @@ just e2e --src /tmp/v0.2.1
 | # | Scenario | v0.2.1 | What fails there |
 |---|---|---|---|
 | 1 ★ | Status bar at every width | 3 of 5 fail | F1 is not on the bar at 80 columns |
-| 2 | Console keys | passes | |
+| 2 | Console keys | 1 of 3 fails | Alt with a digit does not reach the program |
 | 3 ★ | Ctrl+Shift+arrows | 5 of 5 fail | the keys do nothing; Ctrl+arrow does not reach the program |
 | 4 ★ | Asleep consoles | 6 of 6 fail | no console is asleep, and key, click and manager start none |
 | 5 ★ | Manager | 5 of 6 fail | Enter and F5 do not open the console |
 | 6 | Live preview | 2 of 2 fail | new in this version |
-| 7 ★ | Help | 5 of 5 fail | the first line is cut off, q and Esc do not close it |
+| 7 ★ | Help | 7 of 7 fail | the first line is cut off, q and Esc do not close it |
 | 8 ★ | Mouse | 6 of 7 fail | a click on a tab does nothing |
-| 9 ★ | Reset | 3 of 4 fail | the terminal is disconnected; with the gum it installed, `y`, `n` and Esc do nothing |
+| 9 ★ | Reset | 4 of 5 fail | the terminal is disconnected; with the gum it installed, `y`, `n` and Esc do nothing |
 | 10 ★ | `exit` leaves | 9 of 9 fail | it asks a question, or ends the shell; nothing says how to come back |
 | 11 | Bell | 1 of 1 fails | new in this version |
 | 12 ★ | Repair screen | 1 of 2 fails | `clear` is typed into the program |
@@ -70,14 +70,14 @@ just e2e --src /tmp/v0.2.1
 | 14 | Missing fzf | 1 of 1 fails | new in this version |
 | 15 | Two terminals | 4 of 4 fail | new in this version |
 | 16 | Lost connection | passes | |
-| 17 ★ | Install | 6 of 8 fail | ten consoles start instead of four; installing over itself disconnects a terminal that shows the help; every file in `~/bin` becomes executable |
-| 18 | Remote install | 2 of 4 fail | a failed download does not name its causes, and a refused one leaves an empty folder |
-| 19 | Boot service | 2 of 3 fail | all ten start, and console 1 is skipped while console 10 runs |
+| 17 ★ | Install | 9 of 11 fail | ten consoles start instead of four; installing over itself disconnects a terminal that shows the help; every file in `~/bin` becomes executable |
+| 18 | Remote install | 5 of 7 fail | a failed download does not name its causes, and a refused one leaves an empty folder |
+| 19 | Boot service | 4 of 5 fail | without lingering it uses the service, which ends the programs at logout; it stops where systemd does not answer; all ten start, and console 1 is skipped while console 10 runs |
 | 20 ★ | Findings of the code review | 9 of 11 fail | console 1 is not created while console 10 runs, `exit` in a subshell asks; four stop because the old manager looks different |
 | 21 | The `ptty` command | skipped | new in this version |
 | 22 ★ | Reset of another console | 3 of 5 fail | no tab menu, and the manager cannot reset a chosen row; `ptty reset` is new and skipped |
 | 23 ★ | Upgrade | 12 of 13 fail | every upgrade copies the config of pTTY once more and writes through a linked `~/.tmux.conf`; three look for the keys and files of this version |
-| 24 ★ | `connect-console`, `console-help` | 2 of 4 fail | a closed console 1 opens console 10; the help is an old one |
+| 24 ★ | `connect-console`, `console-help`, `ptty N` | 4 of 6 fail | a closed console 1 opens console 10; the help is an old one |
 | 25 | `PTTY_AWAKE` | 5 of 5 fail | new in this version |
 | 26 | Settings for AI programs | 4 of 10 fail | Shift+Enter arrives as Enter, a long output is cut. On tmux 3.2a Esc comes late and programs do not learn that you left |
 | 27 | Demo recorder | skipped | not part of the product. The first recorder ended the default tmux server |

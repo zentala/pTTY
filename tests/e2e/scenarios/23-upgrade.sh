@@ -8,14 +8,15 @@ processes() { inner list-panes -a -F '#{session_name} #{pane_pid} #{pane_current
 keeps() { diff <(echo "$2") <(processes "$1") || fail "the installer touched a running program, see above"; }
 manager_key_works() { grep -q 'C-F11 .*popup.sh manager' <<< "$(inner list-keys)"; }
 
+# Consoles only, so there is nothing of the user in that tmux: see 17 for the other case.
 test_a_running_server_gets_the_config() {
-    inner -f /dev/null new-session -d -s work "sleep 1000"
-    expect "the program runs" eval 'processes work | grep -q "sleep$"'
-    local before; before="$(processes work)"
+    inner -f /dev/null new-session -d -s console-9 "sleep 1000"
+    expect "the program runs" eval 'processes console-9 | grep -q "sleep$"'
+    local before; before="$(processes console-9)"
     install "$SRC"
     manager_key_works || fail "Ctrl+F11 is not bound"
     grep -q @ptty_tab <<< "$(inner show-options -g status-left)" || fail "the old status bar is still there"
-    keeps work "$before"
+    keeps console-9 "$before"
 }
 
 test_update_replaces_the_files() {
@@ -118,6 +119,8 @@ test_from_v0_2_1_with_programs_running() {
     expect "Ctrl+F3 opens console-3" on_console 3
     key C-F11
     expect "the new manager opens" sees "Enter open"
+    key Esc
+    expect "the manager closes" not sees "Enter open"
     [ "$(grep -c '>>> pTTY >>>' "$HOME/.bashrc")" = 1 ] || fail "the pTTY block is in .bashrc twice"
     tmux -L fresh new-session -d
     diff <(settings fresh) <(settings default) || fail "settings of v0.2.1 are left on the server, see above"

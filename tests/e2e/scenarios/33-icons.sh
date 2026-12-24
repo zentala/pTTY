@@ -121,7 +121,7 @@ test_ptty_set_changes_the_running_bar() {
 # What a new user sees. The answer needs a terminal, so this one runs in one.
 installs_with_answer() { # <answer> <icons>
     open_terminal "a$1" 100x40 "bash -c 'cd $SRC && env -u CI -u CONTAINER bash install.sh --no-systemd; echo installed-\$?; sleep 100'"
-    expect "it asks" sees "Do you see a small screen here? [y/N]"
+    expect "it asks" sees "Do you see a small screen here?"
     sees "$ICON" || fail "it shows no icon"
     type_text "$1"; key Enter
     expect "it installs" sees installed-0

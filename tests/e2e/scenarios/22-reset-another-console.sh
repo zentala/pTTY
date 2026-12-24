@@ -25,7 +25,7 @@ test_from_the_tab_menu() {
     click_text " F3 " right
     expect "the menu is complete" sees "All consoles"
     click_text "Reset..."
-    expect "the question names F3" sees "Reset F3"
+    expect "the question names F3" sees "Reset console F3"
     type_text y
     check_only_3_was_reset
 }
@@ -34,8 +34,8 @@ test_from_another_row_of_the_manager() {
     prepare
     key C-F11
     expect "the manager opens" manager_lists 10
-    key Down Down C-r
-    expect "the question names F3" sees "Reset F3"
+    go_down_to "F3 "; key C-r
+    expect "the question names F3" sees "Reset console F3"
     type_text y
     expect "the manager is back" manager_lists 10
     key Esc
@@ -66,7 +66,7 @@ test_a_console_with_two_windows() {
     key C-F3
     expect "console-3 is open" on_console 3
     key Prefix; type_text R
-    expect "it asks first" sees "Reset F3"
+    expect "it asks first" sees "Reset console F3"
     type_text y
     expect "one window is left" eval '[ "$(pane_info 3 "#{session_windows}")" = 1 ]'
     expect "it has a new shell" new_shell_in_3

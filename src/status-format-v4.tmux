@@ -28,9 +28,16 @@ set -g visual-bell off
 #   busy     green text    something other than a shell is running
 #   idle     grey text     waiting at the shell prompt
 # A fifth look, asleep, is drawn by the layout below for a missing console.
+# While the manager or the help covers a console, that tool has the cyan block and
+# the console under it only cyan text: one block says what you look at. popup.sh keeps
+# " <client>=<view> " in @ptty_popup for every open popup;
+# -o leaves the popups that are open while this file is read again.
+set -goq @ptty_popup ''
+set -g @ptty_menu_open '#{m:* #{client_name}=manager *,#{@ptty_popup}}'
+set -g @ptty_help_open '#{m:* #{client_name}=help *,#{@ptty_popup}}'
 set -g @ptty_shells '^-?(ba|z|fi|da|k|a|)sh$'
 set -g @ptty_state '#{?#{==:#{session_name},#{client_session}},here,#{?#{m:*!*,#{session_alerts}},bell,#{?#{m/r:#{@ptty_shells},#{pane_current_command}},idle,busy}}}'
-set -g @ptty_tab_style '#{?#{==:#{E:@ptty_state},here},#[fg=colour16]#[bg=colour39]#[bold],#{?#{==:#{E:@ptty_state},bell},#[fg=colour16]#[bg=colour214]#[bold],#{?#{==:#{E:@ptty_state},busy},#[fg=colour114]#[bold],#[fg=colour246]}}}'
+set -g @ptty_tab_style '#{?#{==:#{E:@ptty_state},here},#{?#{||:#{E:@ptty_menu_open},#{E:@ptty_help_open}},#[fg=colour39],#[fg=colour16]#[bg=colour39]}#[bold],#{?#{==:#{E:@ptty_state},bell},#[fg=colour16]#[bg=colour214]#[bold],#{?#{==:#{E:@ptty_state},busy},#[fg=colour114]#[bold],#[fg=colour246]}}}'
 # Icons need a Nerd Font, so `ptty set icons off` puts plain characters in their
 # place: @ptty_icons is on or off. What fits: the logo, ten tabs, Menu and Help take 73
 # columns, and 93 with an icon on every tab. Ten program names of 8 letters take 90 more,
@@ -63,7 +70,7 @@ set -ga status-left '#{?#{m:* console-9 *, #{S:#{session_name} }},#{S:#{?#{==:#{
 set -ga status-left '#{?#{m:* console-10 *, #{S:#{session_name} }},#{S:#{?#{==:#{session_name},console-10},#{E:@ptty_tab},}},#[range=user|console-10]#[fg=colour239] #{E:@ptty_tab_icon}#{?#{e|<:#{client_width},70},,F}10 #[default]#[norange]}'
 
 set -g status-right-length 100
-set -g status-right '#{?#{e|>=:#{client_width},#{?#{==:#{@ptty_icons},on},120,110}},#[fg=colour244]#{USER}@#H  ,}#[range=user|menu]#[fg=colour255]#{?#{e|<:#{client_width},70}, ≡ , #{E:@ptty_menu_icon} F11 Menu }#[norange]#[range=user|help]#{?#{e|<:#{client_width},70}, ? , #{E:@ptty_help_icon} F12 Help }#[norange]'
+set -g status-right '#{?#{e|>=:#{client_width},#{?#{==:#{@ptty_icons},on},120,110}},#[fg=colour244]#{USER}@#H  ,}#[range=user|menu]#{?#{E:@ptty_menu_open},#[fg=colour16]#[bg=colour39]#[bold],#[fg=colour255]}#{?#{e|<:#{client_width},70}, ≡ , #{E:@ptty_menu_icon} F11 Menu }#[default]#[norange]#[range=user|help]#{?#{E:@ptty_help_open},#[fg=colour16]#[bg=colour39]#[bold],#[fg=colour255]}#{?#{e|<:#{client_width},70}, ? , #{E:@ptty_help_icon} F12 Help }#[default]#[norange]'
 
 # pTTY shows sessions, not windows.
 set -g window-status-format ''

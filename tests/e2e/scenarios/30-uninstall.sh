@@ -183,6 +183,9 @@ test_other_tmux_sessions_stay() {
     inner -f /dev/null new-session -d -s work "sleep 1000"
     install "$SRC"; uninstall
     [ "$(inner list-sessions -F '#{session_name}')" = work ] || fail "sessions left: $(inner list-sessions)"
+    not grep -qF "keeps the pTTY keys" "$WORK/uninstall.log" || fail "this tmux never had the keys of pTTY"
+    install "$SRC"; inner source-file "$HOME/.tmux.conf"; uninstall
+    [ "$(inner list-sessions -F '#{session_name}')" = work ] || fail "sessions left: $(inner list-sessions)"
     says "keeps the pTTY keys"
 }
 

@@ -54,3 +54,13 @@ test_40_columns_break_no_word() {
         sees "$line" || fail "not on one line: $line"
     done
 }
+
+# Many servers have no locale. Bash then counted bytes, and the row with the arrows broke.
+test_a_server_without_a_locale() {
+    start_ptty 80x24
+    inner set-environment -gu LC_ALL; inner set-environment -gu LANG; inner set-environment -gu LC_CTYPE
+    inner set-environment -g LC_ALL C
+    key C-F12
+    expect "help opens" sees "$LAST_LINE"
+    sees "previous, next awake    Ctrl+B R       reset this console" || fail "the row with the arrows is broken"
+}

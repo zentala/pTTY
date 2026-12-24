@@ -18,3 +18,12 @@ test_prefix_1_to_0() {
         expect "prefix $((n % 10)) opens console-$n" on_console "$n"
     done
 }
+
+# Older versions took Alt+1 to Alt+6 and answered "Can't find window: 2".
+test_alt_and_a_digit_reach_the_program() {
+    start_ptty
+    run_here "cat -v"
+    expect "cat runs" running 1 cat
+    send_bytes '\x1b2'; key Enter
+    expect "the program gets Alt+2" sees '^[2'
+}

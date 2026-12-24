@@ -45,6 +45,15 @@ test_prefix_r() {
     check_reset
 }
 
+# In tmux itself this key only draws the screen again, and nobody thinks of Shift.
+test_prefix_r_without_shift() {
+    prepare; run_a_program
+    key Prefix; type_text r
+    expect "it asks first" asked
+    type_text y
+    check_reset
+}
+
 test_from_the_manager() {
     prepare; run_a_program
     key C-F11

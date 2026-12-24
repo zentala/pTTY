@@ -44,7 +44,7 @@ test_ptty_keys_work_in_extended_key_mode() {
     send_bytes '\033[27;5;98~3'
     expect "Ctrl+B 3 opens console-3" on_console 3
     send_bytes '\033[27;5;98~\033[27;2;82~'
-    expect "Ctrl+B R asks" sees "Reset F3"
+    expect "Ctrl+B R asks" sees "Reset console F3"
     key Esc
 }
 

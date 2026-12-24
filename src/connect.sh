@@ -9,7 +9,7 @@ echo "Available consoles:"
 echo ""
 
 # List sessions with status
-tmux ls 2>/dev/null | nl -w2 -s') '
+tmux ls 2>/dev/null
 
 echo ""
 echo "Enter console number (1-10) or 'q' to quit: "
