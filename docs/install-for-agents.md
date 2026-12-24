@@ -19,8 +19,8 @@ pTTY needs tmux 3.2 or newer, and fzf for its manager. The installer adds both w
 If one is missing and sudo asks for a password, stop and ask the person to run this:
 `sudo apt-get install -y tmux fzf` (or the same with the package manager of the server).
 
-Tell the person that their `~/.tmux.conf` is set aside, and that `ptty uninstall` puts
-it back.
+Tell the person that their `~/.tmux.conf` is set aside, and that
+`ptty uninstall --yes` puts it back.
 
 ## 2. Install
 

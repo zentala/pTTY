@@ -103,7 +103,8 @@ written with `put_file`: a temporary file next to the target, then a rename. Onl
 shell start files are written in place, with a copy beside them until that is done.
 
 `ptty uninstall --yes` starts `uninstall.sh` before it loads a library. The uninstaller deletes
-`ptty`, itself and its libraries last, so after a stop halfway the same command goes on.
+`ptty`, itself and its libraries last, so it can go on after a stop
+halfway. `~/bin/uninstall-console` goes last of all and works after every stop.
 
 How a release is made:
 [CONTRIBUTING.md](../CONTRIBUTING.md#dev-and-main).

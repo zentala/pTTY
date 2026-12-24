@@ -90,7 +90,7 @@ remove_empty_folders() {
 main() {
     local entry made last
     [ $# -eq 0 ] || { echo "uninstall takes no arguments. Nothing is removed." >&2; exit 2; }
-    trap '' HUP # goes on when the terminal closes
+    trap '' HUP PIPE # goes on when the terminal or the ssh connection closes
     echo "Removing pTTY. Programs in the consoles will end."
     if ! keep_changed_files || ! keep_changed_commands || ! keep_changed_tmux_conf; then
         echo "No copy of your changes could be made. Nothing is removed. Is the disk full?"

@@ -38,6 +38,16 @@ test_ptty_uninstall_does_the_same() {
     [ "$(consoles)" = 0 ] || fail "consoles are still running"
 }
 
+# As when the connection drops: nobody reads the output any more.
+test_it_goes_on_when_its_output_closes() {
+    user_home
+    snapshot > "$WORK/before"
+    install "$SRC"
+    "$HOME/bin/ptty" uninstall --yes 2> /dev/null | head -1 > "$WORK/uninstall.log"
+    same_as_before
+    [ "$(consoles)" = 0 ] || fail "consoles are still running"
+}
+
 test_an_empty_home_is_as_it_was() {
     snapshot > "$WORK/before"
     install "$SRC"; uninstall

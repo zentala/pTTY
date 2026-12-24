@@ -20,7 +20,7 @@ On the server:
 curl -sSL https://raw.githubusercontent.com/zentala/pTTY/main/install.sh | bash
 ```
 
-To read the script first, clone the repo and run `bash install.sh --dry-run`, then `bash install.sh`. The installer adds tmux and fzf when they are missing, and lets your user services run without a login (`loginctl enable-linger`); both may use sudo. `ptty doctor` checks the result and prints a fix for each problem. `ptty uninstall` removes pTTY, but not tmux and fzf, and puts your own tmux config back. In an older pTTY that command is `uninstall-console`.
+To read the script first, clone the repo and run `bash install.sh --dry-run`, then `bash install.sh`. The installer adds tmux and fzf when they are missing, and lets your user services run without a login (`loginctl enable-linger`); both may use sudo. `ptty doctor` checks the result and prints a fix for each problem. `ptty uninstall --yes` removes pTTY, but not tmux and fzf, and puts your own tmux config back. In an older pTTY that command is `uninstall-console`.
 
 Or let an agent do it. Paste this into it:
 
@@ -171,7 +171,7 @@ Recipes: [pTTY for agents and scripts](docs/AGENTS.md). To teach your agent the 
 
 **A console is gone.** Press its key. An asleep console starts again.
 
-**Will it touch my own tmux sessions?** It manages only `console-1` to `console-10`. It does replace your `~/.tmux.conf`; `ptty uninstall` puts yours back.
+**Will it touch my own tmux sessions?** It manages only `console-1` to `console-10`. It does replace your `~/.tmux.conf`; `ptty uninstall --yes` puts yours back.
 
 Everything else: [troubleshooting](docs/troubleshooting.md).
 

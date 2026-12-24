@@ -554,7 +554,7 @@ echo -e "${BLUE}🔧 Commands:${NC}"
 echo -e "   ${YELLOW}ptty help${NC}            Read, send and wait from a shell or over ssh"
 echo -e "   ${YELLOW}ptty doctor${NC}          Check the installation"
 echo -e "   ${YELLOW}ptty update${NC}          Install a new version"
-echo -e "   ${YELLOW}ptty uninstall${NC}       Remove pTTY"
+echo -e "   ${YELLOW}ptty uninstall --yes${NC} Remove pTTY"
 echo ""
 if [ -d "$HOME/.vps/sessions" ]; then
     echo -e "${YELLOW}~/.vps/sessions belongs to an old version and is not used any more.${NC}"
