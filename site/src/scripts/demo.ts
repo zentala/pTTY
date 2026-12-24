@@ -98,6 +98,7 @@ function explore(n: number) {
   setPlaying(false)
   stage.halt()
   if (consoles.offline) return
+  if (CALM.matches) clock.skip(CALM_SKIP_S)
   consoles.open(n)
   stage.paint()
   tell(consoles.describe(n))

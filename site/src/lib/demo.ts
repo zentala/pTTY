@@ -6,7 +6,7 @@
  */
 import type { IconName } from './icons'
 import { CONNECT } from './links'
-import { frameAt, type Console, type Recording } from './screens'
+import { AGENT_ABOUT, frameAt, type Console, type Recording } from './screens'
 
 export const PACKAGES = 480
 /** The page opens on an upgrade that already runs. */
@@ -18,12 +18,13 @@ export const ASLEEP = 'asleep'
 /**
  * One thing that happens, so many milliseconds into its step. `type`, `recall`
  * and `enter` are the laptop's command line; `cut` breaks the connection and
- * `drop` is the moment the laptop notices; a key is pressed, held or released.
+ * `drop` is the moment the laptop notices; a key is pressed, held or released;
+ * a console is opened, or the question in it gets its answer.
  */
 export type Beat =
   | [at: number, verb: 'type' | 'recall' | 'enter' | 'connect' | 'cut' | 'drop']
   | [at: number, verb: 'press' | 'hold' | 'release', key: string]
-  | [at: number, verb: 'open', console: number]
+  | [at: number, verb: 'open' | 'answer', console: number]
 
 export interface Step {
   name: string
@@ -68,10 +69,15 @@ export const STEPS: Step[] = [
   },
   {
     name: 'Switch',
-    keys: ['Ctrl', 'F2', 'F3', 'F4'],
-    say: 'Hold Ctrl and press a function key: every console has its own. Amber means it waits for you.',
-    ms: 9000,
-    beats: [[900, 'hold', 'Ctrl'], [1500, 'press', 'F2'], [1500, 'open', 2], [3800, 'press', 'F3'], [3800, 'open', 3], [6100, 'press', 'F4'], [6100, 'open', 4], [7600, 'release', 'Ctrl']],
+    keys: ['Ctrl', 'F2', 'Enter', 'F3', 'F4'],
+    say: 'Hold Ctrl and press a function key: every console has its own. Amber means it waits for you: answer, and it goes on.',
+    // NOTE(intent): the recorded agent answers by itself two seconds after its console opens; Enter comes just before.
+    ms: 13200,
+    beats: [
+      [900, 'hold', 'Ctrl'], [1500, 'press', 'F2'], [1500, 'open', 2], [2300, 'release', 'Ctrl'],
+      [3400, 'press', 'Enter'], [3400, 'answer', 2],
+      [7400, 'hold', 'Ctrl'], [8000, 'press', 'F3'], [8000, 'open', 3], [10300, 'press', 'F4'], [10300, 'open', 4], [11700, 'release', 'Ctrl'],
+    ],
     end: [2, 3, 4],
   },
   {
@@ -89,8 +95,8 @@ const SLEEPER: Omit<Console, 'n'> = { program: '', state: 'asleep', about: 'it w
 /** A new server: setup starts four consoles, six sleep. Console 2 has rung the bell. */
 export const STAGE_CONSOLES: Console[] = [
   { n: 1, program: 'apt', state: 'here', about: 'a system upgrade' },
-  { n: 2, program: 'codex', state: 'needs-you', about: 'an agent asks before it migrates the database' },
-  { n: 3, program: 'bash', state: 'idle', about: 'a shell that waits for a command' },
+  { n: 2, program: 'codex', state: 'needs-you', about: AGENT_ABOUT },
+  { n: 3, program: 'bash', state: 'idle', about: 'a short git log, and a shell that waits' },
   { n: 4, program: 'vite', state: 'running', about: 'a dev server' },
   ...[5, 6, 7, 8, 9, 10].map((n) => ({ n, ...SLEEPER })),
 ]

@@ -30,6 +30,8 @@ export class Consoles {
   private waking: number | null = null
   private readonly bell = new Set<number>()
   private readonly asleep = new Set<number>()
+  /** The server's second at which a console that waited was opened: its film starts there. */
+  private readonly since = new Map<number, number>()
 
   constructor(
     private readonly root: HTMLElement,
@@ -47,19 +49,20 @@ export class Consoles {
     this.frame = 0
     this.current = 1
     this.popup = this.waking = null
+    this.since.clear()
     for (const [set, state] of [[this.bell, 'needs-you'], [this.asleep, 'asleep']] as const) {
       set.clear()
       for (const c of this.consoles) if (c.state === state) set.add(c.n)
     }
   }
 
-  /** `quiet` opens a sleeping console at once, without the empty moment. */
+  /** `quiet` opens a console as somebody left it: awake, and with its question answered long ago. */
   open(n: number, quiet = false) {
     if (this.offline || this.frozen) return
     this.popup = POPUPS.has(n) ? n : null
     if (!this.popup) {
       this.current = n
-      this.bell.delete(n)
+      if (this.bell.delete(n)) this.since.set(n, quiet ? -Infinity : this.clock.now())
       if (this.asleep.delete(n) && !CALM.matches && !quiet) this.wake(n)
     }
     this.paint()
@@ -72,6 +75,14 @@ export class Consoles {
       if (this.waking === n) this.waking = null
       this.paint()
     }, WAKE_MS)
+  }
+
+  /** The question of console `n` gets its answer now: its film jumps to the frame after the key. */
+  answer(n: number) {
+    const film = this.recording()?.screens[n]
+    if (!film?.[1] || !this.since.has(n)) return
+    this.since.set(n, Math.min(this.since.get(n)!, this.clock.now() - film[1][0]))
+    this.paintScreen()
   }
 
   /** The laptop's own screen: no connection. */
@@ -158,7 +169,8 @@ export class Consoles {
   }
 
   private rows(recording: Recording) {
-    const frame = (name: string | number) => frameAt(recording.screens[name]!, this.clock.now())
+    const frame = (name: string | number) =>
+      frameAt(recording.screens[name]!, this.clock.now() - (this.since.get(Number(name)) ?? 0))
     if (this.offline) return this.shown(recording)[1]
     if (this.waking && !this.popup) return frame(this.current).map(() => recording.lines.indexOf(''))
     if (!this.popup) return frame(this.current)

@@ -23,6 +23,8 @@ SSH = (f"ssh() {{ if [ -e {LOST} ]; then echo 'client_loop: send disconnect: Bro
 REMEMBER = f'history -s "{CONNECT}"'
 KEY_SECONDS = 0.08
 CONNECT_SECONDS = 2.5
+# How long a program takes to draw its answer to a key.
+KEY_SHOWS_SECONDS = 0.15
 
 
 class Screen:
@@ -87,9 +89,13 @@ class Screen:
     def still(self, name):
         self.screens[name] = [[0, self.grab()]]
 
-    def film(self, name, seconds):
-        frames, start = [], time.time()
+    def film(self, name, seconds, keys=None):
+        """Frames of what changes. `keys` are pressed at their second, as a visitor would."""
+        frames, start, keys = [], time.time(), dict(keys or {})
         while (now := time.time() - start) < seconds:
+            for second in [s for s in keys if s <= now]:
+                self.press(keys.pop(second), wait=KEY_SHOWS_SECONDS)
+                now = time.time() - start
             rows = self.grab()
             if not frames or frames[-1][1] != rows:
                 frames.append([round(now, 2), rows])

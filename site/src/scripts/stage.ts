@@ -91,6 +91,7 @@ export class Stage {
     else if (verb === 'cut') consoles.freeze()
     else if (verb === 'drop') consoles.cut('again')
     else if (verb === 'open') consoles.open(what as number)
+    else if (verb === 'answer') consoles.answer(what as number)
     else this.key(what as string, verb)
     this.paint()
   }
