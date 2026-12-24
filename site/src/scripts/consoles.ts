@@ -1,5 +1,6 @@
 /** Which console is open, what state each tab is in, and what the screen shows. */
 import { CONSOLES, frameAt, STATE_NAMES, type Console, type Recording, type State } from '../lib/screens'
+import { tie } from '../lib/words'
 import type { Clock } from './clock'
 
 const SHELL = 'bash'
@@ -120,7 +121,7 @@ export class Consoles {
   describe(n: number) {
     if (n === MANAGER) return 'The manager: what runs in every console. Escape closes it.'
     if (n === HELP) return 'Help: every key on one page. Escape closes it.'
-    return `Console ${n}: ${this.consoles[n - 1]!.about}.`
+    return tie(`Console ${n}: ${this.consoles[n - 1]!.about}.`)
   }
 
   paint() {

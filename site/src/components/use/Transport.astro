@@ -1,0 +1,108 @@
+---
+/**
+ * The life of the recording, under its window: Play or Pause, a word for the
+ * state, the clock of the recorded server and a line that fills as it runs.
+ * Whatever the screen shows, a still console or a lost connection, Play and
+ * Pause act on something the visitor sees here. Behaviour: src/scripts/player.ts.
+ */
+import Button from '../Button.astro'
+import Icon from '../Icon.astro'
+---
+
+<div class="transport needs-js" data-life data-state="playing">
+  <Button data-pause data-state="pause">
+    <span data-show="pause"><Icon name="pause" />Pause</span>
+    <span data-show="play"><Icon name="play" />Play</span>
+    <span data-show="replay"><Icon name="replay" />Again</span>
+  </Button>
+  <div class="run">
+    <p class="words small">
+      <span class="state"><i class="dot" aria-hidden="true"></i><span data-life-state>Playing</span></span>
+      <span class="clock" aria-label="Time on the recorded server"><span data-life-clock>0:00</span><span class="of"> / <span data-life-length>0:00</span></span></span>
+    </p>
+    <div class="track" aria-hidden="true"><span data-life-bar></span></div>
+  </div>
+</div>
+
+<style>
+  .transport {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-top: 0.5rem;
+  }
+  .transport :global([data-pause]) {
+    min-width: 6.75rem;
+  }
+  [data-show] {
+    display: none;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  :global([data-state='pause']) > [data-show='pause'],
+  :global([data-state='play']) > [data-show='play'],
+  :global([data-state='replay']) > [data-show='replay'] {
+    display: inline-flex;
+  }
+  .run {
+    display: grid;
+    flex: 1;
+    gap: 0.375rem;
+    min-width: 0;
+  }
+  .words {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.75rem;
+    max-width: none;
+    line-height: 1.2;
+  }
+  .state {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4375rem;
+    font-weight: 650;
+  }
+  .clock {
+    color: var(--ink-soft);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  /* The dot beats while time runs on the server, and is an empty ring while it stands. */
+  .dot {
+    flex: none;
+    width: 0.5625rem;
+    height: 0.5625rem;
+    border: 2px solid var(--ink-soft);
+    border-radius: 50%;
+  }
+  [data-state='playing'] .dot,
+  [data-state='away'] .dot {
+    border-color: var(--yes);
+    background: var(--yes);
+    animation: beats 1.2s ease-in-out infinite alternate;
+  }
+  @keyframes beats {
+    to {
+      opacity: 0.35;
+    }
+  }
+  /* A phone has room for the clock or for its end, not for both. */
+  @media (max-width: 30rem) {
+    .of {
+      display: none;
+    }
+  }
+  .track {
+    height: 0.25rem;
+    border-radius: 2px;
+    background: color-mix(in srgb, var(--line) 45%, var(--ground));
+    overflow: hidden;
+  }
+  .track span {
+    display: block;
+    width: 0;
+    height: 100%;
+    background: var(--ink);
+  }
+</style>

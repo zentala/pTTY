@@ -1,7 +1,8 @@
 ---
 /**
- * The recorded consoles with the keys that drive them: a terminal window, one
- * sentence about what it shows, the controls, and the row of keys at the bottom.
+ * The recorded consoles with the keys that drive them: a terminal window with
+ * its Play button and clock, one sentence about what it shows, the controls, and
+ * the row of keys at the bottom.
  * On a desktop all of it fits in one window. Behaviour: src/scripts/player.ts.
  */
 import { lookOf } from '../../lib/bar'
@@ -12,6 +13,7 @@ import StatusBar from '../StatusBar.astro'
 import TerminalWindow from '../TerminalWindow.astro'
 import Controls from './Controls.astro'
 import Keys from './Keys.astro'
+import Transport from './Transport.astro'
 
 const recordings = [SCREENS.wide, SCREENS.narrow]
 const tabs = CONSOLES.map((c) => c.state)
@@ -32,10 +34,11 @@ const rows = (recording: Recording) =>
         </TerminalWindow>
       ))
     }
+    <Transport />
     <p class="hidden" role="status" data-say></p>
   </div>
   {/* NOTE(intent): this sentence also has to work without JavaScript, where the screen stands still. */}
-  <p class="caption" data-caption>Console 1: a system upgrade. Console 2 is amber: an agent waits for an answer.</p>
+  <p class="caption" data-caption>Console&nbsp;1: a system upgrade. Console&nbsp;2 is amber: an agent waits for an answer.</p>
   <Controls />
   <Keys />
   <p class="small soft note">Recorded from the real program. The upgrade, the agent and the dev server are scripts that print fixed text.</p>
@@ -55,7 +58,7 @@ const rows = (recording: Recording) =>
     grid-area: monitor;
     min-width: 0;
   }
-  .monitor > :global(.window:first-of-type) {
+  .monitor > :global(.window:nth-child(1)) {
     display: none;
   }
   .caption {
@@ -82,10 +85,10 @@ const rows = (recording: Recording) =>
     .caption {
       min-height: 2lh;
     }
-    .monitor > :global(.window:first-of-type) {
+    .monitor > :global(.window:nth-child(1)) {
       display: block;
     }
-    .monitor > :global(.window:last-of-type) {
+    .monitor > :global(.window:nth-child(2)) {
       display: none;
     }
   }
@@ -108,8 +111,8 @@ const rows = (recording: Recording) =>
   /* A desktop: all of it in one window of the browser. */
   @media (min-width: 80rem) {
     .player {
-      /* As wide as the height of the browser allows: header, title, window bar, keys and gaps take 19.5rem. */
-      --window: calc((100dvh - 19.5rem) * 2.4);
+      /* As wide as the height of the browser allows: header, title, the Play row, keys and gaps take 20.25rem. */
+      --window: calc((100dvh - 20.25rem) * 2.4);
       grid-template-columns: minmax(0, var(--window)) minmax(17rem, 1fr);
     }
   }
