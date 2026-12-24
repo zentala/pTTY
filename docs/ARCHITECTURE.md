@@ -26,7 +26,7 @@ two-line scripts that start a file there.
 | `src/mission-control.sh` | the manager |
 | `src/help-reference.sh` | the help, and the version number |
 | `src/restart-confirm.sh`, `src/restart-session.sh` | ask, then reset a console |
-| `src/safe-exit.sh` | loaded by `.bashrc` and `.zshrc`; `exit` leaves instead of ending the shell, `Ctrl+D` is ignored |
+| `src/safe-exit.sh` | loaded by `.bashrc` and `.zshrc`, and by the login file of an account whose bash does not read `.bashrc`; `exit` leaves instead of ending the shell, `Ctrl+D` is ignored |
 | `src/leave.sh` | the note on your own terminal after you left |
 | `src/login.sh` | read by a login shell after `ptty set login on`; opens the last console |
 | `src/lib/config.sh` | reads and writes `~/.config/ptty/config` |

@@ -57,7 +57,8 @@ server. Press its key and it starts again, empty.
 
 ## How it works
 
-`~/.bashrc` and `~/.zshrc` load `safe-exit.sh`, which makes `exit` an alias for a
+`~/.bashrc` and `~/.zshrc` load `safe-exit.sh` (for a bash login that never reads
+`~/.bashrc`, the installer adds it to the login file), which makes `exit` an alias for a
 function and sets `IGNOREEOF` (bash) or `IGNORE_EOF` (zsh). The function runs
 `tmux detach-client -E`, which puts `leave.sh` in the place of the tmux client, so the
 note appears on your terminal. A shell that was open before the installation does not
