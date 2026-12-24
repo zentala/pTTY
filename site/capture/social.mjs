@@ -11,14 +11,20 @@ const PORT = 4351
 const root = fileURLToPath(new URL('..', import.meta.url))
 const target = `${root}public/social.png`
 
-/** The first screen of the first page without its menu and buttons: name, headline, the five steps, the whole terminal with its bar. */
+/**
+ * The first page without its menu, text and steps: name, headline and the whole
+ * stage, drawn at its full width and then made smaller, so that the terminal
+ * keeps its bar and ends level with the server box.
+ */
+// 76rem of stage in the 1216 px between the margins of the picture.
+const STAGE_ZOOM = 0.94
 const LAYOUT = `
-  nav, .tools, .get, .controls, .pitch .name, .demo .note, main > :not(.hero), footer { display: none !important; }
+  nav, .tools, .get, .controls, .pitch, .steps, .demo .note, main > :not(.hero), footer { display: none !important; }
   :root:root:root header.wide { padding-block: 0.75rem 0; }
   :root:root:root header .name { font-size: 1.75rem; }
   :root:root:root .hero { gap: 0.5rem; padding-block: 0.25rem 0; }
-  :root:root:root .hero .demo { margin-top: 0.5rem; }
-  body { zoom: 0.95; }
+  :root:root:root .hero .demo { margin-top: 0.75rem; }
+  :root:root:root .stage { zoom: ${STAGE_ZOOM}; width: 76rem; max-width: none; margin-inline: auto; }
 `
 
 const server = await preview({ root, logLevel: 'error', server: { host: '127.0.0.1', port: PORT } })
