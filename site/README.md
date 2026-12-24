@@ -5,7 +5,7 @@ pTTY release: the installer never downloads anything from `site/`.
 
 | Page | What it is for |
 |---|---|
-| `/` | choosing: what pTTY gives you, install and star, then a demo in five steps: your laptop, the SSH connection and the server |
+| `/` | choosing: what pTTY gives you, install and star, then a demo in five steps: your computer, the SSH connection and the server |
 | `/install/` | installing, connecting, the optional login and icons, settings, updating, removing |
 | `/use/` | the recorded consoles with their keys, the colours, the mouse, a phone |
 | `/agents/` | two lines to paste into a coding agent (install, `SKILL.md for your agent`), and two `ptty` commands |
@@ -42,7 +42,7 @@ python3 site/capture/capture.py stage      # one part: remote, stage or use
 
 | File | Page | What it holds |
 |---|---|---|
-| `stage-120.json`, `stage-48.json` | `/` | 18 rows: a new server with four consoles awake, every console, the manager and the help, the upgrade in console 1, the agent's question in console 2, console 5 just woken, the laptop before and after a lost connection |
+| `stage-120.json`, `stage-48.json` | `/` | 18 rows: a new server with four consoles awake, every console, the manager and the help, the upgrade in console 1, the agent's question in console 2, console 5 just woken; and the terminal on your computer: the command typed key by key, a lost connection, arrow up and Enter |
 | `screens-120.json`, `screens-48.json` | `/use/` | 24 rows: every console, the manager, the help, a lost connection, the note after `exit` |
 | `remote.json` | `/agents/` | what four `ptty` commands print |
 
@@ -52,8 +52,13 @@ from 60rem, where the text is 12 px or more. Only `src/lib/recordings.ts` names
 the files.
 
 The upgrade, the agent and the dev server are scripts that print fixed text:
-`capture/programs/upgrade` and `tools/demo/agents`. The pages say so next to the
-screens; keep that sentence when you change them.
+`capture/programs/upgrade`, `capture/programs/codex` and `tools/demo/agents/vite`.
+The agent follows the screen layout of the Codex CLI and runs no model. The pages
+say so next to the screens; keep that sentence when you change them.
+
+A recording that plays as a film keeps the cursor with every frame: `[time, rows,
+[column, row]]`. The typed command on `/` has one frame for each key. `ssh` prints
+nothing while it connects, so those frames show only the cursor on the next line.
 
 The recorder works in `/tmp/dev` and `/tmp/ptty-site-demo` on two tmux sockets of
 its own, and removes all of it at the end. It stops if one of the folders exists
