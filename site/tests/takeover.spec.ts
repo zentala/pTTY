@@ -91,6 +91,8 @@ test.describe('taking over the demo', () => {
 test('minutes later the story still has an upgrade that runs', async ({ page }) => {
   await page.clock.install()
   await page.goto('/', { waitUntil: 'networkidle' })
+  // A chosen step ends the automatic run; the server's clock goes on.
+  await step(page, 1).click()
   await page.clock.fastForward('03:00')
   await expect(page.locator('[data-count]')).toHaveText('480')
   await step(page, 2).click()

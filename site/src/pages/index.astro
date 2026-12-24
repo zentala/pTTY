@@ -26,24 +26,21 @@ const SITE = {
 <Page title={title} description={description} data={SITE}>
   <section class="hero wide">
     <h1><span>SSH drops.</span> <span>Your programs keep running.</span></h1>
-    <div class="pitch">
-      {/*
-        NOTE(intent): one message, in the words the page had room for (tests/home.spec.ts counts them). pTTY takes the
-        place of plain SSH; what changes is that the terminals wait. It never says the connection holds: it drops, the
-        programs do not. The keys left this sentence: the steps and the card "One key per console" show them.
-      */}
-      <p class="lead">Use pTTY instead of plain SSH. Ten persistent terminals wait on your server. Come back days later and carry on.</p>
-      <ul class="facts">
-        <li><Icon name="yes" />Nothing to install on your computer</li>
-        <li><Icon name="yes" />tmux, set up for you</li>
-        <li class="name soft">pTTY is short for persistent TTY.</li>
-      </ul>
-    </div>
+    {/*
+      NOTE(intent): one message, in the words the page had room for (tests/home.spec.ts counts them). pTTY takes the
+      place of plain SSH; what changes is that the terminals wait. It never says the connection holds: it drops, the
+      programs do not. The keys left this sentence: the steps and the card "One key per console" show them.
+    */}
+    <p class="lead">Use pTTY instead of plain SSH. Ten persistent terminals wait on your server. Come back days later and carry on.</p>
+    <ul class="facts">
+      <li><Icon name="yes" />Nothing to install on your computer</li>
+      <li><Icon name="yes" />tmux, set up for you</li>
+    </ul>
     <div class="get">
       <Command text={INSTALL} label="Install command, run it on the server" />
       <Button href={REPO} icon="star" data-star>Star on GitHub</Button>
-      <p class="small soft">For Linux servers. <a href="/install/">All steps</a></p>
     </div>
+    <p class="fine small soft"><span>For Linux servers. <a href="/install/">All steps</a></span> <span class="name">pTTY is short for persistent TTY.</span></p>
     <h2 class="hidden">pTTY in five steps</h2>
     <Demo />
   </section>
@@ -69,16 +66,10 @@ const SITE = {
   h1 span {
     display: inline-block;
   }
-  .pitch {
-    display: grid;
-    gap: 0.25rem;
-  }
-  .pitch p {
-    max-width: none;
-  }
   .lead {
-    max-width: 62ch;
-    line-height: 1.5;
+    max-width: none;
+    line-height: 1.4;
+    text-wrap: balance;
   }
   .facts {
     display: flex;
@@ -94,31 +85,76 @@ const SITE = {
   .facts :global(.icon) {
     color: var(--yes);
   }
-  .facts .name {
-    font-weight: 400;
-  }
   .get {
     display: grid;
     gap: 0.625rem 0.75rem;
+  }
+  .fine {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.125rem 1.5rem;
+    max-width: none;
+  }
+  /* On a phone the demo comes before the command: nobody sets up a server from there. */
+  .get,
+  .fine {
     order: 1;
+  }
+  .facts {
+    margin-top: -0.5rem;
   }
   @media (min-width: 60.0625rem) {
     .hero {
-      gap: 0.875rem;
+      grid-template: 'title title' 'lead lead' 'get get' 'facts fine' 'demo demo' / auto 1fr;
+      gap: 0.75rem 1.5rem;
+    }
+    h1 {
+      grid-area: title;
+    }
+    .lead {
+      grid-area: lead;
+    }
+    .facts {
+      grid-area: facts;
+      margin: 0;
+    }
+    .fine {
+      grid-area: fine;
+      align-items: center;
     }
     .get {
+      grid-area: get;
       grid-template-columns: minmax(0, max-content) auto;
       justify-content: start;
-      order: 0;
-      margin-bottom: 0.25rem;
+      margin-top: 0.125rem;
+    }
+    .hero > :global([data-demo]) {
+      grid-area: demo;
+      margin-top: 0.25rem;
     }
     /* The box cannot take its width from its line (it is a size container), so it says what the line needs. */
     .get :global(.command) {
       width: var(--need);
       max-width: 100%;
     }
-    .get p {
-      grid-column: 1 / -1;
+  }
+  /* Between a tablet and a laptop the command needs the whole line; the header holds a Star button too. */
+  @media (min-width: 60.0625rem) and (max-width: 74.99rem) {
+    .get :global([data-star]) {
+      display: none;
+    }
+  }
+  /* On a low screen the heading gives way, so that the terminal shows down to its tabs. */
+  @media (min-width: 60.0625rem) and (max-height: 52rem) {
+    .hero {
+      row-gap: 0.625rem;
+      padding-top: 0.5rem;
+    }
+    h1 {
+      font-size: clamp(2.5rem, 3.4vw, 2.75rem);
+    }
+    .lead {
+      font-size: 1.25rem;
     }
   }
 </style>

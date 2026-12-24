@@ -19,8 +19,8 @@ const target = `${root}public/social.png`
 // 76rem of stage in the 1216 px between the margins of the picture.
 const STAGE_ZOOM = 0.94
 const LAYOUT = `
-  nav, .tools, .get, .controls, .pitch, .steps, .demo .note, main > :not(.hero), footer { display: none !important; }
-  :root:root:root header.wide { padding-block: 0.75rem 0; }
+  nav, .tools, .get, .controls, .lead, .facts, .fine, .steps, .demo .note, main > :not(.hero), footer { display: none !important; }
+  :root:root:root header.wide { padding-block: 2rem 0; }
   :root:root:root header .name { font-size: 1.75rem; }
   :root:root:root .hero { gap: 0.5rem; padding-block: 0.25rem 0; }
   :root:root:root .hero .demo { margin-top: 0.75rem; }

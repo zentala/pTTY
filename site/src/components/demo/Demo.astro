@@ -18,15 +18,15 @@ const OPEN_ON_PROMPT = `if (matchMedia('(prefers-reduced-motion: no-preference)'
   <div class="controls joined needs-js" role="group" aria-label="The demo">
     <Button icon="back" label="Back" data-prev />
     <Button class="play" data-play data-state="play">
-      <span data-show="play"><Icon name="play" />Play</span>
-      <span data-show="pause"><Icon name="pause" />Pause</span>
-      <span data-show="replay"><Icon name="replay" />Again</span>
+      <span data-show="play"><Icon name="play" /><b class="word">Play</b></span>
+      <span data-show="pause"><Icon name="pause" /><b class="word">Pause</b></span>
+      <span data-show="replay"><Icon name="replay" /><b class="word">Again</b></span>
     </Button>
     <Button icon="forward" label="Next" data-next />
   </div>
   <Stage />
   <div class="note small soft">
-    <p><b>Recorded:</b> every screen comes from the real program. The upgrade and the agent are scripts that print fixed text.</p>
+    <p><b>Recorded:</b> every screen comes from the real program. The upgrade, the agent and the dev server are scripts that print fixed text.</p>
     <p>
       <b>Try it:</b> click a tab, close the window, or <a href="/use/#try">try all the keys</a>. Amber needs the terminal bell:
       <a href={doc('docs/AGENTS.md') + '#make-the-ai-cli-ring-the-bell'}>bell settings</a>.
@@ -43,7 +43,7 @@ const OPEN_ON_PROMPT = `if (matchMedia('(prefers-reduced-motion: no-preference)'
 <style>
   .demo {
     display: grid;
-    grid-template-areas: 'steps' 'controls' 'stage' 'note';
+    grid-template-areas: 'steps' 'stage' 'note';
     gap: 0.75rem;
   }
   .demo:focus {
@@ -56,8 +56,8 @@ const OPEN_ON_PROMPT = `if (matchMedia('(prefers-reduced-motion: no-preference)'
     grid-area: stage;
   }
   .controls {
-    grid-area: controls;
-    justify-self: start;
+    grid-area: steps;
+    place-self: end;
   }
   .note {
     display: grid;
@@ -66,6 +66,10 @@ const OPEN_ON_PROMPT = `if (matchMedia('(prefers-reduced-motion: no-preference)'
   }
   .note p {
     max-width: none;
+    text-wrap: pretty;
+  }
+  .word {
+    font-weight: inherit;
   }
   .note b {
     color: var(--ink);
@@ -85,14 +89,30 @@ const OPEN_ON_PROMPT = `if (matchMedia('(prefers-reduced-motion: no-preference)'
   :global([data-play][data-state='replay']) [data-show='replay'] {
     display: inline-flex;
   }
-  /* From a tablet up the controls stand at the right, level with what the hands do. */
-  @media (min-width: 44rem) {
+  /* On a phone Play is its icon and the numbers above go back, so the controls stand level with the keys. */
+  @media (max-width: 43.99rem) {
+    .controls :global([data-prev]) {
+      display: none;
+    }
+    .controls :global(.play) {
+      width: 2.75rem;
+      border-radius: var(--radius) 0 0 var(--radius);
+    }
+    .word {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+  }
+  /* With room, they end the line of the steps, as in a player (Steps.astro keeps the place), and the sentence stands close to the picture it speaks of. */
+  @media (min-width: 60rem) {
     .demo {
-      grid-template-areas: 'steps' 'stage' 'note';
+      gap: 0.5rem;
     }
     .controls {
-      grid-area: steps;
-      place-self: end;
+      place-self: start end;
     }
   }
 </style>

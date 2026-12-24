@@ -1,6 +1,6 @@
 /** The first page tells the state of the SSH line in words, leaves the agent's question to the visitor, and shows life on the server. */
 import { expect, test, type Page } from '@playwright/test'
-import { arrive, bar, demo, lineWord, screen, step, tab } from './demo'
+import { arrive, bar, demo, lineWord, openBeforeFilm, screen, step, tab } from './demo'
 import { LINE } from './site'
 
 const QUESTION = 'Would you like to run the following command?'
@@ -34,9 +34,7 @@ const lineLog = (page: Page) => page.evaluate(() => (window as unknown as { line
 
 test.describe('the state of the line', () => {
   test('the film tells every state in order, and each stands long enough to read', async ({ page }) => {
-    await page.goto('/', { waitUntil: 'networkidle' })
-    await watchLine(page)
-    await arrive(page)
+    await openBeforeFilm(page, watchLine)
     await expect(lineWord(page)).toHaveText(LINE.on, { timeout: 10_000 })
     await expect(page.locator('.steps .say:visible')).toContainText('Connected. pTTY opens console 1')
     await expect(step(page, 4)).toHaveAttribute('aria-current', 'step', { timeout: 30_000 })
@@ -54,7 +52,7 @@ test.describe('the state of the line', () => {
     for (const [n, state] of [[1, 'on'], [2, 'lost'], [3, 'on']] as const) {
       await step(page, n).click()
       await expect(lineWord(page)).toHaveText(LINE[state])
-      await expect(demo(page).locator('.wire .state:visible')).toContainText(LINE[state])
+      await expect(demo(page).locator('.wire .state:visible')).toHaveAttribute('data-when', state)
     }
     await expect(demo(page).locator('.laptop .place')).toContainText(LINE.on)
     const size = await lineWord(page).evaluate((word) => parseFloat(getComputedStyle(word).fontSize))

@@ -22,7 +22,8 @@ const BARS = [
 const PIECE_COLS = 52
 /* SOURCE: install.sh, choose_icons(): the installer prints this icon and asks whether you see a small screen. */
 const ICON = logoText(ON).trim().split(' ')[0]!
-const TEST = `printf '\\U${ICON.codePointAt(0)!.toString(16).padStart(8, '0')}\\n'`
+/* The bytes, not \\U: bash prints \\U as plain text without a UTF-8 locale, and the bash of macOS does not know it. */
+const TEST = `printf '${[...new TextEncoder().encode(ICON)].map((byte) => `\\${byte.toString(8)}`).join('')}\\n'`
 ---
 
 <div class="icons">
@@ -49,7 +50,7 @@ const TEST = `printf '\\U${ICON.codePointAt(0)!.toString(16).padStart(8, '0')}\\
   </p>
   <div class="test">
     <div>
-      <h3>Does your terminal have the icons?</h3>
+      <h4>Does your terminal have the icons?</h4>
       <Command text={TEST} label="Line that prints one icon in your terminal" />
     </div>
     <p class="see"><span class="glyph" aria-hidden="true">{ICON}</span><span>You should see this small screen. A box or a question mark means: leave icons off, or install a <a href="https://www.nerdfonts.com/font-downloads">Nerd Font</a> on your computer and choose it in your terminal.</span></p>
@@ -72,7 +73,7 @@ const TEST = `printf '\\U${ICON.codePointAt(0)!.toString(16).padStart(8, '0')}\\
     min-width: 0;
   }
   figcaption,
-  h3 {
+  h4 {
     font-size: var(--size-body);
     font-weight: 700;
     letter-spacing: 0;

@@ -14,9 +14,9 @@ import Icon from '../Icon.astro'
     <div class="other">
       <dt><Chord keys={['Ctrl', 'B']} /><span>let go, then</span><Chord keys={['1']} /><span>to</span><Chord keys={['0']} /></dt>
       <dd>
-        The other way to do the same, when your terminal keeps the F-keys for itself: press Ctrl+B, let go, then press a digit.
+        The same, for a terminal that keeps the F-keys for itself.
         {/* SOURCE: src/tmux.conf sets no prefix, so tmux's own Ctrl+B stays. */}
-        <span class="why">Ctrl+B is the key of tmux itself. pTTY keeps it, so what you know from tmux still works.</span>
+        <span class="why">Ctrl+B is the key of tmux. Your other tmux keys still work; only the digits open consoles, not windows.</span>
       </dd>
     </div>
     <div>
@@ -35,8 +35,8 @@ import Icon from '../Icon.astro'
       {/* SOURCE: src/tmux.conf, `bind-key R`; src/restart-confirm.sh asks; README.md, "Keys". The program's word is "reset". */}
       <dt><Chord keys={['Ctrl', 'B']} /><span>let go, then</span><Chord keys={['R']} /></dt>
       <dd>
-        Reset this console: it ends the program that runs there and starts a new shell. It asks first.
-        <span class="how">Press Ctrl+B, let go, then press R.</span>
+        Reset this console.
+        <span class="how">It asks first. Then the program there ends and a new shell starts.</span>
       </dd>
     </div>
   </dl>

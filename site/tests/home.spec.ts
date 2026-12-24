@@ -26,14 +26,15 @@ test.describe('the first page', () => {
     await expect(page.locator('.hero')).not.toContainText(/never drops|does not drop|survives? a (server )?(restart|reboot)/i)
     expect((await page.locator('main').innerText()).match(/persistent TTY/g)).toHaveLength(1)
     const title = await page.locator('h1').boundingBox()
-    const name = await page.locator('.hero .facts .name').boundingBox()
-    expect(name!.y + name!.height).toBeLessThan(viewport!.height)
+    const name = await page.locator('.hero .fine .name').boundingBox()
+    // On a phone the demo stands before the install command, and the name is explained under that.
+    if (viewport!.width >= 1000) expect(name!.y + name!.height).toBeLessThan(viewport!.height)
     expect(title!.y).toBeLessThan(viewport!.height / 3)
   })
 
   test('says before the demo that nothing is installed on your computer and that it is tmux', async ({ page }) => {
     const facts = page.locator('.hero .facts li')
-    await expect(facts).toHaveText(['Nothing to install on your computer', 'tmux, set up for you', 'pTTY is short for persistent TTY.'])
+    await expect(facts).toHaveText(['Nothing to install on your computer', 'tmux, set up for you'])
     const [last, demo] = await Promise.all([facts.nth(1).boundingBox(), page.locator('[data-demo]').boundingBox()])
     expect(last!.y + last!.height).toBeLessThanOrEqual(demo!.y)
   })

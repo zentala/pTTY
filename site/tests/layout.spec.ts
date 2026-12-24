@@ -82,13 +82,12 @@ for (const width of WIDTHS) {
     })
 
     for (const path of ['/', '/install/', '/agents/']) {
-      test(`${path}: Copy is the right end of the first line of its command, never below it`, async ({ page }) => {
+      test(`${path}: Copy is the right end of its command, as tall as the box`, async ({ page }) => {
         await calm(page, path)
         const boxes = await page.locator('.command .box').evaluateAll((all) =>
           all.map((box) => {
             const [button, pre] = [box.querySelector('.button')!, box.querySelector('pre')!]
             const [outer, inner, line] = [box, button, pre].map((element) => element.getBoundingClientRect())
-            const first = pre.querySelector('.part')!.getBoundingClientRect()
             const px = (element: Element) => parseFloat(getComputedStyle(element).borderTopRightRadius)
             return {
               text: pre.textContent!.slice(0, 24),
@@ -97,7 +96,7 @@ for (const width of WIDTHS) {
               top: Math.round(inner!.top - outer!.top),
               corner: Math.round(px(box) - px(button)),
               beside: inner!.left >= line!.right - 0.5,
-              offLine: Math.abs((inner!.top + inner!.bottom) / 2 - (first.top + first.bottom) / 2),
+              short: Math.round(outer!.bottom - inner!.bottom),
               icon: button.querySelectorAll('svg.icon').length,
             }
           }),
@@ -107,7 +106,7 @@ for (const width of WIDTHS) {
         for (const box of boxes) {
           expect({ right: box.right, top: box.top, corner: box.corner }, box.text).toEqual({ right: 0, top: 0, corner: 0 })
           expect(box.beside, `${box.text}: the button stands beside the line`).toBe(true)
-          expect(box.offLine, `${box.text}: level with the first line`).toBeLessThanOrEqual(2)
+          expect(box.short, `${box.text}: no black under the button`).toBeLessThanOrEqual(1)
           expect(box.icon).toBeGreaterThan(0)
         }
       })
@@ -154,7 +153,7 @@ for (const width of WIDTHS) {
     test('the install steps read from top to bottom', async ({ page }) => {
       await calm(page, '/install/')
       const boxes = await page.locator('.steps > li').evaluateAll((all) => all.map((li) => li.getBoundingClientRect()))
-      expect(boxes).toHaveLength(4)
+      expect(boxes).toHaveLength(3)
       for (const [i, box] of boxes.entries()) if (i > 0) expect(box.top).toBeGreaterThanOrEqual(boxes[i - 1]!.bottom)
     })
 

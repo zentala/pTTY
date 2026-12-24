@@ -147,7 +147,7 @@ for (const [way, answer] of [
 test.describe('Ctrl+F4 closes a browser tab', () => {
   test('the page says so beside the terminal, and names the digit', async ({ page }) => {
     await expect(page.locator('.player .controls')).toContainText('Press 2, or click a key or a tab.')
-    await expect(page.locator('.player .controls')).toContainText(/in a browser Ctrl\+F4 closes the tab, so press\s4\./)
+    await expect(page.locator('.player .controls')).toContainText(/Ctrl\+F4 closes a browser tab: press\s4\./)
     await expect(page.locator('[data-digits]')).toHaveCount(0)
   })
 

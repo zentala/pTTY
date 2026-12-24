@@ -1,7 +1,7 @@
 /** The demo as a film: every step starts from a cause the visitor can see, and the visitor can take over at any moment. */
 import { expect, test } from '@playwright/test'
 import { tie } from '../src/lib/words'
-import { arrive, bar, count, current, demo, RUN_MS, screen, seen, step, tab, watch } from './demo'
+import { arrive, bar, count, current, demo, openBeforeFilm, RUN_MS, screen, seen, step, tab, watch } from './demo'
 
 const COMMAND = 'ssh -t server ptty'
 const PROMPT = 'you@laptop:~$'
@@ -28,9 +28,7 @@ test.describe('the demo in motion', () => {
   })
 
   test('opens on the laptop\'s own prompt, types the command, waits, and only then shows pTTY', async ({ page }) => {
-    await expect(bar(page)).toBeHidden()
-    await watch(page)
-    await arrive(page)
+    await openBeforeFilm(page, watch)
     await expect(page.locator('[data-play]')).toHaveAttribute('data-state', 'pause')
     await expect(bar(page)).toBeVisible({ timeout: 10_000 })
     await expect(screen(page)).toContainText('Upgrading the system')

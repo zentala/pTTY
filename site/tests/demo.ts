@@ -12,6 +12,17 @@ export const tab = (page: Page, n: number) => terminalWindow(page).locator(`[dat
 export const step = (page: Page, n: number) => page.locator(`[data-step='${n - 1}']`)
 export const current = (page: Page, n: number) => expect(step(page, n)).toHaveAttribute('aria-current', 'step')
 export const count = async (page: Page) => Number(await page.locator('[data-count]').innerText())
+/** Too low a window for the terminal, so the film waits until the test looks on. */
+const LOW = 240
+/** Open the first page with the film still waiting, call `look`, then give the window its height back: the film starts. */
+export async function openBeforeFilm(page: Page, look: (page: Page) => Promise<unknown>) {
+  const size = page.viewportSize()!
+  await page.setViewportSize({ width: size.width, height: LOW })
+  await page.goto('/', { waitUntil: 'networkidle' })
+  await look(page)
+  await page.setViewportSize(size)
+  await arrive(page)
+}
 /** Scroll until the terminal is in view: the film waits for that. */
 export const arrive = (page: Page) => terminalWindow(page).scrollIntoViewIfNeeded()
 /** The state of the line, in words, beside "Your computer". */

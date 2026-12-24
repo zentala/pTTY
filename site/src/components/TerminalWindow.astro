@@ -2,9 +2,11 @@
 /**
  * A terminal window: a title bar that names the command, a frame, and inside it
  * the screen with the status bar at the bottom, over the full width.
- * Put a <pre class="screen"> and a StatusBar inside.
+ * Put a <pre class="screen"> and a StatusBar inside. `bare` leaves out the title
+ * bar and the frame, for a place that draws its own (demo/Stage.astro).
  */
 import Icon from './Icon.astro'
+import WindowButtons from './WindowButtons.astro'
 
 interface Props {
   /** What runs in the window, as a command. */
@@ -13,21 +15,21 @@ interface Props {
   away?: string
   /** Columns of the recorded screen. */
   cols: number
-  /** The cross is a button; a script decides what closing means. */
-  closable?: boolean
+  bare?: boolean
 }
-const { title, away, cols, closable = false } = Astro.props
+const { title, away, cols, bare = false } = Astro.props
 ---
 
-<div class="window" data-ui data-cols={cols}>
-  <div class="titlebar">
-    <Icon name="terminal" />
-    <span class="title"><code class="there">{title}</code>{away && <code class="away">{away}</code>}</span>
-    <span class="buttons">
-      <span aria-hidden="true"><Icon name="window-low" /><Icon name="window-full" />{!closable && <Icon name="window-close" />}</span>
-      {closable && <button class="close needs-js" type="button" data-close aria-label="Close the terminal window"><Icon name="window-close" /></button>}
-    </span>
-  </div>
+<div class:list={['window', { bare }]} data-ui data-cols={cols}>
+  {
+    !bare && (
+      <div class="titlebar">
+        <Icon name="terminal" />
+        <span class="title"><code class="there">{title}</code>{away && <code class="away">{away}</code>}</span>
+        <WindowButtons />
+      </div>
+    )
+  }
   <div class="terminal" style={`--cols: ${cols}`}><slot /></div>
 </div>
 
@@ -41,6 +43,10 @@ const { title, away, cols, closable = false } = Astro.props
     background: var(--screen);
     color: var(--on-screen);
     overflow: hidden;
+  }
+  .window.bare {
+    border: 0;
+    border-radius: 0;
   }
   .titlebar {
     display: flex;
@@ -58,43 +64,6 @@ const { title, away, cols, closable = false } = Astro.props
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
-  }
-  .titlebar .buttons,
-  .titlebar .buttons > span {
-    display: flex;
-    align-items: center;
-    gap: 0.625rem;
-    color: #a8a8a8;
-  }
-  .titlebar .close {
-    display: grid;
-    place-items: center;
-    width: 1.5rem;
-    height: 1.5rem;
-    margin: 0 -0.25rem;
-    padding: 0;
-    border: 0;
-    border-radius: 4px;
-    background: none;
-    color: inherit;
-    transition:
-      background-color 0.14s,
-      color 0.14s;
-  }
-  .titlebar .close:hover {
-    background: #c7392b;
-    color: #fff;
-  }
-  .titlebar .close:active {
-    background: #96281d;
-  }
-  .titlebar .close:focus-visible {
-    outline: 2px solid #fff;
-    outline-offset: 0;
-  }
-  .titlebar .buttons .icon {
-    width: 0.9375rem;
-    height: 0.9375rem;
   }
   .titlebar .away,
   .offline .titlebar .there {

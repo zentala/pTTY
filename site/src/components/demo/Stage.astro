@@ -13,7 +13,9 @@ import { frameAt, type Recording } from '../../lib/screens'
 import Icon from '../Icon.astro'
 import StatusBar from '../StatusBar.astro'
 import TerminalWindow from '../TerminalWindow.astro'
+import WindowButtons from '../WindowButtons.astro'
 import Line from './Line.astro'
+import Machine from './Machine.astro'
 import Server from './Server.astro'
 import Wire from './Wire.astro'
 
@@ -26,12 +28,12 @@ const rows = (recording: Recording) =>
 ---
 
 <div class="stage">
-  <div class="machine laptop">
-    <p class="place"><Icon name="laptop" />Your computer<Line /></p>
+  <Machine name="Your computer" icon="laptop" class="laptop">
+    <Fragment slot="strip"><Line /><WindowButtons closable /></Fragment>
     <div class="desk">
       {
         recordings.map((recording) => (
-          <TerminalWindow title={CONNECT} away="you@laptop" cols={recording.cols} closable>
+          <TerminalWindow title={CONNECT} cols={recording.cols} bare>
             <pre class="screen" role="img" aria-label={LABEL}>{rows(recording).map((row) => <span class="row" set:html={row} />)}</pre>
             <StatusBar look={lookOf(recording)} host={lookOf(recording).host} tabs={tabs} live />
           </TerminalWindow>
@@ -41,7 +43,7 @@ const rows = (recording: Recording) =>
         <button class="app" type="button" data-open><span class="tile"><Icon name="terminal" /></span>Terminal</button>
       </div>
     </div>
-  </div>
+  </Machine>
   <Wire />
   <Server done={packagesDone(STAGE.wide, OPENING_SECOND)} />
 </div>
@@ -51,36 +53,30 @@ const rows = (recording: Recording) =>
     display: grid;
     min-width: 0;
   }
-  .stage :global(.machine) {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
+  .stage :global(.laptop) {
+    max-width: 32rem;
+    background: var(--screen);
   }
-  .stage :global(.place) {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    padding-bottom: 0.375rem;
-    font-weight: 650;
+  .stage :global(.laptop .buttons) {
+    margin-left: auto;
   }
   .desk {
     position: relative;
+    border-radius: 0 0 6px 6px;
+    overflow: hidden;
   }
-  .laptop :global(.window) {
-    max-width: 32rem;
-  }
-  .laptop :global(.window:first-of-type) {
+  .desk :global(.window:first-of-type) {
     display: none;
   }
   /* Until the film has its first frame the screen is empty, not the still of a connected terminal. */
-  :global(.opening) .laptop :global(.row) {
+  :global(.opening) .desk :global(.row) {
     visibility: hidden;
   }
   /* The connection is gone and the laptop does not know yet: its picture stands still and fades. */
-  .laptop :global(.terminal) {
+  .desk :global(.terminal) {
     transition: filter 0.6s;
   }
-  :global(.frozen) .laptop :global(.terminal) {
+  :global(.frozen) .desk :global(.terminal) {
     filter: grayscale(1) brightness(0.55);
   }
   /* A closed window leaves the desktop, in the same place and of the same size. */
@@ -89,10 +85,8 @@ const rows = (recording: Recording) =>
     inset: 0;
     display: none;
     align-content: start;
-    max-width: 32rem;
     padding: 1rem;
-    border: var(--frame) solid var(--chrome);
-    border-radius: 8px;
+    color: var(--ink);
     background:
       radial-gradient(circle at 80% 120%, color-mix(in srgb, var(--here) 22%, transparent), transparent 60%),
       light-dark(#b9bcbb, #17191b);
@@ -100,7 +94,8 @@ const rows = (recording: Recording) =>
   :global(.closed) .desktop {
     display: grid;
   }
-  :global(.closed) .laptop :global(.window) {
+  :global(.closed) .desk :global(.window),
+  :global(.closed) :global(.laptop .buttons) {
     visibility: hidden;
   }
   .app {
@@ -144,13 +139,16 @@ const rows = (recording: Recording) =>
     translate: 0 2px;
     box-shadow: none;
   }
+  /* A phone has room for one mark, the one that does something. */
+  @media (max-width: 27rem) {
+    .stage :global(.laptop .marks) {
+      display: none;
+    }
+  }
   /* Side by side, with the narrow recording. */
   @media (min-width: 44rem) {
     .stage {
-      grid-template-columns: minmax(0, 1fr) 5rem 13rem;
-    }
-    .stage :global(.box) {
-      flex: 1;
+      grid-template-columns: minmax(0, 1fr) 3.5rem 13rem;
     }
   }
   /* One above the other, with the wide recording. */
@@ -158,26 +156,25 @@ const rows = (recording: Recording) =>
     .stage {
       grid-template-columns: none;
     }
-    .laptop :global(.window),
-    .desktop {
+    .stage :global(.laptop) {
       max-width: none;
     }
-    .laptop :global(.window:first-of-type) {
+    .desk :global(.window:first-of-type) {
       display: block;
     }
-    .laptop :global(.window:nth-of-type(2)) {
+    .desk :global(.window:nth-of-type(2)) {
       display: none;
     }
   }
   /* Side by side, with the wide recording. At 1280 px the terminal gets every column it can: its text is 12 px there. */
   @media (min-width: 80rem) {
     .stage {
-      grid-template-columns: minmax(0, 1fr) 4.5rem 14rem;
+      grid-template-columns: minmax(0, 1fr) 4rem 14.5rem;
     }
   }
   @media (min-width: 90rem) {
     .stage {
-      grid-template-columns: minmax(0, 1fr) 7rem 16rem;
+      grid-template-columns: minmax(0, 1fr) 6rem 16rem;
     }
   }
 </style>

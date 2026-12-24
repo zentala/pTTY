@@ -25,6 +25,7 @@
  *   checkout: ~/.tmux-persistent-console holds 32 files, about 100 KB of text, 168 KB
  *   on a disk with 4 KB blocks. Sum: 7.1 MB. A server that already has tmux's
  *   libraries gets less.
+ * SOURCE for the panes of pTTY: src/tmux.conf leaves the split keys of tmux alone, and src/safe-exit.sh knows split panes.
  * NOTE(intent): pTTY still connects over SSH. The first column is SSH alone, so the
  * second shows what pTTY adds. Never write that pTTY replaces the protocol.
  */
@@ -99,7 +100,7 @@ export const GROUPS: { name: string; rows: Row[] }[] = [
         { value: 'Ten, fixed' },
         { value: 'As many as you open', note: 'in workspaces, tabs and panes' },
       ],
-      ['Panes side by side', no(), no('one console fills the screen'), yes()],
+      ['Panes side by side', no(), { value: 'With tmux keys', note: 'Ctrl+B, then %; pTTY itself shows one console' }, yes()],
       ['Git worktrees', no(), no(), yes()],
     ],
   },

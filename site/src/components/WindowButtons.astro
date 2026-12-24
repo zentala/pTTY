@@ -1,0 +1,54 @@
+---
+/** The three marks at the right end of a title bar. `closable`: the cross is a button, and a script decides what closing means. */
+import Icon from './Icon.astro'
+
+interface Props {
+  closable?: boolean
+}
+const { closable = false } = Astro.props
+---
+
+<span class="buttons">
+  <span class="marks" aria-hidden="true"><Icon name="window-low" /><Icon name="window-full" />{!closable && <Icon name="window-close" />}</span>
+  {closable && <button class="close needs-js" type="button" data-close aria-label="Close the terminal window"><Icon name="window-close" /></button>}
+</span>
+
+<style>
+  .buttons,
+  .buttons > span {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    color: #a8a8a8;
+  }
+  .close {
+    display: grid;
+    place-items: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    margin: 0 -0.25rem;
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    background: none;
+    color: inherit;
+    transition:
+      background-color 0.14s,
+      color 0.14s;
+  }
+  .close:hover {
+    background: #c7392b;
+    color: #fff;
+  }
+  .close:active {
+    background: #96281d;
+  }
+  .close:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 0;
+  }
+  .buttons :global(.icon) {
+    width: 0.9375rem;
+    height: 0.9375rem;
+  }
+</style>

@@ -59,12 +59,16 @@ test.describe('the demo', () => {
     }
   })
 
-  test('Back and Next walk the steps, and so do the arrow keys', async ({ page }) => {
-    await expect(page.locator('[data-prev]')).toBeDisabled()
+  test('Back and Next walk the steps, and so do the arrow keys', async ({ page, viewport }) => {
+    // On a phone the numbers go back: there is no room for a button that does the same.
+    const back = page.locator('[data-prev]')
+    const narrow = viewport!.width < 700
+    if (narrow) await expect(back).toBeHidden()
+    else await expect(back).toBeDisabled()
     await page.locator('[data-next]').click()
     await current(page, 2)
     await expect(step(page, 1)).toHaveAttribute('data-done', '')
-    await page.locator('[data-prev]').click()
+    await (narrow ? step(page, 1) : back).click()
     await current(page, 1)
     await step(page, 3).focus()
     await page.keyboard.press('ArrowRight')
@@ -79,11 +83,10 @@ test.describe('the demo', () => {
   })
 
   test('the status bar is inside the window, at its bottom, over the full width', async ({ page }) => {
-    await expect(terminalWindow(page).locator('.titlebar')).toContainText('ssh -t server ptty')
-    const [frame, status, text] = await Promise.all([terminalWindow(page).boundingBox(), bar(page).boundingBox(), screen(page).boundingBox()])
+    const [frame, status, text] = await Promise.all([demo(page).locator('.laptop').boundingBox(), bar(page).boundingBox(), screen(page).boundingBox()])
     expect(status!.x).toBeGreaterThanOrEqual(frame!.x)
     expect(status!.x + status!.width).toBeLessThanOrEqual(frame!.x + frame!.width)
-    expect(frame!.width - status!.width).toBeLessThanOrEqual(6)
+    expect(frame!.width - status!.width).toBeLessThanOrEqual(8)
     expect(frame!.y + frame!.height - (status!.y + status!.height)).toBeLessThanOrEqual(4)
     expect(Math.abs(status!.y - (text!.y + text!.height))).toBeLessThanOrEqual(1)
   })
@@ -94,7 +97,7 @@ test.describe('the demo', () => {
     for (const [i, box] of boxes.slice(1).entries()) expect(box![start]).toBeGreaterThanOrEqual(boxes[i]![start] + boxes[i]![size] - 1)
     await expect(demo(page).locator('.laptop .place')).toContainText('Your computer')
     await expect(demo(page).locator('.server .place')).toContainText('Your server')
-    await expect(demo(page).locator(".wire [data-when='on']")).toHaveText(/SSH\s*Connected/)
+    await expect(demo(page).locator(".wire [data-when='on']")).toHaveText('SSH')
     await expect(demo(page).locator('.server [data-slot]')).toHaveCount(10)
   })
 
@@ -116,7 +119,6 @@ test.describe('the demo', () => {
     await expect(screen(page)).toContainText('Broken pipe')
     await expect(screen(page)).toContainText('you@laptop')
     await expect(bar(page)).toBeHidden()
-    await expect(terminalWindow(page).locator('.titlebar')).toContainText('you@laptop')
     await step(page, 3).click()
     await expect(demo(page).locator(".wire [data-when='on']")).toBeVisible()
     await expect(bar(page)).toBeVisible()

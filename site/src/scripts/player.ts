@@ -19,6 +19,8 @@ const CONNECTED_MS = 2500
 /** The film of the upgrade is the longest one: where it ends, the recording ends. */
 const LONGEST = '1'
 const WIDE = window.matchMedia(WIDE_QUERY)
+/** What the hint proposes, one after another: the agent that waits, a running program, a sleeping console, and back. */
+const TOUR = [2, 4, 9, 1]
 const CALM = window.matchMedia('(prefers-reduced-motion: reduce)')
 
 const root = document.querySelector<HTMLElement>('[data-player]')!
@@ -31,6 +33,9 @@ const say = find('[data-say]')
 const OPENING = caption.textContent!
 const pauseButton = find('[data-pause]')
 const cutButton = find('[data-cut]')
+const hints = root.querySelectorAll('.hint .top, [data-hint]')
+/** The consoles the visitor has opened. */
+const seen = new Set<number>()
 
 const recordings = new Map<number, Recording>()
 const columns = () => (WIDE.matches ? WIDE_COLS : NARROW_COLS)
@@ -121,6 +126,9 @@ function press(n: number) {
   }
   consoles.open(n)
   tell(consoles.describe(n))
+  seen.add(n)
+  const next = TOUR.find((stop) => !seen.has(stop)) ?? (consoles.current === TOUR[0] ? 1 : TOUR[0])
+  hints.forEach((hint) => (hint.textContent = String(next)))
 }
 
 /** The visitor answers the agent: Enter, y, or a click. Nobody else does. */

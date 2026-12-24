@@ -8,7 +8,7 @@
  */
 import { ASLEEP, PACKAGES, STAGE_CONSOLES } from '../../lib/demo'
 import { SHELL } from '../../lib/screens'
-import Icon from '../Icon.astro'
+import Machine from './Machine.astro'
 
 interface Props {
   /** Packages done when the page opens. */
@@ -22,11 +22,9 @@ const LIFE: Record<string, string> = { codex: 'turn', vite: 'blip' }
 const awake = STAGE_CONSOLES.filter((c) => c.state !== 'asleep').length
 ---
 
-<div class="machine server">
-  <p class="place"><Icon name="server" />Your server</p>
+<Machine name="Your server" icon="server" class="server">
+  <span slot="strip" class="alive needs-js">still working</span>
   <div class="box">
-    <span class="alive needs-js">still working</span>
-    <p class="head">Ten terminals</p>
     <ol class="slots" aria-label={`Ten consoles: ${awake} awake, ${10 - awake} asleep`}>
       {
         STAGE_CONSOLES.map((c) => (
@@ -45,27 +43,15 @@ const awake = STAGE_CONSOLES.filter((c) => c.state !== 'asleep').length
       }
     </ol>
   </div>
-</div>
+</Machine>
 
 <style>
   /* The list takes the height that is left, so the box has no empty band above or below it. */
   .box {
-    position: relative;
     display: grid;
     flex: 1;
-    grid-template-rows: auto 1fr;
-    gap: 0.625rem;
-    padding: 0.875rem;
-    border: var(--frame) solid var(--chrome);
-    border-radius: 8px;
-    background: var(--bar);
-    color: var(--on-screen);
+    padding: 0.75rem 0.875rem;
     font-size: var(--size-small);
-    transition: border-color 0.4s;
-  }
-  .head {
-    color: var(--on-screen-soft);
-    font-weight: 600;
   }
   /* Console 1 takes a full row for its meter. The others read downwards in two columns. */
   .slots {
@@ -192,16 +178,12 @@ const awake = STAGE_CONSOLES.filter((c) => c.state !== 'asleep').length
     background: var(--running);
   }
   /* After a lost connection the eye goes here: the server says that it still works, and the row of the job is lit. */
-  /* It sits on the upper edge of the box, like a label stuck on it, and takes no room. */
   .alive {
-    position: absolute;
-    top: calc(var(--frame) / -2);
-    right: 0.75rem;
-    translate: 0 -50%;
+    margin: 0 -0.25rem 0 auto;
     padding: 0.125rem 0.5rem;
     border-radius: 999px;
-    background: var(--yes);
-    color: var(--ground);
+    background: var(--running);
+    color: var(--on-signal);
     font: 650 0.8125rem / 1.3 var(--text);
     opacity: 0;
     transition: opacity 0.4s;
@@ -209,7 +191,7 @@ const awake = STAGE_CONSOLES.filter((c) => c.state !== 'asleep').length
   :global(.lost) .alive {
     opacity: 1;
   }
-  :global(.lost) .box {
+  :global(.lost .server) {
     border-color: var(--running);
   }
   :global(.lost) li:first-child {

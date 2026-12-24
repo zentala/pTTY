@@ -14,8 +14,8 @@ import { Stage } from './stage'
 const TICK_MS = 400
 /** What a click moves the server's clock by, for a visitor who asked for no motion. */
 const CALM_SKIP_S = 12
-/** How much of the terminal must be in view before the film starts. */
-const SEEN = 0.75
+/** How much of the terminal must be in view before the film starts: its upper half, where the command is typed. */
+const SEEN = 0.5
 const MOUSE = 'mouse'
 /** The console whose film is the upgrade. */
 const UPGRADE = '1'

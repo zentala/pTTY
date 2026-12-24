@@ -17,11 +17,11 @@ const description =
 /* SOURCE: `ptty help` (src/ptty) and docs/AGENTS.md. */
 const CAN = [
   { command: 'ptty list', text: 'See what every console is doing.' },
-  { command: 'ptty send 5 npm test', text: 'Type a command into console 5 and press Enter. A sleeping console starts.' },
-  { command: 'ptty wait 5', text: 'Wait until the shell is back or the bell rings.' },
+  { command: 'ptty send 5 npm test', text: 'Type a command into console 5. If it sleeps, it starts.' },
+  { command: 'ptty wait 5', text: 'Wait until the shell is back or the bell rings, 10 minutes at most.' },
   { command: 'ptty read 5 --new', text: 'Read only what console 5 printed since the last read.' },
   { command: 'ptty read 5 --lines 50', text: 'Read the last 50 lines.' },
-  { command: 'ptty reset 5 --yes', text: 'Reset console 5: end the program that runs there and start a new shell.' },
+  { command: 'ptty reset 5 --yes', text: 'Reset console 5: its program ends, a new shell starts.' },
 ]
 /** One full round, as recorded from the real program (src/data/remote.json). */
 const SAYS = ['It looks at all ten consoles', 'It sends a command to console 5', 'It waits until the command is done', 'It reads what the command printed']
@@ -47,12 +47,12 @@ const ROUND = remote.map((step, i) => ({
   </section>
   <section class="section wide" id="can">
     <h2 class="with-icon"><Icon name="agents" />What your agent can do</h2>
-    <p class="lead about">Five commands. They are made for agents, and they work for you and your scripts too.</p>
+    <p class="lead about">These commands are made for agents. You and your scripts can use them too.</p>
     <CommandList items={CAN} />
     <p class="about">From another machine, put <code>ssh server</code> before a command. Each call connects, does one thing and leaves.</p>
   </section>
   <section class="section wide round" id="round">
-    <h2 class="with-icon"><Icon name="replay" />One full round</h2>
+    <h2 class="with-icon"><Icon name="terminal" />One full round</h2>
     <ol>
       {
         ROUND.map(({ says, command, out }) => (

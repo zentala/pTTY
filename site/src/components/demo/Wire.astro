@@ -1,7 +1,8 @@
 ---
 /**
- * The connection between your computer and the server: a line, an icon and its
- * state, in the words of src/lib/line.ts. Which one shows follows data-line on the demo.
+ * The connection between your computer and the server: a line and an icon. Its
+ * state in words stands once, in the strip of your computer (Line.astro). Which
+ * picture shows follows data-line on the demo.
  */
 import type { IconName } from '../../lib/icons'
 import { LINE, type Line } from '../../lib/line'
@@ -12,7 +13,7 @@ const states = Object.keys(LINE) as Line[]
 ---
 
 <p class="wire">
-  {states.map((state) => <span class="state" data-when={state}><span class="plug"><Icon name={ICONS[state]} /></span><b>SSH</b><span>{LINE[state]}</span></span>)}
+  {states.map((state) => <span class="state" data-when={state}><span class="plug"><Icon name={ICONS[state]} /></span><b>SSH</b></span>)}
 </p>
 
 <style>
@@ -96,12 +97,6 @@ const states = Object.keys(LINE) as Line[]
     .state b {
       position: absolute;
       top: calc(100% + 0.375rem);
-    }
-    .state b + span {
-      position: absolute;
-      top: calc(100% + 1.625rem);
-      width: min-content;
-      font-size: 0.8125rem;
     }
   }
 </style>

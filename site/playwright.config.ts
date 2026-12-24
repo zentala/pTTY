@@ -13,6 +13,8 @@ export default defineConfig({
   workers: 4,
   // Twice the usual limits: on a busy computer four pages at once took more than 30 seconds.
   timeout: 60_000,
+  // With twelve browsers at once a page can stand still for some seconds before it answers a click.
+  expect: { timeout: 10_000 },
   use: { baseURL: `http://127.0.0.1:${PORT}`, channel: 'chrome' },
   projects: Object.entries(SIZES).flatMap(([size, viewport]) =>
     THEMES.map((colorScheme) => ({ name: `${size}-${colorScheme}`, use: { viewport, colorScheme } })),

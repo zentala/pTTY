@@ -164,7 +164,7 @@ test('after exit the picture shows only that the console keeps running and how t
 
 test('"reset" is the word, on "Use" and for agents', async ({ page }) => {
   await page.goto('/use/')
-  await expect(page.locator('#keys')).toContainText('Reset this console: it ends the program that runs there and starts a new shell. It asks first.')
+  await expect(page.locator('#keys')).toContainText(/Reset this console\.\s*It asks first\. Then the program there ends and a new shell starts\./)
   await page.goto('/agents/')
-  await expect(page.locator('main')).toContainText('Reset console 5: end the program that runs there and start a new shell.')
+  await expect(page.locator('main')).toContainText('Reset console 5: its program ends, a new shell starts.')
 })
