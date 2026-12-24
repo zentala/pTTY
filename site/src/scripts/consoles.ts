@@ -119,8 +119,8 @@ export class Consoles {
   }
 
   describe(n: number) {
-    if (n === MANAGER) return 'The manager: what runs in every console. Escape closes it.'
-    if (n === HELP) return 'Help: every key on one page. Escape closes it.'
+    if (n === MANAGER) return 'The manager: what runs in every console. Escape or a tab closes it.'
+    if (n === HELP) return 'Help: every key on one page. Escape or a tab closes it.'
     return tie(`Console ${n}: ${this.consoles[n - 1]!.about}.`)
   }
 

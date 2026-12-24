@@ -1,15 +1,18 @@
 ---
 /** The author's own sentence from the README, signed. Then the ask, the button and a large star: all three open GitHub. */
 import { AUTHOR, REPO } from '../lib/links'
+import { tie } from '../lib/words'
 import Band from './Band.astro'
 import Button from './Button.astro'
 import Icon from './Icon.astro'
+
+const WHY = 'I built pTTY because I kept losing SSH sessions to unstable Wi-Fi, a sleeping laptop and moving between places.'
 ---
 
 <Band tone="black" class="words">
   <div class="say">
     <figure>
-      <blockquote>I built pTTY because I kept losing SSH sessions to unstable Wi-Fi, a sleeping laptop and moving between places.</blockquote>
+      <blockquote>{tie(WHY)}</blockquote>
       <figcaption><a class="menu-link" href={AUTHOR.href}><Icon name="linkedin" />{AUTHOR.name}</a></figcaption>
     </figure>
     <p class="ask">If pTTY saves your work, give it a star.</p>

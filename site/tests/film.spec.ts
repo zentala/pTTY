@@ -1,5 +1,6 @@
 /** The demo as a film: every step starts from a cause the visitor can see, and the visitor can take over at any moment. */
 import { expect, test } from '@playwright/test'
+import { tie } from '../src/lib/words'
 import { arrive, bar, count, current, demo, RUN_MS, screen, seen, step, tab, watch } from './demo'
 
 const COMMAND = 'ssh -t server ptty'
@@ -70,7 +71,7 @@ test.describe('the demo in motion', () => {
     await step(page, 2).click()
     await expect(demo(page)).toHaveAttribute('data-wire', 'off')
     await expect(demo(page)).toHaveClass(/frozen/)
-    await expect(page.locator('.steps .say:visible')).toHaveText('The Wi-Fi is gone. Nothing is lost: on the server the upgrade goes on.')
+    await expect(page.locator('.steps .say:visible')).toHaveText(tie('The Wi-Fi is gone. Nothing is lost: on the server the upgrade goes on.'))
     await expect(page.locator('.server .alive')).toHaveCSS('opacity', '1')
     const lit = await page.locator("[data-slot='1']").evaluate((row) => getComputedStyle(row).outlineColor)
     expect(lit).toBe('rgb(135, 215, 135)')
@@ -96,9 +97,21 @@ test.describe('the demo in motion', () => {
     expect(only(log, 'tab')).toEqual(['1', '2', '3', '4'])
   })
 
-  test('a click stops the automatic run', async ({ page }) => {
-    await expect(page.locator('[data-play]')).toHaveAttribute('data-state', 'pause')
+  test('until the terminal is in view nothing runs: no line fills, and the button offers Play', async ({ page, viewport }) => {
+    await page.setViewportSize({ width: viewport!.width, height: 500 })
+    await page.reload({ waitUntil: 'networkidle' })
+    const line = () => page.locator("[data-step='1']").evaluate((next) => getComputedStyle(next.closest('li')!, '::before').animationName)
+    await expect(page.locator('[data-play]')).toHaveAttribute('data-state', 'play')
+    expect(await line()).toBe('none')
+    await page.setViewportSize(viewport!)
     await arrive(page)
+    await expect(page.locator('[data-play]')).toHaveAttribute('data-state', 'pause')
+    expect(await line()).toContain('step-fill')
+  })
+
+  test('a click stops the automatic run', async ({ page }) => {
+    await arrive(page)
+    await expect(page.locator('[data-play]')).toHaveAttribute('data-state', 'pause')
     await expect(bar(page)).toBeVisible({ timeout: 10_000 })
     await tab(page, 3).click()
     await expect(page.locator('[data-play]')).toHaveAttribute('data-state', 'play')
@@ -140,9 +153,9 @@ test.describe('the demo in motion', () => {
 
   test('plays by itself to the last step and offers to play again', async ({ page }) => {
     test.setTimeout(RUN_MS + 15_000)
-    await expect(page.locator('[data-play]')).toHaveAttribute('data-state', 'pause')
     await current(page, 1)
     await arrive(page)
+    await expect(page.locator('[data-play]')).toHaveAttribute('data-state', 'pause')
     await expect(step(page, 5)).toHaveAttribute('aria-current', 'step', { timeout: RUN_MS })
     await expect(page.locator('[data-play]')).toHaveAttribute('data-state', 'replay', { timeout: RUN_MS })
     await expect(page.locator('[data-play]')).toContainText('Again')

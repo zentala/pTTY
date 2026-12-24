@@ -218,3 +218,17 @@ test.describe('copying', () => {
     expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/^Read https:\/\/raw\.githubusercontent\.com\/zentala\/pTTY\/main\/skills\/ptty\/SKILL\.md and save it/)
   })
 })
+
+test('"Again" opens the page as it was: the first console and its sentence', async ({ page }) => {
+  await page.clock.install()
+  await page.goto('/use/', { waitUntil: 'networkidle' })
+  const caption = page.locator('[data-caption]')
+  const opening = await caption.innerText()
+  await page.locator('[data-cut]').click()
+  await expect(caption).toContainText('The connection is gone.')
+  await page.clock.fastForward('03:00')
+  await expect(page.locator('[data-life-state]')).toHaveText('The recording is over')
+  await page.locator('[data-pause]').click()
+  await expect(caption).toHaveText(opening)
+  await expect(page.locator('[data-life-state]')).toHaveText('Playing')
+})

@@ -47,7 +47,7 @@ const ROUND = remote.map((step, i) => ({
   </section>
   <section class="section wide" id="can">
     <h2 class="with-icon"><Icon name="agents" />What your agent can do</h2>
-    <p class="lead about">Six commands. They are made for agents, and they work for you and your scripts too.</p>
+    <p class="lead about">Five commands. They are made for agents, and they work for you and your scripts too.</p>
     <CommandList items={CAN} />
     <p class="about">From another machine, put <code>ssh server</code> before a command. Each call connects, does one thing and leaves.</p>
   </section>
@@ -63,7 +63,7 @@ const ROUND = remote.map((step, i) => ({
         ))
       }
     </ol>
-    <p class="small soft">Recorded from the real program. <code>send</code> prints nothing, and <code>wait</code> says why it stopped waiting.</p>
+    <p class="small soft">Recorded from the real program. <code>send</code> prints nothing, and <code>wait</code> says why it stopped waiting. {tie('The agent had read console 5 before: the first')} <code>read --new</code> also prints up to 50 older lines.</p>
     <p class="guides">
       <a class="with-icon" href={doc('docs/AGENTS.md')}><Icon name="guide" />AGENTS.md: the whole guide</a>
       <a class="with-icon" href={doc('docs/AGENTS.md') + '#make-the-ai-cli-ring-the-bell'}><Icon name="needs-you" />Make your agent ring the bell</a>
@@ -91,20 +91,25 @@ const ROUND = remote.map((step, i) => ({
     counter-reset: round;
   }
   /* The number of a call: the circle of a step. */
+  li p {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    gap: 0.625rem;
+  }
   li p::before {
     counter-increment: round;
     content: counter(round);
-    display: inline-grid;
+    display: grid;
     place-items: center;
     width: 1.75rem;
     height: 1.75rem;
-    margin-right: 0.625rem;
     border: var(--border) solid var(--ink);
     border-radius: 50%;
     font-size: 0.9375rem;
     font-weight: 650;
+    line-height: 1;
     letter-spacing: 0;
-    vertical-align: 0.1em;
   }
   li {
     display: grid;

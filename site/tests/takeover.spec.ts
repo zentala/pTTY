@@ -48,6 +48,16 @@ test.describe('taking over the demo', () => {
     await expect(page.locator('[data-free]')).toContainText('Connected. Console 1')
   })
 
+  test('more clicks while ssh connects change nothing: the sentence still ends with "Connected"', async ({ page }) => {
+    await step(page, 2).click()
+    await screen(page).click({ clickCount: 3 })
+    await expect(page.locator('[data-free]')).toHaveText('Connecting.')
+    await page.keyboard.press('Enter')
+    await expect(bar(page)).toBeVisible()
+    await expect(page.locator('[data-free]')).toContainText('Connected. Console 1')
+    await expect(page.locator('[data-own-keys]')).toBeHidden()
+  })
+
   test('the cross closes the window; the desktop opens it again, and arrow up and Enter connect', async ({ page }) => {
     const packages = await count(page)
     await demo(page).locator('[data-close]:visible').click()
@@ -76,4 +86,13 @@ test.describe('taking over the demo', () => {
     await page.locator("[data-own='enter']").click()
     await expect(bar(page)).toBeVisible()
   })
+})
+
+test('minutes later the story still has an upgrade that runs', async ({ page }) => {
+  await page.clock.install()
+  await page.goto('/', { waitUntil: 'networkidle' })
+  await page.clock.fastForward('03:00')
+  await expect(page.locator('[data-count]')).toHaveText('480')
+  await step(page, 2).click()
+  expect(await count(page)).toBeLessThan(240)
 })

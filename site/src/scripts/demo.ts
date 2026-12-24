@@ -16,6 +16,8 @@ const CALM_SKIP_S = 12
 /** How much of the terminal must be in view before the film starts. */
 const SEEN = 0.75
 const MOUSE = 'mouse'
+/** The console whose film is the upgrade. */
+const UPGRADE = '1'
 const CALM = window.matchMedia('(prefers-reduced-motion: reduce)')
 const WIDE = window.matchMedia(WIDE_QUERY)
 const LAST = STEPS.length - 1
@@ -38,6 +40,8 @@ let index = 0
 let playing = false
 /** No step has been shown yet: the page still rests where it opened. */
 let untouched = true
+/** The film starts by itself as soon as its terminal is in view, unless the visitor does something first. */
+let waiting = !CALM.matches
 let runTimer: number | undefined
 
 /** The stepper and the sentence of step `i`. */
@@ -55,9 +59,17 @@ function mark(i: number) {
   say.textContent = `${STEPS[i]!.name}. ${STEPS[i]!.say}`
 }
 
+/** The story needs an upgrade that still runs: too near its end, it starts again with the step. */
+function keepWorking(i: number) {
+  const end = recording()?.screens[UPGRADE]!.at(-1)![0] ?? Infinity
+  const rest = STEPS.slice(i).reduce((ms, step) => ms + step.ms, 0) / 1000
+  if (clock.now() + rest > end) clock.seek(OPENING_SECOND)
+}
+
 /** Step `i` as a film, or as its result for a visitor who asked for no motion. */
 function show(i: number) {
   untouched = false
+  keepWorking(i)
   mark(i)
   if (CALM.matches) stage.after(i)
   else stage.play(i)
@@ -71,6 +83,7 @@ function run(i: number) {
 
 function setPlaying(now: boolean) {
   playing = now
+  waiting = false
   root.toggleAttribute('data-playing', now)
   playButton.dataset.state = now ? 'pause' : index === LAST && !untouched ? 'replay' : 'play'
   if (!now) window.clearTimeout(runTimer)
@@ -120,6 +133,8 @@ function openWindow() {
 /** Arrow up, Enter or a click on a laptop that has no connection. */
 function ownKey(key: 'up' | 'enter' | 'any') {
   if (!consoles.offline || root.classList.contains('closed')) return false
+  // ssh is on its way: one more key changes nothing, as in a real terminal.
+  if (stage.dialing) return true
   setPlaying(false)
   if (consoles.away === 'typing') return go(0), true
   stage.halt()
@@ -141,7 +156,9 @@ function startWhenSeen() {
     ([entry]) => {
       if (!entry!.isIntersecting) return
       seen.disconnect()
-      if (playing && untouched) run(0)
+      if (!waiting) return
+      setPlaying(true)
+      run(0)
     },
     { threshold: SEEN },
   )
@@ -193,13 +210,12 @@ WIDE.addEventListener('change', load)
 
 mark(0)
 if (!CALM.matches) clock.play()
-setPlaying(!CALM.matches)
 load().then(() => {
   window.setInterval(() => {
     consoles.paintScreen()
     stage.paint()
   }, TICK_MS)
-  if (!playing) return
+  if (!waiting) return
   stage.before(0)
   root.classList.remove('opening')
   startWhenSeen()

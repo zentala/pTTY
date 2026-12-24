@@ -15,7 +15,8 @@ const SHOWN_ON_KEYS = new Set(['here', 'needs-you', 'asleep'])
 
 export class Stage {
   private timers: number[] = []
-  private dialing = false
+  /** Enter was pressed, and the connection is not there yet. */
+  dialing = false
 
   constructor(
     private readonly root: HTMLElement,

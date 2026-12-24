@@ -25,6 +25,8 @@ const find = <T extends HTMLElement>(selector: string) => root.querySelector<T>(
 const PARTS = [find('.monitor'), find('.keys')]
 const caption = find('[data-caption]')
 const say = find('[data-say]')
+/** What the page says when it opens. */
+const OPENING = caption.textContent!
 const pauseButton = find('[data-pause]')
 const cutButton = find('[data-cut]')
 const life = find('[data-life]')
@@ -101,6 +103,7 @@ function setPlaying(playing: boolean) {
     consoles.reset()
     consoles.paint()
     cutButton.dataset.state = 'cut'
+    tell(OPENING)
   }
   if (playing) clock.play()
   else clock.pause()

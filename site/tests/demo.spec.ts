@@ -51,7 +51,7 @@ test.describe('the demo', () => {
     await tab(page, 3).click()
     for (const n of [11, 12]) {
       await tab(page, n).click()
-      await expect(page.locator('[data-free]')).toContainText('Escape closes it.')
+      await expect(page.locator('[data-free]')).toContainText('Escape or a tab closes it.')
       await page.keyboard.press('Escape')
       await expect(tab(page, n)).toHaveAttribute('data-state', 'tool')
       await expect(tab(page, 3)).toHaveAttribute('data-state', 'here')
