@@ -1,6 +1,7 @@
 ---
 /** The first page is for choosing: what you gain, one demo that shows it, install or star. */
 import Button from '../components/Button.astro'
+import Chord from '../components/Chord.astro'
 import Command from '../components/Command.astro'
 import Demo from '../components/demo/Demo.astro'
 import Ideas from '../components/Ideas.astro'
@@ -11,15 +12,18 @@ import { INSTALL, REPO } from '../lib/links'
 
 const title = 'pTTY: SSH drops, your programs keep running'
 const description =
-  'pTTY gives your server ten persistent terminals. Lose the SSH connection and every program keeps running. Connect again and carry on. A tmux setup in plain Bash, MIT.'
+  'pTTY gives your server ten persistent terminals, on Ctrl+F1 to Ctrl+F10. Lose the SSH connection and every program keeps running; connect again and carry on.'
 ---
 
 <Page title={title} description={description}>
   <section class="hero wide">
     <h1><span>SSH drops.</span> <span>Your programs keep running.</span></h1>
     <div class="pitch">
-      <p class="lead">pTTY gives your server ten persistent terminals. Connect again and carry on where you left off.</p>
-      <p class="name soft">The name is short for persistent TTY: a terminal that stays.</p>
+      <p class="lead">
+        pTTY gives your server ten persistent terminals, on <Chord keys={['Ctrl', 'F1']} inline /> to <Chord keys={['Ctrl', 'F10']} inline />, like the
+        consoles of Linux itself. You and your agent can connect again and carry on where you left off.
+      </p>
+      <p class="name soft">pTTY is short for persistent TTY.</p>
     </div>
     <div class="get">
       <Command text={INSTALL} label="Install command, run it on the server" />
@@ -57,6 +61,14 @@ const description =
   }
   .pitch p {
     max-width: none;
+  }
+  /* The keys stand in the sentence without pushing its lines apart. */
+  .lead {
+    max-width: 62ch;
+    line-height: 1.5;
+  }
+  .lead :global(.chord) {
+    vertical-align: 0.08em;
   }
   .get {
     display: grid;
