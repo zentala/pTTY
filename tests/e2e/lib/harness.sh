@@ -226,6 +226,19 @@ bar_has() { [[ "$(bar)" == *"$1"* ]]; }
 # the status bar, which names every console too.
 manager_lists() { screen | sed '$d' | grep -qE "F$1 +[○●!·]|console-$1( |\$)"; }
 
+# fzf draws the rows first and goes to its start row a moment later, which undoes an arrow
+# key pressed in between. So go down row by row and look where the pointer is.
+pointer_on() { screen | grep -qE "^[^F]*[>▌][^F]*$1"; }
+go_down_to() { # <pattern of the row>
+    local i
+    expect "the pointer is in the list" pointer_on 'F[0-9]+ '
+    until pointer_on "$1"; do
+        i=$((${i:-0} + 1)); [ "$i" -lt 30 ] || fail "the pointer does not reach $1"
+        key Down; sleep 0.2
+    done
+    holds "the pointer stays on $1" pointer_on "$1"
+}
+
 # tab_colour <tab text> <48;5;N background or 38;5;N text>
 # The last tab loses its space at the end when nothing colours it.
 tab_colour() { bar_colours | grep -qE "$2(;[0-9;]*)?m(.\[[0-9;]*m)* $1( |.\[|\$)"; }

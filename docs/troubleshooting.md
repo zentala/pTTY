@@ -96,6 +96,10 @@ installer could leave it. `ptty doctor` prints the command that repairs it.
 **Selecting text with the mouse copies nothing.** The mouse belongs to pTTY. Hold `Shift`
 while you drag (`Option` in iTerm2, `Fn` in macOS Terminal), and copy as usual.
 
+**`sudo` says "The no new privileges flag is set".** The console was started by a version
+up to 0.2.1. After `ptty update` and a restart of the server it works. Until then use
+`ssh -t HOST bash`.
+
 **A console does not react.** `Ctrl+B`, then `R`, resets it: its program stops, the other
 consoles stay. If `Ctrl+B` does nothing either, the connection is dead. Close the
 window and connect again.

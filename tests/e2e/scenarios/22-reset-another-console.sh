@@ -34,7 +34,7 @@ test_from_another_row_of_the_manager() {
     prepare
     key C-F11
     expect "the manager opens" manager_lists 10
-    key Down Down C-r
+    go_down_to "F3 "; key C-r
     expect "the question names F3" sees "Reset console F3"
     type_text y
     expect "the manager is back" manager_lists 10

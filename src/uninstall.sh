@@ -124,7 +124,7 @@ main() {
     KEPT+=("tmux and fzf   other programs may use them")
     printf '\npTTY is removed. Kept:\n'
     printf '   %s\n' "${KEPT[@]}"
-    [ -z "$(other_sessions)" ] ||
+    [ -z "$(other_sessions)" ] || ! tmux list-keys -T root 2>/dev/null | grep -q ' C-F1 .*console-1' ||
         printf '\nThe running tmux keeps the pTTY keys and status bar until you restart it.\n'
     [ -z "$OWN_CONSOLE" ] || tmux kill-session -t "=$OWN_CONSOLE"
 }

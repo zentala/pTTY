@@ -110,9 +110,17 @@ check_tmux_conf() {
     else hint "~/.tmux.conf has changes" "An update sets your version aside as ~/.tmux.conf.backup.<date>"; fi
 }
 
+lingers() { loginctl show-user "$(id -un)" 2> /dev/null | grep -q '^Linger=yes'; }
+
+tmux_is_in_the_service() { grep -qs 'tmux-console\.service' "/proc/$(tmux display-message -p '#{pid}' 2> /dev/null)/cgroup"; }
+
 check_service() {
     local name=tmux-console.service
     if grep -qs '\.vps/sessions/' "$UNIT" || old_link "$UNIT"; then bad "The service starts an old version" "$INSTALL"; return; fi
+    if [ -f "$INSTALL_DIR/.no-systemd" ] && tmux_is_in_the_service && ! lingers; then
+        bad "The consoles run in the service of an older version, and programs in them end when you log out" 'sudo loginctl enable-linger $USER'
+        return
+    fi
     if [ -f "$INSTALL_DIR/.no-systemd" ]; then ok "Installed without the service. After a reboot a console starts when you open it"; return; fi
     if ! command -v systemctl > /dev/null; then
         hint "This system has no systemd" "Run setup-console-sessions after a reboot"
@@ -122,7 +130,7 @@ check_service() {
     elif ! systemctl --user is-enabled --quiet $name 2> /dev/null; then bad "The service is off" "systemctl --user enable --now $name"
     elif ! systemctl --user is-active --quiet $name; then bad "The service does not run" "systemctl --user start $name"
     else ok "The service runs"; fi
-    if loginctl show-user "$(id -un)" 2> /dev/null | grep -q '^Linger=yes'; then ok "The consoles start after a reboot, before you log in"
+    if lingers; then ok "The consoles start after a reboot, before you log in"
     else bad "Lingering is off, so systemd ends your programs when you log out" 'sudo loginctl enable-linger $USER'; fi
 }
 

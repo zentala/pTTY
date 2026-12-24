@@ -93,6 +93,8 @@ versioning is [SemVer](https://semver.org/).
 ### Upgrading
 - Consoles that run are kept, all ten of them. After the next server restart only
   1 to 4 start.
+- Consoles that already run keep the old limits of the service, so `sudo` works in them only
+  after the next restart of the server or of tmux.
 - Disconnect and connect once, so that tmux asks your terminal for the new keys.
   Consoles that already run keep their old limit of 10000 lines.
 - Shells that are already open keep the old `exit`. Run `exec bash` or `exec zsh`
@@ -100,6 +102,8 @@ versioning is [SemVer](https://semver.org/).
   can stop console 10.
 
 ### Fixed
+- `sudo` did not work in a console: "The no new privileges flag is set". The service no
+  longer sets it.
 - Your programs ended when you logged out, if the installer could not switch on lingering
   (a user without sudo). pTTY now runs without its systemd service there.
 - The one-line install stopped, or went on from the middle of the script, when it had to

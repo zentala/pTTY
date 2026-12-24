@@ -45,6 +45,11 @@ systemctl --user is-enabled "$UNIT" || fail "the service is not enabled"
 systemctl --user is-active "$UNIT" || fail "the service does not run"
 [ "$(consoles)" -eq 4 ] || fail "expected 4 consoles, found $(consoles)"
 
+# The service passes its limits on to every program in the consoles.
+tmux send-keys -t =console-2: 'sudo -n true && touch ~/sudo-works' Enter
+for _ in {1..20}; do [ -e "$HOME/sudo-works" ] && break; sleep 0.5; done
+rm "$HOME/sudo-works" || fail "sudo does not work in a console: $(tmux capture-pane -p -t =console-2:)"
+
 # Asking systemd to restart the service must not end what runs in the consoles.
 panes="$(tmux list-panes -a -F '#{session_name} #{pane_pid}')"
 ! systemctl --user restart "$UNIT" 2>/dev/null || fail "systemd restarted the service"

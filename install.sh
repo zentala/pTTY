@@ -427,18 +427,24 @@ enable_lingering() {
 # The service starts empty consoles after a boot. Without lingering it must not be used:
 # systemd ends all that a service of the user has started, some seconds after the last
 # logout. Consoles that this shell starts keep running.
-NO_SERVICE=""
+NO_SERVICE="" ENDS_AT_LOGOUT=0
 if [ "$NO_SYSTEMD" -eq 1 ]; then
     NO_SERVICE="pTTY runs without a systemd service."
 elif ! command -v systemctl &> /dev/null; then
     NO_SERVICE="This system has no systemd, so pTTY runs without a service."
 elif ! systemctl --user show-environment &> /dev/null; then
-    NO_SERVICE="systemd does not answer in this shell, so there is no service. To add it, log in as $(id -un) and run the installer again."
-    [ -e "$UNIT" ] || touch "$INSTALL_DIR/.no-systemd"
+    if [ -e "$UNIT" ]; then
+        NO_SERVICE="systemd does not answer in this shell. The service stays as it is."
+    else
+        NO_SERVICE="systemd does not answer in this shell, so there is no service. To add it, log in as $(id -un) and run the installer again."
+        touch "$INSTALL_DIR/.no-systemd"
+    fi
 elif ! enable_lingering; then
     NO_SERVICE="Lingering is off, and a service would end your programs when you log out. So there is no service. To add it: sudo loginctl enable-linger $(id -un), then run the installer again."
     touch "$INSTALL_DIR/.no-systemd"
-    systemctl --user disable tmux-console.service 2>/dev/null || true # of an older version
+    # An older version started the service anyway, and what runs in it cannot move out.
+    ! grep -qs 'tmux-console\.service' "/proc/$(tmux display-message -p '#{pid}' 2> /dev/null)/cgroup" || ENDS_AT_LOGOUT=1
+    systemctl --user disable tmux-console.service 2>/dev/null || true
 fi
 
 if [ -n "$NO_SERVICE" ]; then
@@ -528,6 +534,11 @@ fi
 rm -f "$INSTALL_DIR/.unfinished"
 
 echo ""
+if [ "$ENDS_AT_LOGOUT" -eq 1 ]; then
+    echo -e "${YELLOW}⚠️  Programs that run in the consoles now end when you log out, this one time."
+    echo -e "   To keep them, run this first: sudo loginctl enable-linger $(id -un)${NC}"
+    echo ""
+fi
 if [ "$UPDATE_MODE" -eq 1 ]; then
     echo -e "${GREEN}✅ Update complete — pTTY v$PTTY_VERSION${NC}"
 else
