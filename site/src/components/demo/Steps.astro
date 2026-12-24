@@ -204,6 +204,18 @@ import Typed from './Typed.astro'
     visibility: visible;
   }
 
+  /* A tablet: what the hands do, the sentence, and at the end of the same row the controls (Demo.astro). */
+  @media (min-width: 44rem) and (max-width: 59.99rem) {
+    :global(.js) .part {
+      flex-direction: row;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 1rem;
+      min-height: 3.75rem;
+      padding: 0 14.5rem 0 0;
+    }
+  }
+
   /* With room: one line, what the hands do and then the sentence. The first row leaves its end to the controls. */
   @media (min-width: 60rem) {
     .steps {
@@ -249,11 +261,25 @@ import Typed from './Typed.astro'
       column-gap: 0.25rem;
     }
   }
-  @media (max-width: 43.99rem) {
+  @media (max-width: 21.99rem) {
+    .steps {
+      column-gap: 0.125rem;
+    }
+    .step {
+      gap: 0.25rem;
+    }
+    .n {
+      width: 1.625rem;
+      height: 1.625rem;
+    }
+  }
+  @media (max-width: 59.99rem) {
     /* The terminal right below shows the same command as it is typed. */
     :global(.js) .how :global(.line) {
       display: none;
     }
+  }
+  @media (max-width: 43.99rem) {
     /* On a phone only the current step shows its name; the others are numbers. */
     :global(.js) .step:not([aria-current]) .name {
       display: none;

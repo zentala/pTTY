@@ -1,8 +1,8 @@
 /** What the specs of the demo share. */
 import { expect, type Page } from '@playwright/test'
 
-/** The five steps take about 48 seconds; the rest is a margin. */
-export const RUN_MS = 62_000
+/** The five steps take about 43 seconds; the rest is a margin. */
+export const RUN_MS = 57_000
 
 export const demo = (page: Page) => page.locator('[data-demo]')
 export const terminalWindow = (page: Page) => page.locator('[data-demo] .window:visible')

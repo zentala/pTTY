@@ -69,8 +69,9 @@ const awake = STAGE_CONSOLES.filter((c) => c.state !== 'asleep').length
     font: 400 0.8125rem / 1 var(--mono);
   }
   li:first-child {
-    margin: -0.1875rem -0.375rem;
-    padding: 0.1875rem 0.375rem;
+    /* Its frame, lit while the connection is gone, takes no height: all ten rows are as tall as the tallest, and a taller list leaves a black band under the terminal. */
+    margin: -0.0625rem -0.375rem;
+    padding: 0.0625rem 0.375rem;
     border-radius: 4px;
     outline: 1px solid transparent;
     transition:

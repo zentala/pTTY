@@ -171,9 +171,9 @@ const rows = (recording: Recording) =>
     }
   }
   /* On a low screen the terminal gives up width, and with it height, so that its tabs stay in view. */
-  @media (min-width: 80rem) and (max-height: 45rem) {
+  @media (min-width: 80rem) and (max-height: 44rem) {
     .stage {
-      grid-template-columns: minmax(0, 52rem) 1fr 17rem;
+      grid-template-columns: minmax(0, 51.5rem) minmax(5rem, 1fr) minmax(14.5rem, 17rem);
     }
   }
 </style>

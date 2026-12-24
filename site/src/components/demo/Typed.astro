@@ -9,12 +9,15 @@ interface Props {
 const { command } = Astro.props
 ---
 
-<span class="line"><code>{command}</code><i class="caret"></i></span>
+<span class="line" style={`--chars: ${command.length}`}><code>{command}</code><i class="caret"></i></span>
 
 <style>
   .line {
     display: inline-flex;
     align-items: center;
+    box-sizing: border-box;
+    /* The room of the whole command, its $ and its cursor from the start: nothing beside it moves while it is typed. */
+    min-width: calc((var(--chars) + 3) * 1ch + 1.25rem);
     height: 2rem;
     padding-inline: 0.625rem;
     border-radius: 4px;

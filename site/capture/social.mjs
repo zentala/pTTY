@@ -12,29 +12,33 @@ const root = fileURLToPath(new URL('..', import.meta.url))
 const target = `${root}public/social.png`
 
 /**
- * The first page without its menu, text and steps: name, headline and the whole
- * stage, drawn at its full width and then made smaller, so that the terminal
- * keeps its bar and ends level with the server box.
+ * The moment the page is about: the connection is lost and the server still works.
+ * NOTE(intent): people see this picture a few hundred pixels wide, in a feed. So the
+ * page is laid out in a small window, with the narrow recording, and drawn larger:
+ * name, headline, and the stage running out of the picture at the bottom.
  */
-// 76rem of stage in the 1216 px between the margins of the picture.
-const STAGE_ZOOM = 0.94
+const WIDTH = 920
+const PICTURE = { width: 1280, height: 640 }
 const LAYOUT = `
-  nav, .tools, .get, .controls, .lead, .facts, .fine, .steps, .demo .note, main > :not(.hero), footer { display: none !important; }
-  :root:root:root header.wide { padding-block: 2rem 0; }
-  :root:root:root header .name { font-size: 1.75rem; }
-  :root:root:root .hero { gap: 0.5rem; padding-block: 0.25rem 0; }
-  :root:root:root .hero .demo { margin-top: 0.75rem; }
-  :root:root:root .stage { zoom: ${STAGE_ZOOM}; width: 76rem; max-width: none; margin-inline: auto; }
+  nav, .tools, .get, .controls, .lead, .facts, .steps, .demo .note, .laptop .close, main > :not(.hero), footer { display: none !important; }
+  :root { overflow: hidden; }
+  :root:root:root header.wide { padding-block: 1.25rem 0; }
+  :root:root:root .hero { gap: 0; padding-block: 0.125rem 0; }
+  :root:root:root h1 { font-size: 2.53rem; white-space: nowrap; }
+  :root:root:root .hero .demo { margin-top: 1rem; }
+  :root:root:root .stage { grid-template-columns: minmax(0, 30rem) 1fr 17rem; }
 `
 
 const server = await preview({ root, logLevel: 'error', server: { host: '127.0.0.1', port: PORT } })
 const browser = await chromium.launch({ channel: 'chrome' })
 const page = await browser.newPage({
-  viewport: { width: 1280, height: 640 },
+  viewport: { width: WIDTH, height: (WIDTH * PICTURE.height) / PICTURE.width },
+  deviceScaleFactor: PICTURE.width / WIDTH,
   colorScheme: 'light',
   reducedMotion: 'reduce',
 })
 await page.goto(`http://127.0.0.1:${PORT}/`, { waitUntil: 'networkidle' })
+await page.locator("[data-step='1']").click()
 await page.addStyleTag({ content: LAYOUT })
 await page.evaluate(() => document.fonts.ready)
 await page.screenshot({ path: target })

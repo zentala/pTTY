@@ -1,8 +1,12 @@
 /** "Install": one setting per row, the short update command first, and the way back in when pTTY is broken. */
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
+
+/** The optional settings are closed rows; open one by its name. */
+const open = (page: Page, title: string) => page.locator('#settings summary', { hasText: title }).click()
 
 test('every row of the settings is one command with one sentence', async ({ page }) => {
   await page.goto('/install/')
+  await open(page, 'Other settings')
   const rows = page.locator('#settings .setting').last().locator('dl > div')
   await expect(rows.locator('dt code')).toHaveText(['ptty set', 'ptty set awake 10', 'ptty set updates off'])
   await expect(rows.locator('dd code')).toHaveCount(0)
@@ -22,7 +26,7 @@ test('the update is `ptty update`, and the installer line is the second way', as
 test('three numbered steps: install, connect, look around', async ({ page }) => {
   await page.goto('/install/')
   await expect(page.locator('ol.steps > li > h2')).toHaveText(['Install on the server', 'Connect from your computer', 'Look around'])
-  await expect(page.locator('ol.steps > li').nth(1)).toContainText('what you type after ssh today')
+  await expect(page.locator('ol.steps > li').nth(1)).toContainText('you@203.0.113.5')
   await expect(page.locator('ol.steps > li').nth(2).locator('.look .key')).toHaveText(['Ctrl', 'F2', 'Ctrl', 'F12'])
   const care = await page.locator('#care [data-copy]').evaluateAll((all) => all.map((button) => button.getAttribute('data-copy')))
   expect(care).toEqual(expect.arrayContaining(['ptty doctor', 'ptty uninstall --yes']))
@@ -31,6 +35,7 @@ test('three numbered steps: install, connect, look around', async ({ page }) => 
 test('a command that stands alone has the same width as every other one', async ({ page, viewport }) => {
   test.skip(viewport!.width < 1000, 'on a phone every command fills the column')
   await page.goto('/install/')
+  await open(page, 'A shorter way to connect')
   const widths = await page.locator('ol.steps > li > .command, .login > .command, .update > .command').evaluateAll((all) => all.map((box) => Math.round(box.getBoundingClientRect().width)))
   expect(widths).toHaveLength(4)
   expect(new Set(widths).size).toBe(1)
@@ -47,7 +52,10 @@ test('what a newcomer does not need stays folded, and opens', async ({ page }) =
 test('the settings stand apart from the steps, and the login setting says how to get back in', async ({ page }) => {
   await page.goto('/install/')
   await expect(page.locator('#settings')).toContainText('pTTY works without any of them.')
-  await expect(page.locator('#settings h3')).toHaveText(['A shorter way to connect', 'Icons in the bar', 'The rest'])
+  await expect(page.locator('#settings h3')).toHaveText(['A shorter way to connect', 'Icons in the bar', 'Other settings'])
+  // Nobody needs them on the first day: three lines, closed.
+  await expect(page.locator('#settings details[open]')).toHaveCount(0)
+  await open(page, 'A shorter way to connect')
   const safe = page.locator('#settings .safe')
   await expect(safe.locator('h4')).toHaveText('You cannot lock yourself out')
   for (const command of ['ssh -t server bash', 'ssh server COMMAND', 'ssh server ptty set login off', 'ssh server rm .tmux-persistent-console/login.sh']) {
@@ -57,6 +65,7 @@ test('the settings stand apart from the steps, and the login setting says how to
 
 test('the icons setting is two panels, each a picture of the bar above its own switch, then a test line', async ({ page }) => {
   await page.goto('/install/')
+  await open(page, 'Icons in the bar')
   const step = page.locator('#settings .icons')
   await expect(step.locator('figcaption')).toHaveText(['Without icons', 'With icons'])
   const switches = await step.locator('figure [data-copy]').evaluateAll((all) => all.map((button) => button.getAttribute('data-copy')))

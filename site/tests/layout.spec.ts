@@ -5,6 +5,7 @@ import { heights, overflow, PAGES } from './site'
 
 const WIDTHS = [360, 390, 768, 1280, 1920]
 const SMALLEST_PX = 11
+const SMALLEST_PHONE_PX = 320
 /** 48 columns on the narrowest phone. */
 const SMALLEST_NARROW_PX = 10
 const HASHED = /\.[\w-]{8}\.woff2$/
@@ -44,6 +45,14 @@ const visualLines = (page: Page, selector: string) =>
     }
     return [...lines.values()].map((line) => line.trim())
   })
+
+for (const path of PAGES) {
+  test(`${path} does not scroll sideways on the smallest phone`, async ({ page }) => {
+    await page.setViewportSize({ width: SMALLEST_PHONE_PX, height: 640 })
+    await calm(page, path)
+    expect(await overflow(page)).toBeLessThanOrEqual(0)
+  })
+}
 
 for (const width of WIDTHS) {
   test.describe(`${width} px`, () => {
@@ -141,9 +150,10 @@ for (const width of WIDTHS) {
       expect(await page.locator('.command.prompt').count(), 'a line for an agent is not a shell line').toBe(0)
     })
 
-    test('no command in a sentence leaves its card', async ({ page }) => {
+    test('no command in a sentence leaves its line', async ({ page }) => {
       await calm(page, '/install/')
-      const past = await page.locator('.card li code').evaluateAll((all) =>
+      for (const setting of await page.locator('#settings summary').all()) await setting.click()
+      const past = await page.locator('#settings li code').evaluateAll((all) =>
         all.map((code) => code.getBoundingClientRect().right - code.closest('li')!.getBoundingClientRect().right),
       )
       expect(past.length).toBeGreaterThan(3)
@@ -158,14 +168,16 @@ for (const width of WIDTHS) {
     })
 
     test('a heading that takes two lines keeps its icon on the first', async ({ page }) => {
-      await calm(page, '/')
-      const offsets = await page.locator('.ideas h3.with-icon').evaluateAll((all) =>
+      await calm(page, '/agents/')
+      const below = await page.locator(':is(h2, h3).with-icon').evaluateAll((all) =>
         all.map((heading) => {
           const icon = heading.querySelector('.icon')!.getBoundingClientRect()
-          return Math.round(icon.top - heading.getBoundingClientRect().top)
+          const line = parseFloat(getComputedStyle(heading).lineHeight)
+          return Math.round(icon.bottom - heading.getBoundingClientRect().top - line)
         }),
       )
-      expect(new Set(offsets).size).toBe(1)
+      expect(below.length).toBeGreaterThan(3)
+      expect(Math.max(...below)).toBeLessThanOrEqual(3)
     })
 
     test('the control bar is one tidy row: equal heights, an icon in every button', async ({ page }) => {

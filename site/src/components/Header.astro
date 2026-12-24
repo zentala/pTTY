@@ -24,7 +24,7 @@ const here = Astro.url.pathname
   <div class="tools">
     <div class="repo joined">
       <Button class="github" href={REPO} icon="github"><span>GitHub</span></Button>
-      <Button class="star" href={REPO} icon="star" data-star>Star</Button>
+      <Button class="star" href={REPO} icon="star" data-star><span>Star</span></Button>
     </div>
     <ThemeSwitch />
   </div>
@@ -95,6 +95,16 @@ const here = Astro.url.pathname
     }
     .repo :global(.star) {
       border-radius: var(--radius);
+    }
+  }
+  /* The narrowest phones: the star alone, still with its spoken name. */
+  @media (max-width: 21.99rem) {
+    .repo :global(.star span) {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
     }
   }
   @media (min-width: 60.0625rem) {

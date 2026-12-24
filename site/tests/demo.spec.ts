@@ -14,9 +14,10 @@ test.describe('the demo', () => {
 
   test('has five steps that look like controls, each with its keys or its command', async ({ page }) => {
     await expect(page.locator('[data-step] .name')).toHaveText(STEP_NAMES)
-    await expect(step(page, 4).locator('xpath=..').locator('.key')).toHaveText(['Ctrl', 'F2', 'F3', 'F4', 'Enter'])
+    await expect(step(page, 4).locator('xpath=..').locator('.key')).toHaveText(['Ctrl', 'F2', 'Enter'])
     await expect(step(page, 3).locator('xpath=..').locator('.key')).toHaveText(['↑', 'Enter'])
-    await expect(step(page, 5).locator('xpath=..').locator('.key')).toHaveText(['Ctrl', 'F5'])
+    await expect(step(page, 5).locator('xpath=..').locator('.key')).toHaveText(['Ctrl', 'F5', 'Ctrl', 'F1'])
+    await expect(step(page, 1).locator('xpath=..').locator('.key')).toHaveText(['Enter'])
     await expect(step(page, 1).locator('xpath=..').locator('code')).toHaveText('ssh -t server ptty')
     await expect(page.locator('.steps .say:visible')).toHaveCount(1)
     for (const n of [1, 2, 3, 4, 5]) {
@@ -91,8 +92,10 @@ test.describe('the demo', () => {
     expect(Math.abs(status!.y - (text!.y + text!.height))).toBeLessThanOrEqual(1)
   })
 
-  test('laptop, connection and server are three separate things, in that order', async ({ page, viewport }) => {
-    const boxes = await Promise.all(['.laptop', '.wire', '.server'].map((part) => demo(page).locator(part).boundingBox()))
+  test('laptop, connection and server are three separate things, with the connection between them', async ({ page, viewport }) => {
+    // On a phone the server stands above: a lost connection then shows both in one view.
+    const parts = viewport!.width < 700 ? ['.server', '.wire', '.laptop'] : ['.laptop', '.wire', '.server']
+    const boxes = await Promise.all(parts.map((part) => demo(page).locator(part).boundingBox()))
     const [start, size] = viewport!.width < 700 ? (['y', 'height'] as const) : (['x', 'width'] as const)
     for (const [i, box] of boxes.slice(1).entries()) expect(box![start]).toBeGreaterThanOrEqual(boxes[i]![start] + boxes[i]![size] - 1)
     await expect(demo(page).locator('.laptop .place')).toContainText('Your computer')
@@ -135,18 +138,18 @@ test.describe('the demo', () => {
   test('a step shows its console, lights its tab and updates the server', async ({ page }) => {
     await step(page, 4).click()
     await current(page, 4)
-    // The step went through consoles 2, 3 and 4: the last one is open, and console 2 was seen and answered.
-    await expect(tab(page, 4)).toHaveAttribute('data-state', 'here')
+    await expect(tab(page, 2)).toHaveAttribute('data-state', 'here')
     await expect(tab(page, 1)).toHaveAttribute('data-state', 'running')
-    await expect(tab(page, 2)).toHaveAttribute('data-state', 'running')
-    await expect(screen(page)).toContainText('GET /')
-    await expect(page.locator('[data-say]')).toContainText('Every console has its own key')
-    await tab(page, 2).click()
+    await expect(page.locator("[data-slot='2']")).toHaveAttribute('data-state', 'here')
+    await expect(page.locator('[data-say]')).toContainText('it works on')
     await expect(screen(page)).toContainText('You approved codex to run npm run db:migrate')
     await expect(screen(page)).toContainText('Ask Codex to do anything')
     await step(page, 5).click()
     await expect(page.locator("[data-slot='5']")).toHaveAttribute('data-state', 'idle')
     await expect(page.locator("[data-slot='5'] [data-name]")).toHaveText('bash')
+    // The story ends where it began: on the upgrade that never stopped.
+    await expect(tab(page, 1)).toHaveAttribute('data-state', 'here')
+    await expect(screen(page)).toContainText('Upgrading the system')
   })
 
   test('nothing around the terminal moves from step to step', async ({ page }) => {
@@ -184,14 +187,13 @@ test.describe('the demo', () => {
     expect(await count(page)).toBeGreaterThan(packages)
   })
 
-  test('says what is recorded and what one can do, as two separate things', async ({ page }) => {
+  test('says what one can do, then what is recorded', async ({ page }) => {
     const notes = demo(page).locator('.note p')
     await expect(notes).toHaveCount(2)
-    await expect(notes.nth(0)).toContainText('Recorded: every screen comes from the real program.')
-    await expect(notes.nth(0)).toContainText('scripts that print fixed text')
-    await expect(notes.nth(1)).toContainText('Try it: click a tab, close the window')
-    await expect(notes.nth(1).locator('a[href="/use/#try"]')).toBeVisible()
-    await expect(notes.nth(1).locator(`a[href="${BELL}"]`)).toBeVisible()
+    await expect(notes.nth(0)).toContainText('Click a tab, or close the window.', { useInnerText: true })
+    await expect(notes.nth(0).locator('a[href="/use/#try"]')).toBeVisible()
+    await expect(notes.nth(1)).toContainText('Recorded from the real program.')
+    await expect(notes.nth(1)).toContainText('scripts that print fixed text')
     await expect(page.locator(`.ideas a[href="${BELL}"]`)).toBeVisible()
   })
 

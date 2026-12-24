@@ -4,6 +4,8 @@ import { PAGES, words } from './site'
 
 /** Words outside the demo and the pictures of the four ideas. The first page is for choosing, not for learning. */
 const MOST_WORDS = 160
+/** The border of a machine in the demo, and a pixel of rounding. */
+const FRAME_PX = 3
 const MOST_SCREENS = 4
 const DARK_GROUND = 'rgb(30, 32, 34)'
 const LIGHT_GROUND = 'rgb(217, 217, 212)'
@@ -16,7 +18,7 @@ test.describe('the first page', () => {
     await page.goto('/', { waitUntil: 'networkidle' })
   })
 
-  test('says the value first, and once what the name means', async ({ page, viewport }) => {
+  test('says the value first; what the name means stands in the footer', async ({ page, viewport }) => {
     await expect(page.locator('h1')).toHaveText('SSH drops. Your programs keep running.')
     const lead = page.locator('.hero .lead')
     await expect(lead).toContainText('Use pTTY instead of plain SSH.')
@@ -24,19 +26,18 @@ test.describe('the first page', () => {
     await expect(lead).toContainText('Come back days later and carry on.')
     // Never a promise the program does not keep.
     await expect(page.locator('.hero')).not.toContainText(/never drops|does not drop|survives? a (server )?(restart|reboot)/i)
-    expect((await page.locator('main').innerText()).match(/persistent TTY/g)).toHaveLength(1)
+    await expect(page.locator('body > footer .made')).toContainText('pTTY is short for persistent TTY.')
     const title = await page.locator('h1').boundingBox()
-    const name = await page.locator('.hero .fine .name').boundingBox()
-    // On a phone the demo stands before the install command, and the name is explained under that.
-    if (viewport!.width >= 1000) expect(name!.y + name!.height).toBeLessThan(viewport!.height)
     expect(title!.y).toBeLessThan(viewport!.height / 3)
   })
 
-  test('says before the demo that nothing is installed on your computer and that it is tmux', async ({ page }) => {
+  test('says beside the demo that nothing is installed on your computer and that it is tmux', async ({ page, viewport }) => {
     const facts = page.locator('.hero .facts li')
     await expect(facts).toHaveText(['Nothing to install on your computer', 'tmux, set up for you'])
     const [last, demo] = await Promise.all([facts.nth(1).boundingBox(), page.locator('[data-demo]').boundingBox()])
-    expect(last!.y + last!.height).toBeLessThanOrEqual(demo!.y)
+    // On a phone the demo comes first, and the facts stand between it and the install command.
+    if (viewport!.width >= 1000) expect(last!.y + last!.height).toBeLessThanOrEqual(demo!.y)
+    else expect(last!.y).toBeGreaterThanOrEqual(demo!.y + demo!.height)
   })
 
   test('is short: few words and few screens', async ({ page, viewport }) => {
@@ -55,15 +56,40 @@ test.describe('the first page', () => {
     expect(Math.round(star!.height)).toBe(Math.round(command!.height))
   })
 
-  test('the four ideas are cards of one width with one gap between them', async ({ page }) => {
+  test('says where the install command runs, beside it, with a link to every step', async ({ page }) => {
+    await expect(page.locator('.get .where')).toHaveText('Run it on your Linux server. All steps')
+    await expect(page.locator('.get .where a')).toHaveAttribute('href', '/install/')
+  })
+
+  for (const [width, height] of [[1280, 720], [1366, 650], [1440, 790], [1920, 950]] as const) {
+    test(`a window of ${width} by ${height} shows the terminal of the demo down to its tabs`, async ({ page, viewport }) => {
+      test.skip(viewport!.width < 1000, 'promised for a desktop window')
+      await page.setViewportSize({ width, height })
+      const bar = await page.locator('[data-demo] .window:visible .bar').boundingBox()
+      expect(bar!.y + bar!.height).toBeLessThanOrEqual(height)
+      // The tabs are the last line of the box: a taller server list once left a black band below them.
+      const laptop = await page.locator('[data-demo] .laptop').boundingBox()
+      expect(laptop!.y + laptop!.height - bar!.y - bar!.height).toBeLessThanOrEqual(FRAME_PX)
+    })
+  }
+
+  test('on a phone the server, the line and the terminal are in one view', async ({ page, viewport }) => {
+    test.skip(viewport!.width > 1000, 'on a desktop they stand side by side')
+    const height = await page.locator('.stage').evaluate((stage) => stage.getBoundingClientRect().height)
+    expect(height).toBeLessThanOrEqual(viewport!.height * 0.75)
+  })
+
+  test('the four ideas have one width and one gap between them, and none looks like a link', async ({ page }) => {
     const boxes = await page.locator('.ideas li').evaluateAll((items) => items.map((item) => item.getBoundingClientRect().toJSON()))
     expect(boxes).toHaveLength(4)
-    expect(new Set(boxes.map((box) => Math.round(box.width))).size).toBe(1)
+    const widths = boxes.map((box) => box.width)
+    expect(Math.max(...widths) - Math.min(...widths)).toBeLessThan(1)
     const row = boxes.filter((box) => Math.abs(box.top - boxes[0].top) < 2)
     const gaps = row.slice(1).map((box, i) => Math.round(box.left - row[i].right))
-    expect(new Set(gaps).size).toBeLessThanOrEqual(1)
-    const cards = await page.locator('.ideas .card').evaluateAll((all) => all.map((card) => card.scrollWidth - card.clientWidth))
-    expect(cards).toEqual([0, 0, 0, 0])
+    expect(Math.max(0, ...gaps) - Math.min(...gaps, Math.max(0, ...gaps))).toBeLessThanOrEqual(1)
+    await expect(page.locator('.ideas .card')).toHaveCount(0)
+    const cut = await page.locator('.ideas li').evaluateAll((all) => all.map((item) => item.scrollWidth - item.clientWidth))
+    expect(cut).toEqual([0, 0, 0, 0])
   })
 
   test('has the words, the name with its link and the star, then a card for every other page', async ({ page }) => {

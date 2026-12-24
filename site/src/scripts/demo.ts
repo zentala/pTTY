@@ -142,14 +142,14 @@ function answer() {
 function closeWindow() {
   setPlaying(false)
   stage.close()
-  tell(`You closed the terminal. On the server every program goes on. ${CLICK} Terminal to come back.`)
-  find('[data-open]').focus()
+  tell(`You closed the terminal. The server works on. ${CLICK} Terminal to come back.`)
+  find('[data-open]').focus({ preventScroll: true })
 }
 
 function openWindow() {
   stage.reopen()
   tell('A new terminal on your computer. Arrow up brings the last command back, then Enter connects.', 'connect')
-  root.focus()
+  root.focus({ preventScroll: true })
 }
 
 /** Arrow up, Enter or a click on a laptop that has no connection; Enter also answers the agent. */

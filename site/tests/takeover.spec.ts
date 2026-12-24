@@ -67,7 +67,7 @@ test.describe('taking over the demo', () => {
     await expect(app).toHaveText('Terminal')
     await expect(app).toBeFocused()
     await expect(demo(page)).toHaveAttribute('data-line', 'none')
-    await expect(page.locator('[data-free]')).toContainText('On the server every program goes on.')
+    await expect(page.locator('[data-free]')).toContainText('The server works on.')
     // By keyboard.
     await page.keyboard.press('Enter')
     await expect(terminalWindow(page)).toBeVisible()

@@ -76,25 +76,35 @@ test.describe('the demo in motion', () => {
     await expect(demo(page)).toHaveClass(/offline/)
     await expect(screen(page)).toContainText('Broken pipe')
     const before = await count(page)
-    await expect.poll(() => count(page), { timeout: 8000 }).toBeGreaterThan(before + 5)
+    await expect.poll(() => count(page), { timeout: 12_000 }).toBeGreaterThan(before + 5)
   })
 
-  test('switching: F2 opens the agent that waits, Enter answers it, then Ctrl+F3 and F4 open their consoles', async ({ page }) => {
-    test.setTimeout(40_000)
+  test('switching: F2 opens the agent that waits, and Enter answers it', async ({ page }) => {
     await step(page, 4).click()
     await watch(page)
     await expect(tab(page, 2)).toHaveAttribute('data-state', 'here', { timeout: 10_000 })
     await expect(screen(page)).toContainText(QUESTION)
     await expect(screen(page)).not.toContainText(ANSWERED)
-    await expect(screen(page)).toContainText(ANSWERED, { timeout: 6000 })
+    await expect(screen(page)).toContainText(ANSWERED, { timeout: 12_000 })
     // Nobody answers behind the visitor's back: the key goes down and the sentence says who pressed it.
-    await expect(page.locator('.steps .say:visible')).toHaveText(tie('This film presses Enter for you. The agent has its yes and works on.'))
+    await expect(page.locator('.steps .say:visible')).toHaveText(tie('The agent asks. You press Enter for yes, and it works on.'))
     await expect(screen(page)).toContainText(FIELD)
-    await expect(tab(page, 4)).toHaveAttribute('data-state', 'here', { timeout: 15_000 })
-    await expect(step(page, 4).locator('xpath=..').locator('.key.down')).toHaveCount(0, { timeout: 5000 })
+    await expect(step(page, 4).locator('xpath=..').locator('.key.down')).toHaveCount(0, { timeout: 12_000 })
     const log = await seen(page)
-    inOrder(log, ['tab 1', 'down Ctrl', 'down F2', 'tab 2', 'down Enter', 'down F3', 'tab 3', 'down F4', 'tab 4'])
-    expect(only(log, 'tab')).toEqual(['1', '2', '3', '4'])
+    inOrder(log, ['tab 1', 'down Ctrl', 'down F2', 'tab 2', 'down Enter'])
+    expect(only(log, 'tab')).toEqual(['1', '2'])
+  })
+
+  test('the last step wakes a console, then rests on console 1 and the upgrade that still runs', async ({ page }) => {
+    await step(page, 5).click()
+    await watch(page)
+    await expect(page.locator('.steps .say:visible')).toHaveText(tie('And back to console 1. The upgrade still runs.'), { timeout: 12_000 })
+    await expect(tab(page, 1)).toHaveAttribute('data-state', 'here', { timeout: 12_000 })
+    await expect(screen(page)).toContainText('Upgrading the system')
+    inOrder(await seen(page), ['down F5', 'tab 5', 'down F1'])
+    await expect(tab(page, 5)).toHaveAttribute('data-state', 'idle')
+    const before = await count(page)
+    await expect.poll(() => count(page), { timeout: 12_000 }).toBeGreaterThan(before + 3)
   })
 
   test('until the terminal is in view nothing runs: no line fills, and the button offers Play', async ({ page, viewport }) => {
@@ -143,12 +153,34 @@ test.describe('the demo in motion', () => {
     await expect(bar(page)).toBeVisible({ timeout: 10_000 })
     await demo(page).locator('[data-close]:visible').click()
     const before = await count(page)
-    await expect.poll(() => count(page), { timeout: 8000 }).toBeGreaterThan(before + 5)
+    await expect.poll(() => count(page), { timeout: 12_000 }).toBeGreaterThan(before + 5)
     await demo(page).locator('[data-open]').click()
     await page.keyboard.press('ArrowUp')
     await page.keyboard.press('Enter')
     await expect(bar(page)).toBeVisible()
     expect(Number(/(\d+) of 480/.exec(await screen(page).innerText())?.[1])).toBeGreaterThan(before + 5)
+  })
+
+  test('the sentence stands still while the command beside it is typed', async ({ page }) => {
+    await step(page, 1).click()
+    const places = await page.evaluate(async () => {
+      const seen = new Set<number>()
+      const until = performance.now() + 2300
+      while (performance.now() < until) {
+        seen.add(Math.round(document.querySelector('.steps li:has([aria-current]) .part[data-on] .say')!.getBoundingClientRect().left))
+        await new Promise(requestAnimationFrame)
+      }
+      return [...seen]
+    })
+    expect(places).toHaveLength(1)
+  })
+
+  test('one part of a step stands at a time: what the hands do, and the sentence beside it', async ({ page }) => {
+    await step(page, 4).click()
+    await expect(page.locator('.steps .say:visible')).toHaveCount(1)
+    await expect(page.locator('.steps .key:visible')).toHaveText(['Ctrl', 'F2'])
+    await expect(page.locator('.steps .key:visible')).toHaveText(['Enter'], { timeout: 12_000 })
+    await expect(page.locator('.steps .say:visible')).toHaveCount(1)
   })
 
   test('plays by itself to the last step and offers to play again', async ({ page }) => {

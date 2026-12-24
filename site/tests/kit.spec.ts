@@ -58,6 +58,8 @@ for (const path of [...PAGES, KIT]) {
           const radii = [style.borderTopLeftRadius, style.borderTopRightRadius, style.borderBottomRightRadius, style.borderBottomLeftRadius]
           return {
             height: Math.round(button.getBoundingClientRect().height),
+            // Beside a command of two lines Copy is as tall as its box (layout.spec.ts).
+            copy: button.closest('.command') !== null,
             border: style.borderTopWidth,
             radius: button.matches(joined) ? 'joined' : [...new Set(radii)].join(),
             text: button.textContent!.trim().slice(0, 24),
@@ -66,7 +68,7 @@ for (const path of [...PAGES, KIT]) {
       JOINED,
     )
     expect(looks.length).toBeGreaterThan(3)
-    expect(looks.filter((look) => look.height !== BUTTON_PX || look.border !== '1px' || !['joined', RADIUS].includes(look.radius))).toEqual([])
+    expect(looks.filter((look) => (look.copy ? look.height < BUTTON_PX : look.height !== BUTTON_PX) || look.border !== '1px' || !['joined', RADIUS].includes(look.radius))).toEqual([])
     const large = await page.locator(`${LARGE}:visible`).evaluateAll((all) => all.map((button) => Math.round(button.getBoundingClientRect().height)))
     expect(large.length).toBeLessThanOrEqual(path === KIT ? 6 : 1)
     for (const height of large) expect(height).toBeGreaterThan(BUTTON_PX)

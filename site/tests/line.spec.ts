@@ -114,7 +114,8 @@ test.describe('the server box', () => {
     await expect(name).toHaveText('waking up')
     await expect(slot(page, 5)).toHaveAttribute('data-state', 'waking')
     await expect(name).toHaveText('bash')
-    await expect(slot(page, 5)).toHaveAttribute('data-state', 'idle')
+    // The one you are in is blue here, as its tab is.
+    await expect(slot(page, 5)).toHaveAttribute('data-state', 'here')
   })
 
   test('a busy console shows its own sign of life, and none of them moves for a visitor who asked for less motion', async ({ page }) => {

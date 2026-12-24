@@ -124,7 +124,7 @@ for (const path of PAGES) {
   test(`${path} names who made it, with plain links, and never says "Empty it"`, async ({ page }) => {
     await page.goto(path)
     const made = page.locator('body > footer .made')
-    await expect(made).toHaveText('Made by Żentała Agency and DevStage')
+    await expect(made).toHaveText('pTTY is short for persistent TTY. Made by Żentała Agency and DevStage')
     for (const [i, [name, href]] of CREDITS.entries()) {
       const link = made.locator('a').nth(i)
       await expect(link).toHaveText(name)
