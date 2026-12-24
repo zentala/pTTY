@@ -12,9 +12,9 @@ import Icon from '../Icon.astro'
       <dd>Open console&nbsp;1 to 10.</dd>
     </div>
     <div class="other">
-      <dt><Chord keys={['Ctrl', 'B']} /><span>then</span><Chord keys={['1']} /><span>to</span><Chord keys={['0']} /></dt>
+      <dt><Chord keys={['Ctrl', 'B']} /><span>let go, then</span><Chord keys={['1']} /><span>to</span><Chord keys={['0']} /></dt>
       <dd>
-        The other way to do the same, when your terminal keeps the F-keys for itself.
+        The other way to do the same, when your terminal keeps the F-keys for itself: press Ctrl+B, let go, then press a digit.
         {/* SOURCE: src/tmux.conf sets no prefix, so tmux's own Ctrl+B stays. */}
         <span class="why">Ctrl+B is the key of tmux itself. pTTY keeps it, so what you know from tmux still works.</span>
       </dd>
@@ -31,10 +31,13 @@ import Icon from '../Icon.astro'
       <dt><Chord keys={['Ctrl', 'Shift', '←']} /><span>or</span><Chord keys={['→']} /></dt>
       <dd>Previous or next console that is awake.</dd>
     </div>
-    <div id="empty">
-      {/* SOURCE: src/tmux.conf, `bind-key R`; src/restart-confirm.sh asks; README.md, "Keys". The note after exit calls it "Empty it". */}
-      <dt><Chord keys={['Ctrl', 'B']} /><span>then</span><Chord keys={['R']} /></dt>
-      <dd>Empty this console: it stops what runs there and opens a clean shell. It asks first.</dd>
+    <div>
+      {/* SOURCE: src/tmux.conf, `bind-key R`; src/restart-confirm.sh asks; README.md, "Keys". The program's word is "reset". */}
+      <dt><Chord keys={['Ctrl', 'B']} /><span>let go, then</span><Chord keys={['R']} /></dt>
+      <dd>
+        Reset this console: it ends the program that runs there and starts a new shell. It asks first.
+        <span class="how">Press Ctrl+B, let go, then press R.</span>
+      </dd>
     </div>
   </dl>
 </section>
@@ -76,8 +79,14 @@ import Icon from '../Icon.astro'
     font-size: var(--size-body);
     letter-spacing: 0;
   }
-  .why {
+  .why,
+  .how {
     display: block;
+  }
+  .how {
+    color: var(--ink-soft);
+    font-size: var(--size-body);
+    letter-spacing: 0;
   }
   @media (min-width: 43.75rem) {
     dl > div {

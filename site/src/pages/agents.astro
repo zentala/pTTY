@@ -21,7 +21,7 @@ const CAN = [
   { command: 'ptty wait 5', text: 'Wait until the shell is back or the bell rings.' },
   { command: 'ptty read 5 --new', text: 'Read only what console 5 printed since the last read.' },
   { command: 'ptty read 5 --lines 50', text: 'Read the last 50 lines.' },
-  { command: 'ptty reset 5 --yes', text: 'Empty console 5: stop what runs there and open a clean shell.' },
+  { command: 'ptty reset 5 --yes', text: 'Reset console 5: end the program that runs there and start a new shell.' },
 ]
 /** One full round, as recorded from the real program (src/data/remote.json). */
 const SAYS = ['It looks at all ten consoles', 'It sends a command to console 5', 'It waits until the command is done', 'It reads what the command printed']

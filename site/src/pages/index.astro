@@ -1,9 +1,9 @@
 ---
 /** The first page is for choosing: what you gain, one demo that shows it, install or star. */
 import Button from '../components/Button.astro'
-import Chord from '../components/Chord.astro'
 import Command from '../components/Command.astro'
 import Demo from '../components/demo/Demo.astro'
+import Icon from '../components/Icon.astro'
 import Ideas from '../components/Ideas.astro'
 import Next from '../components/Next.astro'
 import Words from '../components/Words.astro'
@@ -19,11 +19,17 @@ const description =
   <section class="hero wide">
     <h1><span>SSH drops.</span> <span>Your programs keep running.</span></h1>
     <div class="pitch">
-      <p class="lead">
-        pTTY gives your server ten persistent terminals, on <Chord keys={['Ctrl', 'F1']} inline /> to <Chord keys={['Ctrl', 'F10']} inline />, like the
-        consoles of Linux itself. You and your agent can connect again and carry on where you left off.
-      </p>
-      <p class="name soft">pTTY is short for persistent TTY.</p>
+      {/*
+        NOTE(intent): one message, in the words the page had room for (tests/home.spec.ts counts them). pTTY takes the
+        place of plain SSH; what changes is that the terminals wait. It never says the connection holds: it drops, the
+        programs do not. The keys left this sentence: the steps and the card "One key per console" show them.
+      */}
+      <p class="lead">Use pTTY instead of plain SSH. Ten persistent terminals wait on your server. Come back days later and carry on.</p>
+      <ul class="facts">
+        <li><Icon name="yes" />Nothing to install on your computer</li>
+        <li><Icon name="yes" />tmux, set up for you</li>
+        <li class="name soft">pTTY is short for persistent TTY.</li>
+      </ul>
     </div>
     <div class="get">
       <Command text={INSTALL} label="Install command, run it on the server" />
@@ -62,13 +68,26 @@ const description =
   .pitch p {
     max-width: none;
   }
-  /* The keys stand in the sentence without pushing its lines apart. */
   .lead {
     max-width: 62ch;
     line-height: 1.5;
   }
-  .lead :global(.chord) {
-    vertical-align: 0.08em;
+  .facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.125rem 1.5rem;
+    font-weight: 600;
+  }
+  .facts li {
+    display: flex;
+    align-items: center;
+    gap: 0.4375rem;
+  }
+  .facts :global(.icon) {
+    color: var(--yes);
+  }
+  .facts .name {
+    font-weight: 400;
   }
   .get {
     display: grid;

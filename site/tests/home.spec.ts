@@ -18,12 +18,24 @@ test.describe('the first page', () => {
 
   test('says the value first, and once what the name means', async ({ page, viewport }) => {
     await expect(page.locator('h1')).toHaveText('SSH drops. Your programs keep running.')
-    await expect(page.locator('.hero .lead')).toContainText('ten persistent terminals')
+    const lead = page.locator('.hero .lead')
+    await expect(lead).toContainText('Use pTTY instead of plain SSH.')
+    await expect(lead).toContainText('Ten persistent terminals wait on your server.')
+    await expect(lead).toContainText('Come back days later and carry on.')
+    // Never a promise the program does not keep.
+    await expect(page.locator('.hero')).not.toContainText(/never drops|does not drop|survives? a (server )?(restart|reboot)/i)
     expect((await page.locator('main').innerText()).match(/persistent TTY/g)).toHaveLength(1)
     const title = await page.locator('h1').boundingBox()
-    const name = await page.locator('.hero p.name').boundingBox()
+    const name = await page.locator('.hero .facts .name').boundingBox()
     expect(name!.y + name!.height).toBeLessThan(viewport!.height)
     expect(title!.y).toBeLessThan(viewport!.height / 3)
+  })
+
+  test('says before the demo that nothing is installed on your computer and that it is tmux', async ({ page }) => {
+    const facts = page.locator('.hero .facts li')
+    await expect(facts).toHaveText(['Nothing to install on your computer', 'tmux, set up for you', 'pTTY is short for persistent TTY.'])
+    const [last, demo] = await Promise.all([facts.nth(1).boundingBox(), page.locator('[data-demo]').boundingBox()])
+    expect(last!.y + last!.height).toBeLessThanOrEqual(demo!.y)
   })
 
   test('is short: few words and few screens', async ({ page, viewport }) => {
@@ -58,10 +70,10 @@ test.describe('the first page', () => {
     await expect(words.locator('blockquote')).toContainText('I built pTTY because I kept losing SSH sessions')
     await expect(words.locator('.ask')).toHaveText('If pTTY saves your work, give it a star.')
     await expect(words).not.toContainText('please')
-    await expect(words.locator('figcaption a')).toHaveAttribute('href', 'https://www.linkedin.com/in/zentala')
+    await expect(words.locator('figcaption a').first()).toHaveAttribute('href', 'https://www.linkedin.com/in/zentala')
     await expect(words.locator('figcaption svg.icon')).toBeVisible()
     const [quote, name, ask, button, big] = await Promise.all(
-      ['blockquote', 'figcaption a', '.ask', '[data-star]', '.big-star'].map((part) => words.locator(part).boundingBox()),
+      ['blockquote', 'figcaption', '.ask', '[data-star]', '.big-star'].map((part) => words.locator(part).boundingBox()),
     )
     // The signature: close under the text, at its right. Then the ask, then the button at the left.
     expect(name!.y - (quote!.y + quote!.height)).toBeLessThan(16)
