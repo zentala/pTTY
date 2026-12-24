@@ -1,0 +1,130 @@
+---
+/**
+ * Kit: the button, in three worked-out looks side by side, each in every state.
+ * The first is the one the site uses. The other two are sets of the same
+ * properties (--b-*); to change the site, move a set into Button.astro.
+ */
+import Button from '../Button.astro'
+import Spec from './Spec.astro'
+import States from './States.astro'
+
+const LOOKS = ['rest', 'hover', 'focus', 'pressed', 'disabled']
+const VARIANTS = [
+  { id: 'ledge', name: 'A. Ledge', used: true, say: 'A surface with a thin line and a low edge. It goes down two pixels. Clearly a control, clearly not a key.' },
+  { id: 'slab', name: 'B. Slab', used: false, say: 'No line: a light block on a deep edge. The most body, and the closest to a keyboard key.' },
+  { id: 'outline', name: 'C. Outline', used: false, say: 'No surface: a line of ink, heavier below. The lightest. Under the pointer it fills with a tone.' },
+]
+---
+
+<Spec name="Button" file="src/components/Button.astro" stacked>
+  <Fragment slot="note">
+    One height, one radius. Under the pointer the surface changes tone and the icon answers; pressed, the button goes down onto its edge.
+    Never a coloured border. These are real buttons: point at them and press them.
+  </Fragment>
+  <div class="variants">
+    {
+      VARIANTS.map(({ id, name, used, say }) => (
+        <section class="variant" data-buttons={id}>
+          <h3>
+            {name}
+            {used && <span class="used">used on this site</span>}
+          </h3>
+          <p class="small soft">{say}</p>
+          <States rows={LOOKS}>
+            {(look: string) => (
+              <>
+                <Button data-look={look} disabled={look === 'disabled'}>Next</Button>
+                <Button icon="copy" data-look={look} disabled={look === 'disabled'}>Copy</Button>
+                <Button icon="star" primary data-look={look} disabled={look === 'disabled'}>Star</Button>
+                <Button icon="play" label="Play" data-look={look} disabled={look === 'disabled'} />
+              </>
+            )}
+          </States>
+          <p class="strip">
+            <span class="joined" role="group" aria-label={`Joined buttons, ${name}`}>
+              <Button icon="back" label="Back" /><Button icon="play">Play</Button><Button icon="forward" label="Next" />
+            </span>
+            <span class="joined" role="group" aria-label={`One of three chosen, ${name}`}>
+              <Button icon="system" label="System" aria-pressed="true" /><Button icon="light" label="Light" aria-pressed="false" /><Button icon="dark" label="Dark" aria-pressed="false" />
+            </span>
+            <Button href="/install/" icon="install">A link</Button>
+          </p>
+          <p class="strip"><Button icon="star" primary large>The main action</Button><span class="small soft">large: one in a band</span></p>
+        </section>
+      ))
+    }
+  </div>
+</Spec>
+
+<style is:global>
+  .variants {
+    display: grid;
+    gap: 1.5rem 1.25rem;
+  }
+  .variant {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: 0.75rem;
+    min-width: 0;
+  }
+  .variant h3 {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    font-size: 1.125rem;
+  }
+  .variant .used {
+    padding: 0.125rem 0.5rem;
+    border-radius: 999px;
+    background: var(--ink);
+    color: var(--ground);
+    font-size: 0.75rem;
+    font-weight: 650;
+    letter-spacing: 0;
+  }
+  .variant > p:not(.strip) {
+    min-height: 2lh;
+  }
+  /* The name of a state stands above its row, so four buttons fit in a third of the page. */
+  .variant .kit-states > div {
+    grid-template-columns: none;
+    gap: 0.25rem;
+  }
+  .variant .strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+    max-width: none;
+    padding-block: 0.5rem;
+  }
+  @media (min-width: 72rem) {
+    .variants {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  /* B. Slab: a light block on a deep edge, no line. */
+  [data-buttons='slab'] .button {
+    --b-rise: 4px;
+    --b-line: transparent;
+  }
+  [data-buttons='slab'] .button:not(.primary) {
+    --b-bg: var(--cap);
+    --b-up: light-dark(#fff, #687078);
+    --b-down: var(--mod);
+    --b-ledge: var(--cap-side);
+  }
+  [data-buttons='slab'] .button[aria-pressed='true'] {
+    border-color: transparent;
+  }
+  /* C. Outline: a line of ink, heavier below, and no surface until the pointer comes. */
+  [data-buttons='outline'] .button:not(.primary) {
+    --b-bg: transparent;
+    --b-up: color-mix(in srgb, var(--ink) 10%, transparent);
+    --b-down: color-mix(in srgb, var(--ink) 20%, transparent);
+    --b-line: var(--ink);
+    --b-ledge: var(--ink);
+  }
+</style>

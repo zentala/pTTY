@@ -1,5 +1,6 @@
 /** Which console is open, what state each tab is in, and what the screen shows. */
 import { CONSOLES, frameAt, STATE_NAMES, type Console, type Recording, type State } from '../lib/screens'
+import { tie } from '../lib/words'
 import type { Clock } from './clock'
 
 const SHELL = 'bash'
@@ -11,17 +12,27 @@ const POPUP_ENDS = '╰'
 const WAKE_MS = 800
 const CALM = window.matchMedia('(prefers-reduced-motion: reduce)')
 
-/** The screen a laptop shows without a connection: before the first one, or after a lost one. */
-export type Away = 'laptop' | 'drop'
+/**
+ * What a laptop shows without a connection. `laptop` and `drop` are stills.
+ * The others are films of its command line, frame by frame: the command typed,
+ * brought back after a lost connection, and brought back in a new terminal.
+ */
+export type Away = 'laptop' | 'drop' | 'typing' | 'again' | 'fresh'
 
 export class Consoles {
   offline = false
   current = 1
-  private away: Away = 'drop'
+  away: Away = 'drop'
+  /** Which frame of that screen is on show. */
+  frame = 0
+  /** The connection is gone and the laptop does not know yet: its picture stands still. */
+  frozen = false
   private popup: number | null = null
   private waking: number | null = null
   private readonly bell = new Set<number>()
   private readonly asleep = new Set<number>()
+  /** The server's second at which a console that waited was opened: its film starts there. */
+  private readonly since = new Map<number, number>()
 
   constructor(
     private readonly root: HTMLElement,
@@ -35,22 +46,24 @@ export class Consoles {
 
   /** Back to how the page opened. Paints nothing. */
   reset() {
-    this.offline = false
+    this.offline = this.frozen = false
+    this.frame = 0
     this.current = 1
     this.popup = this.waking = null
+    this.since.clear()
     for (const [set, state] of [[this.bell, 'needs-you'], [this.asleep, 'asleep']] as const) {
       set.clear()
       for (const c of this.consoles) if (c.state === state) set.add(c.n)
     }
   }
 
-  /** `quiet` opens a sleeping console at once, without the empty moment. */
+  /** `quiet` opens a console as somebody left it: awake, and with its question answered long ago. */
   open(n: number, quiet = false) {
-    if (this.offline) return
+    if (this.offline || this.frozen) return
     this.popup = POPUPS.has(n) ? n : null
     if (!this.popup) {
       this.current = n
-      this.bell.delete(n)
+      if (this.bell.delete(n)) this.since.set(n, quiet ? -Infinity : this.clock.now())
       if (this.asleep.delete(n) && !CALM.matches && !quiet) this.wake(n)
     }
     this.paint()
@@ -65,16 +78,36 @@ export class Consoles {
     }, WAKE_MS)
   }
 
-  cut(away: Away = 'drop') {
+  /** The question of console `n` gets its answer now: its film jumps to the frame after the key. */
+  answer(n: number) {
+    const film = this.recording()?.screens[n]
+    if (!film?.[1] || !this.since.has(n)) return
+    this.since.set(n, Math.min(this.since.get(n)!, this.clock.now() - film[1][0]))
+    this.paintScreen()
+  }
+
+  /** The laptop's own screen: no connection. */
+  cut(away: Away = 'drop', frame = 0) {
     this.offline = true
+    this.frozen = false
     this.away = away
+    this.frame = frame
     this.popup = this.waking = null
     this.paint()
   }
 
+  freeze() {
+    this.frozen = true
+  }
+
+  /** How many frames the screen on show has. */
+  get frames() {
+    return this.recording()?.screens[this.away]?.length ?? 1
+  }
+
   /** `ssh -t server ptty` opens the console used last, or console 1. */
   connect() {
-    this.offline = false
+    this.offline = this.frozen = false
     this.open(this.current)
   }
 
@@ -86,9 +119,9 @@ export class Consoles {
   }
 
   describe(n: number) {
-    if (n === MANAGER) return 'The manager: what runs in every console. Escape closes it.'
-    if (n === HELP) return 'Help: every key on one page. Escape closes it.'
-    return `Console ${n}: ${this.consoles[n - 1]!.about}.`
+    if (n === MANAGER) return 'The manager: what runs in every console. Escape or a tab closes it.'
+    if (n === HELP) return 'Help: every key on one page. Escape or a tab closes it.'
+    return tie(`Console ${n}: ${this.consoles[n - 1]!.about}.`)
   }
 
   paint() {
@@ -104,7 +137,7 @@ export class Consoles {
   /** Replace only the rows that changed, so a selection in the rest survives. */
   paintScreen() {
     const recording = this.recording()
-    if (!recording) return
+    if (!recording || this.frozen) return
     const rows = this.rows(recording)
     this.root.querySelectorAll<HTMLElement>(`[data-cols='${recording.cols}'] .row`).forEach((row, i) => {
       const line = recording.lines[rows[i]!]!
@@ -112,9 +145,19 @@ export class Consoles {
       row.dataset.line = String(rows[i])
       row.innerHTML = line
     })
-    this.root.querySelectorAll('[role=img]').forEach((screen) => {
-      screen.setAttribute('aria-label', `Terminal. ${this.offline ? 'Connection lost' : this.describe(this.popup ?? this.current)}`)
+    const cursor = this.offline ? this.shown(recording)[2] : undefined
+    this.root.querySelectorAll<HTMLElement>('[role=img]').forEach((screen) => {
+      screen.setAttribute('aria-label', `Terminal. ${this.offline ? 'No connection' : this.describe(this.popup ?? this.current)}`)
+      screen.toggleAttribute('data-caret', cursor !== undefined)
+      screen.style.setProperty('--cx', String(cursor?.[0] ?? 0))
+      screen.style.setProperty('--cy', String(cursor?.[1] ?? 0))
     })
+  }
+
+  /** The frame of the laptop's own screen that is on show. */
+  private shown(recording: Recording) {
+    const film = recording.screens[this.away]!
+    return film[Math.min(this.frame, film.length - 1)]!
   }
 
   /** The bar: an open tool is lit, the console under it keeps only its colour, a starting console is grey. */
@@ -127,8 +170,9 @@ export class Consoles {
   }
 
   private rows(recording: Recording) {
-    const frame = (name: string | number) => frameAt(recording.screens[name]!, this.clock.now())
-    if (this.offline) return frame(this.away)
+    const frame = (name: string | number) =>
+      frameAt(recording.screens[name]!, this.clock.now() - (this.since.get(Number(name)) ?? 0))
+    if (this.offline) return this.shown(recording)[1]
     if (this.waking && !this.popup) return frame(this.current).map(() => recording.lines.indexOf(''))
     if (!this.popup) return frame(this.current)
     const rows = [...frame(this.popup)]

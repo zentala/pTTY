@@ -28,6 +28,10 @@ for (const button of document.querySelectorAll<HTMLButtonElement>('[data-copy]')
     const copied = await copy(button.dataset.copy!)
     button.focus()
     label.textContent = copied ? 'Copied' : 'Select it'
-    window.setTimeout(() => (label.textContent = usual), SHOWN_MS)
+    button.toggleAttribute('data-done', copied)
+    window.setTimeout(() => {
+      label.textContent = usual
+      button.removeAttribute('data-done')
+    }, SHOWN_MS)
   })
 }

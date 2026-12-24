@@ -1,0 +1,43 @@
+/** What the specs of the demo share. */
+import { expect, type Page } from '@playwright/test'
+
+/** The five steps take about forty seconds; the rest is a margin. */
+export const RUN_MS = 50_000
+
+export const demo = (page: Page) => page.locator('[data-demo]')
+export const terminalWindow = (page: Page) => page.locator('[data-demo] .window:visible')
+export const screen = (page: Page) => terminalWindow(page).locator('.screen')
+export const bar = (page: Page) => terminalWindow(page).locator('.bar')
+export const tab = (page: Page, n: number) => terminalWindow(page).locator(`[data-tab='${n}']`)
+export const step = (page: Page, n: number) => page.locator(`[data-step='${n - 1}']`)
+export const current = (page: Page, n: number) => expect(step(page, n)).toHaveAttribute('aria-current', 'step')
+export const count = async (page: Page) => Number(await page.locator('[data-count]').innerText())
+/** Scroll until the terminal is in view: the film waits for that. */
+export const arrive = (page: Page) => terminalWindow(page).scrollIntoViewIfNeeded()
+export const squeeze = (text: string) => text.replace(/\s+/g, ' ').trim()
+
+/**
+ * Write down, in order, what happens on the stage from now on: every change of
+ * the wire, of the open tab, of a key beside the steps, and of the last line of
+ * the laptop's own screen. Read it back with `seen`.
+ */
+export const watch = (page: Page) =>
+  page.evaluate(() => {
+    const root = document.querySelector<HTMLElement>('[data-demo]')!
+    const log: string[] = []
+    const note = (entry: string) => log.at(-1) !== entry && log.push(entry)
+    const look = () => {
+      note(`wire ${root.dataset.wire}`)
+      const shown = [...root.querySelectorAll<HTMLElement>('.window')].find((frame) => frame.checkVisibility())!
+      const open = shown.querySelector<HTMLElement>("[data-tab][data-state='here'], [data-tab][data-state='waking']")
+      if (!root.classList.contains('offline') && open) note(`tab ${open.dataset.tab}`)
+      const lines = shown.querySelector<HTMLElement>('.screen')!.innerText.split('\n').filter((line) => line.trim())
+      if (root.classList.contains('offline')) note(`line ${lines.at(-1) ?? ''}`)
+      for (const key of root.querySelectorAll('.steps li:has([aria-current]) .key.down')) note(`down ${key.textContent}`)
+    }
+    new MutationObserver(look).observe(root, { subtree: true, childList: true, attributes: true, characterData: true })
+    look()
+    Object.assign(window, { stageLog: log })
+  })
+
+export const seen = (page: Page) => page.evaluate(() => (window as unknown as { stageLog: string[] }).stageLog)

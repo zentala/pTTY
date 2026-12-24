@@ -1,7 +1,10 @@
 ---
 /**
- * The one control of the site: a link or a button, flat, one height, one radius,
- * one border, one hover. A key of the keyboard is a picture and looks different: Key.astro.
+ * The one control of the site: a link or a button with a body. At rest it is a
+ * surface with a thin line and a low darker edge below. Under the pointer the
+ * surface goes up a tone and the icon answers. Pressed, it goes down onto its
+ * edge. A key of the keyboard is a picture and looks different: Key.astro.
+ * The look is a set of properties (--b-*): /kit/ shows two other sets beside it.
  */
 import type { IconName } from '../lib/icons'
 import Icon from './Icon.astro'
@@ -14,21 +17,30 @@ interface Props {
   primary?: boolean
   /** Shows only the icon; this text is what a screen reader says. */
   label?: string
+  /** The one main action of a whole band: a size larger. */
+  large?: boolean
   class?: string
   [attribute: string]: unknown
 }
-const { href, icon, primary = false, label, class: extra, ...rest } = Astro.props
+const { href, icon, primary = false, label, large = false, class: extra, ...rest } = Astro.props
 const Tag = href ? 'a' : 'button'
 ---
 
-<Tag class:list={['button', { primary, square: label }, extra]} href={href} type={href ? undefined : 'button'} title={label} {...rest}>
+<Tag class:list={['button', { primary, large, square: label }, extra]} href={href} type={href ? undefined : 'button'} title={label} {...rest}>
   {icon && <Icon name={icon} />}
   {label ? <span class="hidden">{label}</span> : <slot />}
 </Tag>
 
 <style is:global>
   .button {
-    --hover: var(--here);
+    --b-bg: var(--surface);
+    --b-up: var(--surface-up);
+    --b-down: var(--surface-down);
+    --b-ink: var(--ink);
+    --b-line: var(--line);
+    --b-ledge: var(--ledge);
+    /* How far the body stands above its lower edge, and so how far it goes down. */
+    --b-rise: 2px;
     display: inline-flex;
     flex: none;
     align-items: center;
@@ -37,45 +49,79 @@ const Tag = href ? 'a' : 'button'
     box-sizing: border-box;
     height: var(--control);
     padding: 0 1rem;
-    border: var(--border) solid var(--line);
+    border: var(--border) solid var(--b-line);
     border-radius: var(--radius);
-    background: var(--surface);
-    color: var(--ink);
+    background: var(--b-bg);
+    box-shadow: 0 var(--b-rise) 0 var(--b-ledge);
+    color: var(--b-ink);
     font-weight: 650;
     line-height: 1;
     white-space: nowrap;
     text-decoration: none;
     cursor: pointer;
+    transition:
+      background-color 0.14s,
+      translate 0.07s,
+      box-shadow 0.07s;
   }
   .button.primary {
-    border-color: var(--ink);
-    background: var(--ink);
-    color: var(--ground);
-  }
-  /* The chosen one of a group: a darker surface and a line of ink, lighter than the main action. */
-  .button[aria-pressed='true'] {
-    border-color: var(--ink);
-    background: color-mix(in srgb, var(--surface) 84%, var(--ink));
-    box-shadow: inset 0 0 0 1px var(--ink);
+    --b-bg: var(--ink);
+    --b-up: color-mix(in srgb, var(--ink) 84%, var(--ground));
+    --b-down: color-mix(in srgb, var(--ink) 72%, var(--ground));
+    --b-ink: var(--ground);
+    --b-line: var(--ink);
+    --b-ledge: light-dark(#000, #85857d);
   }
   .button.square {
     width: var(--control);
     padding: 0;
   }
+  .button.large {
+    --b-rise: 3px;
+    height: 3.5rem;
+    padding: 0 1.5rem;
+    font-size: var(--size-lead);
+  }
+  .button .icon {
+    transition:
+      translate 0.2s var(--ease),
+      scale 0.2s var(--ease),
+      rotate 0.2s var(--ease),
+      fill 0.14s;
+  }
   .button:hover,
   .button[data-look='hover'] {
-    border-color: var(--hover);
-    box-shadow: inset 0 0 0 1px var(--hover);
+    background: var(--b-up);
   }
+  /* The icon answers: it grows a little, or moves the way it points. */
+  .button:is(:hover, [data-look='hover']) .icon {
+    scale: 1.12;
+  }
+  .button:is(:hover, [data-look='hover']) :is(.icon-forward, .icon-next, .icon-play) {
+    translate: 2px 0;
+  }
+  .button:is(:hover, [data-look='hover']) .icon-back {
+    translate: -2px 0;
+  }
+  .button:is(:hover, [data-look='hover']) .icon-install {
+    translate: 0 2px;
+  }
+  .button:is(:hover, [data-look='hover']) .icon-replay {
+    rotate: -50deg;
+  }
+  .button:is(:hover, [data-look='hover']) .icon-star {
+    fill: var(--star);
+  }
+  /* Pressed, and the chosen one of a group: down on its edge, a tone darker. */
   .button:active,
-  .button[data-look='pressed'] {
-    translate: 0 1px;
-    border-color: var(--hover);
-    background: color-mix(in srgb, var(--surface) 82%, var(--ink));
+  .button[data-look='pressed'],
+  .button[aria-pressed='true'] {
+    translate: 0 var(--b-rise);
+    background: var(--b-down);
+    box-shadow: 0 0 0 var(--b-ledge);
   }
-  .button.primary:active,
-  .button.primary[data-look='pressed'] {
-    background: color-mix(in srgb, var(--ink) 82%, var(--ground));
+  .button[aria-pressed='true'] {
+    border-color: var(--b-ink);
   }
   .button[data-look='focus'] {
     outline: 3px solid var(--ink);
@@ -83,11 +129,17 @@ const Tag = href ? 'a' : 'button'
   }
   .button:disabled,
   .button[aria-disabled='true'] {
-    border-color: var(--line);
+    background: var(--b-bg);
     box-shadow: none;
     opacity: 0.45;
     cursor: not-allowed;
     translate: none;
+  }
+  .button:is(:disabled, [aria-disabled='true']) .icon {
+    scale: none;
+    translate: none;
+    rotate: none;
+    fill: none;
   }
   /* Joined: the group has the corners of one button, and neighbours share a line. */
   .joined {
@@ -105,7 +157,8 @@ const Tag = href ? 'a' : 'button'
   .joined > .button:last-child {
     border-radius: 0 var(--radius) var(--radius) 0;
   }
-  .joined > .button:is(:hover, [aria-pressed='true']):not(:disabled) {
+  /* The line of the chosen one lies over the lines of its neighbours. */
+  .joined > .button[aria-pressed='true'] {
     position: relative;
   }
 </style>

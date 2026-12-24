@@ -19,7 +19,7 @@ const TABS: { n: number; state: State & IconName; name: string; text: string }[]
 ]
 ---
 
-<section class="on-signal" id="colours">
+<section id="colours">
   <div class="wide head">
     <h2 class="with-icon"><Icon name="needs-you" />Amber means: it waits for you</h2>
   </div>
@@ -47,7 +47,7 @@ const TABS: { n: number; state: State & IconName; name: string; text: string }[]
 <style>
   section {
     padding-block: var(--section);
-    background: var(--needs-you);
+    background: var(--needs-you-tint);
   }
   dl {
     --pad: max(var(--edge), calc((100% - var(--wide)) / 2));

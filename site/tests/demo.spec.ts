@@ -1,20 +1,10 @@
-/** The guided demo of the first page: a terminal window, a connection and a server, and every way to drive it. */
-import { expect, test, type Page } from '@playwright/test'
+/** The guided demo of the first page: a terminal window, a connection and a server, and every way to drive it. The film: film.spec.ts. */
+import { expect, test } from '@playwright/test'
+import { bar, count, current, demo, RUN_MS, screen, squeeze, step, tab, terminalWindow } from './demo'
 
 const STEP_NAMES = ['Connect', 'SSH drops', 'Come back', 'Switch', 'Wake']
-/** Five steps of 4.8 seconds each, and a margin. */
-const RUN_MS = 32_000
 const TABS = Array.from({ length: 12 }, (_, i) => i + 1)
-
-const demo = (page: Page) => page.locator('[data-demo]')
-const terminalWindow = (page: Page) => page.locator('[data-demo] .window:visible')
-const screen = (page: Page) => terminalWindow(page).locator('.screen')
-const bar = (page: Page) => terminalWindow(page).locator('.bar')
-const tab = (page: Page, n: number) => terminalWindow(page).locator(`[data-tab='${n}']`)
-const step = (page: Page, n: number) => page.locator(`[data-step='${n - 1}']`)
-const current = (page: Page, n: number) => expect(step(page, n)).toHaveAttribute('aria-current', 'step')
-const count = async (page: Page) => Number(await page.locator('[data-count]').innerText())
-const squeeze = (text: string) => text.replace(/\s+/g, ' ').trim()
+const BELL = 'https://github.com/zentala/pTTY/blob/main/docs/AGENTS.md#make-the-ai-cli-ring-the-bell'
 
 test.describe('the demo', () => {
   test.beforeEach(async ({ page }) => {
@@ -24,7 +14,8 @@ test.describe('the demo', () => {
 
   test('has five steps that look like controls, each with its keys or its command', async ({ page }) => {
     await expect(page.locator('[data-step] .name')).toHaveText(STEP_NAMES)
-    await expect(step(page, 4).locator('xpath=..').locator('.key')).toHaveText(['Ctrl', 'F2'])
+    await expect(step(page, 4).locator('xpath=..').locator('.key')).toHaveText(['Ctrl', 'F2', 'Enter', 'F3', 'F4'])
+    await expect(step(page, 3).locator('xpath=..').locator('.key')).toHaveText(['↑', 'Enter'])
     await expect(step(page, 5).locator('xpath=..').locator('.key')).toHaveText(['Ctrl', 'F5'])
     await expect(step(page, 1).locator('xpath=..').locator('code')).toHaveText('ssh -t server ptty')
     await expect(page.locator('.steps .say:visible')).toHaveCount(1)
@@ -60,7 +51,7 @@ test.describe('the demo', () => {
     await tab(page, 3).click()
     for (const n of [11, 12]) {
       await tab(page, n).click()
-      await expect(page.locator('[data-free]')).toContainText('Escape closes it.')
+      await expect(page.locator('[data-free]')).toContainText('Escape or a tab closes it.')
       await page.keyboard.press('Escape')
       await expect(tab(page, n)).toHaveAttribute('data-state', 'tool')
       await expect(tab(page, 3)).toHaveAttribute('data-state', 'here')
@@ -101,8 +92,8 @@ test.describe('the demo', () => {
     const boxes = await Promise.all(['.laptop', '.wire', '.server'].map((part) => demo(page).locator(part).boundingBox()))
     const [start, size] = viewport!.width < 700 ? (['y', 'height'] as const) : (['x', 'width'] as const)
     for (const [i, box] of boxes.slice(1).entries()) expect(box![start]).toBeGreaterThanOrEqual(boxes[i]![start] + boxes[i]![size] - 1)
-    await expect(demo(page).locator('.laptop .place')).toHaveText('Your laptop')
-    await expect(demo(page).locator('.server .place')).toHaveText('Your server')
+    await expect(demo(page).locator('.laptop .place')).toHaveText('Your computer')
+    await expect(demo(page).locator('.server .place')).toContainText('Your server')
     await expect(demo(page).locator('.wire .on')).toHaveText(/SSH\s*connected/)
     await expect(demo(page).locator('.server [data-slot]')).toHaveCount(10)
   })
@@ -142,10 +133,15 @@ test.describe('the demo', () => {
   test('a step shows its console, lights its tab and updates the server', async ({ page }) => {
     await step(page, 4).click()
     await current(page, 4)
-    await expect(tab(page, 2)).toHaveAttribute('data-state', 'here')
+    // The step went through consoles 2, 3 and 4: the last one is open, and console 2 was seen and answered.
+    await expect(tab(page, 4)).toHaveAttribute('data-state', 'here')
     await expect(tab(page, 1)).toHaveAttribute('data-state', 'running')
-    await expect(screen(page)).toContainText('Run this command?')
+    await expect(tab(page, 2)).toHaveAttribute('data-state', 'running')
+    await expect(screen(page)).toContainText('GET /')
     await expect(page.locator('[data-say]')).toContainText('Amber means')
+    await tab(page, 2).click()
+    await expect(screen(page)).toContainText('You approved codex to run npm run db:migrate')
+    await expect(screen(page)).toContainText('Ask Codex to do anything')
     await step(page, 5).click()
     await expect(page.locator("[data-slot='5']")).toHaveAttribute('data-state', 'idle')
     await expect(page.locator("[data-slot='5'] [data-name]")).toHaveText('bash')
@@ -166,6 +162,8 @@ test.describe('the demo', () => {
     }
     await tab(page, 11).click()
     seen.add(await layout())
+    await demo(page).locator('[data-close]:visible').click()
+    seen.add(await layout())
     expect([...seen]).toHaveLength(1)
   })
 
@@ -184,10 +182,23 @@ test.describe('the demo', () => {
     expect(await count(page)).toBeGreaterThan(packages)
   })
 
-  test('says that the screens are recorded and which programs are scripts', async ({ page }) => {
-    await expect(demo(page)).toContainText('Recorded from the real program.')
-    await expect(demo(page)).toContainText('scripts that print fixed text')
-    await expect(demo(page).locator('a[href="/use/#try"]')).toBeVisible()
+  test('says what is recorded and what one can do, as two separate things', async ({ page }) => {
+    const notes = demo(page).locator('.note p')
+    await expect(notes).toHaveCount(2)
+    await expect(notes.nth(0)).toContainText('Recorded: every screen comes from the real program.')
+    await expect(notes.nth(0)).toContainText('scripts that print fixed text')
+    await expect(notes.nth(1)).toContainText('Try it: click a tab, close the window')
+    await expect(notes.nth(1).locator('a[href="/use/#try"]')).toBeVisible()
+    await expect(notes.nth(1).locator(`a[href="${BELL}"]`)).toBeVisible()
+    await expect(page.locator(`.ideas a[href="${BELL}"]`)).toBeVisible()
+  })
+
+  test('the upgrade belongs to console 1 in the list of the server', async ({ page }) => {
+    const first = page.locator("[data-slot='1']")
+    await expect(first.locator('[data-name]')).toHaveText('apt')
+    await expect(first.locator('[data-meter]')).toBeVisible()
+    await expect(first.locator('[data-count]')).toBeVisible()
+    await expect(page.locator('.server [data-meter]')).toHaveCount(1)
   })
 })
 
@@ -202,52 +213,3 @@ for (const file of ['stage-48', 'stage-120', 'screens-48', 'screens-120']) {
     expect(numbers).toEqual([...numbers].sort((a, b) => a - b))
   })
 }
-
-test.describe('the demo in motion', () => {
-  test.beforeEach(async ({ page }) => {
-    await page.goto('/', { waitUntil: 'networkidle' })
-  })
-
-  test('a click stops the automatic run', async ({ page }) => {
-    await expect(page.locator('[data-play]')).toHaveAttribute('data-state', 'pause')
-    await tab(page, 3).click()
-    await expect(page.locator('[data-play]')).toHaveAttribute('data-state', 'play')
-    await expect(tab(page, 3)).toHaveAttribute('data-state', 'here')
-    await page.waitForTimeout(6000)
-    await expect(tab(page, 3)).toHaveAttribute('data-state', 'here')
-  })
-
-  test('a sleeping console wakes in front of the visitor', async ({ page }) => {
-    await step(page, 4).click()
-    await expect(tab(page, 5)).toHaveAttribute('data-state', 'asleep')
-    await step(page, 5).click()
-    await expect(tab(page, 5)).toHaveAttribute('data-state', 'waking')
-    await expect(screen(page).locator('.row').first()).toHaveText('')
-    await expect(tab(page, 5)).toHaveAttribute('data-state', 'here')
-    await expect(screen(page)).toContainText('@server')
-  })
-
-  test('the server keeps counting while the connection is gone', async ({ page }) => {
-    await step(page, 2).click()
-    await expect(demo(page)).toHaveClass(/offline/)
-    const before = await count(page)
-    await expect.poll(() => count(page), { timeout: 8000 }).toBeGreaterThan(before + 5)
-    await expect(demo(page)).toHaveClass(/offline/)
-  })
-
-  test('plays by itself to the last step and offers to play again', async ({ page }) => {
-    test.setTimeout(RUN_MS + 15_000)
-    await expect(page.locator('[data-play]')).toHaveAttribute('data-state', 'pause')
-    await current(page, 1)
-    await expect(step(page, 5)).toHaveAttribute('aria-current', 'step', { timeout: RUN_MS })
-    await expect(page.locator('[data-play]')).toHaveAttribute('data-state', 'replay', { timeout: RUN_MS })
-    await expect(page.locator('[data-play]')).toContainText('Again')
-  })
-
-  test('the keys of a step go down together', async ({ page }) => {
-    await step(page, 4).click()
-    const keys = step(page, 4).locator('xpath=..').locator('.key.down')
-    await expect(keys).toHaveCount(2)
-    await expect(keys).toHaveCount(0)
-  })
-})

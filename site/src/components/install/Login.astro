@@ -6,8 +6,8 @@ import { CONNECT, doc } from '../../lib/links'
 ---
 
 <div class="login">
+  <Command text="ptty set login on" label="Setting for a shorter connect command, run it on the server" />
   <div class="what">
-    <Command text="ptty set login on" label="Setting for a shorter connect command, run it on the server" />
     <p>Run this once on the server, in bash or zsh. It changes how you connect:</p>
     <dl>
       <div>
@@ -85,8 +85,12 @@ import { CONNECT, doc } from '../../lib/links'
   }
   @media (min-width: 60.0625rem) {
     .login {
-      grid-template-columns: minmax(0, 26rem) minmax(0, 1fr);
-      gap: 2rem;
+      grid-template-columns: minmax(0, 22rem) minmax(0, 1fr);
+      column-gap: 2rem;
+    }
+    .login > :global(.command) {
+      grid-column: 1 / -1;
+      width: var(--line);
     }
     .safe {
       justify-self: start;

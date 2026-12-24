@@ -5,6 +5,7 @@
  */
 import Intro from '../components/Intro.astro'
 import Bands from '../components/kit/Bands.astro'
+import Buttons from '../components/kit/Buttons.astro'
 import Controls from '../components/kit/Controls.astro'
 import Keys from '../components/kit/Keys.astro'
 import Terminal from '../components/kit/Terminal.astro'
@@ -13,6 +14,7 @@ import Page from '../layouts/Page.astro'
 
 <Page title="pTTY kit: the parts this site is built from" description="Every component of the pTTY website with its states, in light and dark. An internal page for the people who build the site." noindex>
   <Intro title="Kit">Every part of this site, with its states, on the light and on the dark ground. Keys are keys, buttons are buttons.</Intro>
+  <Buttons />
   <Controls />
   <Keys />
   <Terminal />

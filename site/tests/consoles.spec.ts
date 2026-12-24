@@ -130,6 +130,62 @@ test('connecting again opens the console you used last', async ({ page }) => {
   await isOpen(page, 3)
 })
 
+/** Every word a visitor can read in the player. */
+const seen = (page: Page) => page.locator('[data-player]').innerText()
+/** Longer than a second of the recording, so its clock must have moved. */
+const WATCH_MS = 1600
+
+for (const n of [1, 10]) {
+  for (const line of ['connected', 'cut'] as const) {
+    test(`Pause and Play change what you see on console ${n}, line ${line}`, async ({ page }) => {
+      await key(page, n).click()
+      await expect(tab(page, n)).toHaveAttribute('data-state', 'here')
+      if (line === 'cut') {
+        await page.locator('[data-cut]').click()
+        await expect(screen(page)).toContainText('Broken pipe')
+      }
+      await page.locator('[data-pause]').click()
+      await expect(page.locator('[data-pause] [data-show]:visible')).toHaveText('Play')
+      const paused = await seen(page)
+      await page.waitForTimeout(WATCH_MS)
+      expect(await seen(page)).toBe(paused)
+      await page.locator('[data-pause]').click()
+      await expect.poll(() => seen(page), { timeout: WATCH_MS * 2 }).not.toBe(paused.replace('Play', 'Pause'))
+    })
+  }
+}
+
+test('the agent keeps its question until you open console 2, then gets its answer and works on', async ({ page }) => {
+  // Longer than the recorded wait for the answer: the question must still stand.
+  await page.waitForTimeout(4000)
+  await key(page, 2).click()
+  await expect(screen(page)).toContainText('Would you like to run the following command?')
+  await expect(screen(page)).not.toContainText('You approved')
+  await expect(screen(page)).toContainText('You approved codex to run npm run db:migrate', { timeout: 6000 })
+  await expect(screen(page)).toContainText('Ask Codex to do anything')
+  await expect(screen(page)).toContainText('3 migrations applied', { timeout: 8000 })
+})
+
+test('the recording shows its state, its clock and how far it is', async ({ page }) => {
+  const life = page.locator('[data-life]')
+  const clock = () => life.locator('[data-life-clock]').innerText()
+  const filled = () => life.locator('[data-life-bar]').evaluate((bar) => bar.getBoundingClientRect().width)
+  await expect(life.locator('[data-life-state]')).toHaveText('Playing')
+  const [time, width] = [await clock(), await filled()]
+  await expect.poll(clock).not.toBe(time)
+  await expect.poll(filled).toBeGreaterThan(width)
+  await page.locator('[data-pause]').click()
+  await expect(life.locator('[data-life-state]')).toHaveText('Paused')
+  const stopped = await clock()
+  await page.waitForTimeout(WATCH_MS)
+  expect(await clock()).toBe(stopped)
+  await page.locator('[data-cut]').click()
+  await expect(life.locator('[data-life-state]')).toHaveText('No connection, paused')
+  await page.locator('[data-pause]').click()
+  await expect(life.locator('[data-life-state]')).toHaveText('No connection')
+  await expect.poll(clock).not.toBe(stopped)
+})
+
 test.describe('copying', () => {
   test.beforeEach(async ({ page, context }) => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write'])
@@ -161,4 +217,18 @@ test.describe('copying', () => {
     await page.locator('#skill [data-copy]').click()
     expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/^Read https:\/\/raw\.githubusercontent\.com\/zentala\/pTTY\/main\/skills\/ptty\/SKILL\.md and save it/)
   })
+})
+
+test('"Again" opens the page as it was: the first console and its sentence', async ({ page }) => {
+  await page.clock.install()
+  await page.goto('/use/', { waitUntil: 'networkidle' })
+  const caption = page.locator('[data-caption]')
+  const opening = await caption.innerText()
+  await page.locator('[data-cut]').click()
+  await expect(caption).toContainText('The connection is gone.')
+  await page.clock.fastForward('03:00')
+  await expect(page.locator('[data-life-state]')).toHaveText('The recording is over')
+  await page.locator('[data-pause]').click()
+  await expect(caption).toHaveText(opening)
+  await expect(page.locator('[data-life-state]')).toHaveText('Playing')
 })

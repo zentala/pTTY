@@ -1,44 +1,95 @@
 ---
-/** The author's own sentence from the README, signed, and the star. */
+/** The author's own sentence from the README, signed. Then the ask, the button and a large star: all three open GitHub. */
 import { AUTHOR, REPO } from '../lib/links'
+import { tie } from '../lib/words'
 import Band from './Band.astro'
 import Button from './Button.astro'
 import Icon from './Icon.astro'
+
+const WHY = 'I built pTTY because I kept losing SSH sessions to unstable Wi-Fi, a sleeping laptop and moving between places.'
 ---
 
-<Band tone="here" ghost="star" class="words">
-  <figure>
-    <blockquote>
-      I built pTTY because I kept losing SSH sessions to unstable Wi-Fi, a sleeping laptop and moving between places. If pTTY
-      saves your work too, please give it a star.
-    </blockquote>
-    <figcaption><a href={AUTHOR.href}><Icon name="linkedin" />{AUTHOR.name}</a></figcaption>
-  </figure>
-  <Button href={REPO} icon="star" primary data-star>Star pTTY on GitHub</Button>
+<Band tone="black" class="words">
+  <div class="say">
+    <figure>
+      <blockquote>{tie(WHY)}</blockquote>
+      <figcaption><a class="menu-link" href={AUTHOR.href}><Icon name="linkedin" />{AUTHOR.name}</a></figcaption>
+    </figure>
+    <p class="ask">If pTTY saves your work, give it a star.</p>
+    <Button href={REPO} icon="star" primary large data-star>Star on GitHub</Button>
+  </div>
+  <a class="big-star" href={REPO} aria-label="Give pTTY a star on GitHub"><Icon name="star" /></a>
 </Band>
 
 <style>
   :global(.band.words > .wide) {
     display: grid;
-    gap: 2rem;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 1.5rem clamp(1rem, 6vw, 6rem);
+  }
+  .say {
+    display: grid;
     justify-items: start;
+    gap: 1.25rem;
+    min-width: 0;
+  }
+  figure {
+    max-width: 44rem;
   }
   blockquote {
-    max-width: 36ch;
     font-size: clamp(1.375rem, 1rem + 1.5vw, 2.125rem);
     font-weight: 600;
     line-height: 1.24;
     letter-spacing: -0.022em;
     text-wrap: pretty;
   }
+  /* The signature stands at the right, close under the last line. */
   figcaption {
-    margin-top: 1rem;
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 0.125rem;
+    padding-right: 0.5rem;
+    color: var(--on-screen-soft);
     font-weight: 650;
   }
-  figcaption a {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    min-height: var(--control);
+  .ask {
+    font-size: var(--size-lead);
+    font-weight: 600;
+  }
+  /* The star is drawn in yellow line; under the pointer or with focus it fills. The button stays the brightest thing here. */
+  .big-star {
+    display: grid;
+    place-items: center;
+    width: clamp(4.5rem, 20vw, 15rem);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    color: var(--star);
+  }
+  .big-star :global(.icon) {
+    width: 100%;
+    height: 100%;
+    stroke-width: 0.9;
+    fill: rgb(255 184 0 / 0);
+    opacity: 0.8;
+    transition:
+      fill 0.2s,
+      opacity 0.2s,
+      scale 0.3s var(--ease),
+      rotate 0.3s var(--ease);
+  }
+  .big-star:is(:hover, :focus-visible) :global(.icon) {
+    fill: var(--star);
+    opacity: 1;
+    scale: 1.06;
+    rotate: -8deg;
+  }
+  .big-star:active :global(.icon) {
+    scale: 0.97;
+  }
+  @media (max-width: 43.75rem) {
+    .big-star {
+      align-self: end;
+    }
   }
 </style>

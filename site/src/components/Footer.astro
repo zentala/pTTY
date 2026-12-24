@@ -19,7 +19,7 @@ const LINKS: { href: string; icon: IconName; text: string }[] = [
     <nav aria-label="Project">
       {
         LINKS.map(({ href, icon, text }) => (
-          <a href={href}>
+          <a class="menu-link" href={href}>
             <Icon name={icon} />
             {text}
           </a>
@@ -48,22 +48,14 @@ const LINKS: { href: string; icon: IconName; text: string }[] = [
     flex-wrap: wrap;
     gap: 0 1.5rem;
   }
-  nav a,
+  nav {
+    --menu-icon: var(--on-screen-soft);
+  }
   .quiet {
     display: inline-flex;
     align-items: center;
     gap: 0.45rem;
     min-height: var(--control);
-  }
-  nav a {
-    text-decoration: none;
-  }
-  nav a:hover {
-    text-decoration: underline;
-    text-decoration-color: var(--here);
-    text-decoration-thickness: 3px;
-  }
-  .quiet {
     color: var(--on-screen-soft);
   }
   @media (min-width: 60.0625rem) {

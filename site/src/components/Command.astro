@@ -1,149 +1,127 @@
 ---
 /**
- * A command with its copy button, in one black box. `text` is what lands on the clipboard.
- * With `say`, the box first tells what the line is for.
+ * A command with its copy button, in one black box that looks like a terminal
+ * line. `text` is what lands on the clipboard. With `say`, a sentence above the
+ * box tells what the line is for.
  *
- * The box has two shapes. In a row, the line stands on
- * one line and the button is the right end of the box. Stacked, the line may wrap
- * and the button sits inside the box, in its lower right corner. The box stacks
- * itself when it is narrower than its line needs. A wide box with `say` is a
- * row too: the button stands beside both, inside the box in its corner. The gap
- * stays, because this box stands on a card of the same colour as the button.
+ * The box is one row at every width: the line, which may wrap, and at its right
+ * end the button, level with the first line. In a narrow box the button shows
+ * only its icon. The `$` is drawn, so nobody selects or copies it.
  */
 import Button from './Button.astro'
+import Icon from './Icon.astro'
 
 interface Props {
   text: string
   label: string
   say?: string
+  /** A shell line starts with `$`. A line for an agent does not. */
+  prompt?: boolean
 }
-const { text, label, say } = Astro.props
+const { text, label, say, prompt = true } = Astro.props
 /** One character of the line, and the padding with the button, in rem. */
 const CHAR = 0.525
 const BESIDE = 9
-const STEP = 4
 const WIDEST = 60
-const longest = Math.max(...text.split('\n').map((line) => line.length))
-/** The width at which the line and the button fit in a row. */
-const need = Math.min(WIDEST, Math.ceil((longest * CHAR + BESIDE) / STEP) * STEP)
+const PROMPT = prompt ? 2 : 0
+/** The width at which the line and the button fit without a wrap. */
+const need = Math.min(WIDEST, Math.ceil((text.length + PROMPT) * CHAR + BESIDE))
 /** What never breaks: a word, a pipe with its command, a part of an address up to a slash. */
-const parts = (line: string) => line.split(/(?<!\|\s)(?<=\s)(?=\S)|(?<=[^/:]\/)(?=\w)/)
+const parts = (line: string) => line.split(/(?<!\|\s)(?<=\s)(?=\S)|(?<=\/)(?=\w)/)
 ---
 
-<div class:list={['command', `need-${need}`, { stacked: say }]} style={`--need: ${need}rem`}>
+<div class:list={['command', { prompt }]} style={`--need: ${need}rem`}>
+  {say && <p class="say">{say}</p>}
   <div class="box">
-    {say && <p class="say">{say}</p>}
-    <div class="line-box">
-      <pre style={`--hang: ${text.includes('\n') ? 6 : 2}ch`} tabindex="0" aria-label={label}><code>{text.split('\n').map((line) => <span class="line">{parts(line).map((part) => <span class="part">{part}</span>)}</span>)}</code></pre>
-      <Button class="needs-js" icon="copy" primary data-copy={text}><span data-label>Copy</span></Button>
-    </div>
+    <pre tabindex="0" aria-label={label}><code>{parts(text).map((part) => <span class="part">{part}</span>)}</code></pre>
+    <Button class="needs-js" icon="copy" primary data-copy={text}><Icon name="yes" class="done" /><span data-label>Copy</span></Button>
   </div>
 </div>
 
 <style>
   .command {
     container-type: inline-size;
+    display: grid;
+    gap: 0.375rem;
     min-width: 0;
+  }
+  .say {
+    max-width: none;
+    font-weight: 600;
   }
   /* The box is the terminal's black in both themes, so its button is the light one in both. */
   .box {
-    --inset: calc(var(--stacked, 0) * 0.25rem);
-    /* Outer corner = the corner of the button + the gap around it. */
-    border-radius: calc(var(--radius) + var(--inset));
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    border-radius: var(--radius);
     background: var(--screen);
+    box-shadow: 0 2px 0 #000;
     color: var(--on-screen);
     color-scheme: dark;
-  }
-  .stacked .box {
-    --stacked: 1;
   }
   .command :focus-visible {
     outline-color: var(--on-screen);
     outline-offset: -3px;
   }
-  .say {
-    max-width: none;
-    padding: 0.75rem 1rem 0;
-    font-weight: 600;
-  }
-  .line-box {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: flex-end;
-    min-width: 0;
-  }
-  /* Stacked, the line takes the whole row and the button goes below. */
+  /* The first line stands level with the middle of the button. */
   pre {
-    flex: 1 1 calc(var(--stacked, 0) * 100%);
+    --hang: 0ch;
     min-width: 0;
-    padding: calc(0.5rem + var(--inset)) 1rem;
+    padding: calc((var(--control) - 1lh) / 2) 0.75rem calc((var(--control) - 1lh) / 2) 1rem;
     font-size: 0.875rem;
     line-height: 1.55;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
   }
-  /* A line that wraps continues further in, so it cannot pass for two lines. */
-  .line {
+  /* A line that wraps continues under the command, never under the `$`. */
+  code {
     display: block;
     padding-left: var(--hang);
+    font-size: inherit;
     text-indent: calc(-1 * var(--hang));
+  }
+  .prompt pre {
+    --hang: 2ch;
+  }
+  .prompt code::before {
+    content: '$ ';
+    color: var(--on-screen-soft);
+    user-select: none;
   }
   .part {
     display: inline-block;
     max-width: 100%;
     text-indent: 0;
   }
-  code {
-    font-size: inherit;
-  }
-  .line-box :global(.button) {
+  .box :global(.button) {
     min-width: 6.75rem;
-    margin: 0 var(--inset) var(--inset);
   }
-  @container (width < 16rem) { .need-16 .box { --stacked: 1; } }
-  @container (width < 20rem) { .need-20 .box { --stacked: 1; } }
-  @container (width < 24rem) { .need-24 .box { --stacked: 1; } }
-  @container (width < 28rem) { .need-28 .box { --stacked: 1; } }
-  @container (width < 32rem) { .need-32 .box { --stacked: 1; } }
-  @container (width < 36rem) { .need-36 .box { --stacked: 1; } }
-  @container (width < 40rem) { .need-40 .box { --stacked: 1; } }
-  @container (width < 44rem) { .need-44 .box { --stacked: 1; } }
-  @container (width < 48rem) { .need-48 .box { --stacked: 1; } }
-  @container (width < 52rem) { .need-52 .box { --stacked: 1; } }
-  @container (width < 56rem) { .need-56 .box { --stacked: 1; } }
-  @container (width < 60rem) { .need-60 .box { --stacked: 1; } }
-  /* Room for all three: a row again, with the button beside the words and the line. */
-  @container (width >= 1140px) {
-    .stacked .box {
-      --stacked: 0;
-      --inset: 0.25rem;
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) auto;
-      align-items: center;
-    }
-    .stacked .line-box {
-      display: contents;
-    }
-    .stacked pre {
-      padding: 0.375rem 0.25rem 0.75rem 1rem;
-    }
-    .stacked .line-box :global(.button) {
-      grid-area: 1 / 2 / span 2;
-      align-self: end;
-    }
+  /* After a copy the button shows a tick for a moment. */
+  .box :global(.done),
+  .box :global([data-done] .icon-copy) {
+    display: none;
   }
-  /* A narrow phone: the longest part of an address still fits on one line. */
-  @media (max-width: 24rem) {
+  .box :global([data-done] .done) {
+    display: block;
+  }
+  /* A narrow box: the button is its icon, and the line gets the room. */
+  @container (width < 30rem) {
     pre {
-      padding-inline: 0.625rem;
+      padding-inline: 0.625rem 0.5rem;
       font-size: 0.75rem;
     }
-  }
-  /* On a phone the stacked button is as wide as the box. */
-  @container (width < 30rem) {
-    .line-box :global(.button) {
-      flex-grow: var(--stacked, 0);
+    .box :global(.button) {
+      width: var(--control);
+      min-width: 0;
+      padding: 0;
+    }
+    .box :global([data-label]) {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
     }
   }
 </style>

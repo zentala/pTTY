@@ -26,12 +26,18 @@ export const words = (page: Page, selector: string, without: string) =>
   page.evaluate(
     ([inside, skip]) => {
       const walker = document.createTreeWalker(document.querySelector(inside!)!, NodeFilter.SHOW_TEXT)
+      const wordsIn = (text: string) => text.split(/\s+/).filter((word) => /\w/.test(word)).length
+      // A command is cut into pieces so that it can wrap: count it as it reads, once.
+      const commands = new Set<Element>()
       let count = 0
       while (walker.nextNode()) {
         const parent = walker.currentNode.parentElement!
         if (parent.closest(`${skip}, .terminal, .hidden, script, style`) || !parent.checkVisibility()) continue
-        count += walker.currentNode.textContent!.split(/\s+/).filter((word) => /\w/.test(word)).length
+        const command = parent.closest('.command code')
+        if (command) commands.add(command)
+        else count += wordsIn(walker.currentNode.textContent!)
       }
+      for (const command of commands) count += wordsIn(command.textContent!)
       return count
     },
     [selector, without],

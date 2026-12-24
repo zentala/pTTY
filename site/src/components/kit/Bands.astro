@@ -6,8 +6,8 @@ import Icon from '../Icon.astro'
 
 const TONES = [
   { tone: 'case', ghost: 'logo', say: 'The quiet tone. It follows the theme.' },
-  { tone: 'here', ghost: 'star', say: 'Cyan: the console you are in. The same in both themes.' },
-  { tone: 'needs-you', ghost: 'needs-you', say: 'Amber: something waits for you. The same in both themes.' },
+  { tone: 'here', ghost: 'here', say: 'A quiet tint of cyan, the colour of the console you are in.' },
+  { tone: 'needs-you', ghost: 'needs-you', say: 'A quiet tint of amber, the colour of what waits for you.' },
   { tone: 'black', ghost: 'terminal', say: "The terminal's black. The same in both themes." },
 ] as const
 ---
@@ -49,9 +49,6 @@ const TONES = [
   .bands :global(.band.sample) {
     padding-block: 2rem;
     color: var(--ink);
-  }
-  .bands :global(.band.sample.on-signal) {
-    color: var(--on-signal);
   }
   .bands :global(.band.sample.on-black) {
     color: var(--on-screen);

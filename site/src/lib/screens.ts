@@ -1,8 +1,9 @@
 /**
  * The recorded screens (see capture/) and what runs in each console.
  * A frame is [seconds, line numbers]; a line is ready-made HTML from capture/ansi.py.
+ * A frame of the laptop's own command line also has the place of its cursor.
  */
-export type Frame = [at: number, rows: number[]]
+export type Frame = [at: number, rows: number[], cursor?: [column: number, row: number]]
 
 export interface Recording {
   cols: number
@@ -23,10 +24,13 @@ export interface Console {
   about: string
 }
 
+/** The agent of console 2: its question stands until somebody opens the console. Two seconds later the recording answers yes. */
+export const AGENT_ABOUT = 'an agent asks before it migrates the database. The recording answers yes, and it goes on'
+
 /** "Use": what the bar and the keys show before the visitor touches anything. */
 export const CONSOLES: Console[] = [
   { n: 1, program: 'apt', state: 'here', about: 'a system upgrade' },
-  { n: 2, program: 'codex', state: 'needs-you', about: 'an agent asks before it migrates the database' },
+  { n: 2, program: 'codex', state: 'needs-you', about: AGENT_ABOUT },
   { n: 3, program: 'bash', state: 'idle', about: 'the git log of pTTY itself' },
   { n: 4, program: 'vite', state: 'running', about: 'a dev server' },
   { n: 5, program: 'bash', state: 'idle', about: 'ptty list, for scripts and agents' },

@@ -1,20 +1,21 @@
 ---
 /** Leaving, and what ends a program: said once, with a mark on every line. */
 import { SCREENS } from '../../lib/recordings'
+import { tie } from '../../lib/words'
 import Icon from '../Icon.astro'
 import Screen from '../Screen.astro'
 
 const recording = SCREENS.narrow
-/** The command, the three lines of the note, and the prompt of the laptop. */
+/** The command, the three lines of the note (src/leave.sh), and the prompt of the laptop. */
 const LEAVE_ROWS = 5
 /** The longest of those lines, so the note is set as large as its column allows. */
 const LEAVE_COLS = 42
 const LEAVE_LABEL =
-  'A terminal on your laptop after exit. It says: Console 3 keeps running on this server. Come back: the same SSH command.'
+  'A terminal on your computer after exit. It says: Console 3 keeps running on this server. Come back: the same SSH command. Empty it: come back, then Ctrl+B and R.'
 
-const KEEPS = ['The connection drops', 'Wi-Fi or VPN changes', 'The laptop sleeps or restarts', 'You close the window', 'You type exit']
+const KEEPS = ['The connection drops', 'Wi-Fi or VPN changes', 'Your computer sleeps or restarts', 'You close the window', 'You type exit']
 const ENDS = [
-  { what: 'The server restarts', then: 'Consoles 1 to 4 start again, empty.' },
+  { what: 'The server restarts', then: tie('Consoles 1 to 4 start again, empty.') },
   { what: 'tmux is stopped', then: 'For example when the server runs out of memory.' },
 ]
 ---
@@ -47,8 +48,9 @@ const ENDS = [
       </div>
       <div class="leave" id="leave">
         <h3 class="with-icon"><Icon name="leave" />Leave with exit</h3>
-        <p>In bash and zsh, <code>exit</code> leaves a console. It asks nothing and closes nothing. Your laptop then shows:</p>
+        <p>In bash and zsh, <code>exit</code> leaves a console. It asks nothing and closes nothing. Your computer then shows:</p>
         <Screen recording={recording} screen="leave" rows={[0, LEAVE_ROWS]} cols={LEAVE_COLS} label={LEAVE_LABEL} />
+        <p class="small"><a href="#empty">What “Empty it” does</a></p>
       </div>
     </div>
   </div>
@@ -96,6 +98,9 @@ const ENDS = [
   }
   .leave p {
     margin-bottom: 0.875rem;
+  }
+  .leave .small {
+    margin: 0.625rem 0 0;
   }
   /* One tone above the black band, so the laptop's terminal has an edge. */
   .leave :global(.terminal) {

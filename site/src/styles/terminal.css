@@ -18,6 +18,27 @@
 .terminal > .bar {
   padding-inline: calc(var(--cell) * 0.6);
 }
+/* The cursor of the laptop's own command line: column --cx, row --cy of the recorded frame. */
+.screen {
+  position: relative;
+}
+.screen[data-caret]::after {
+  content: '';
+  position: absolute;
+  top: calc(var(--cell) * 0.5 + var(--cy) * 1.27em);
+  left: calc(var(--cell) * 0.6 + var(--cx) * 1ch);
+  width: 1ch;
+  height: 1.27em;
+  background: var(--on-screen);
+}
+[data-wire='dial'] .screen[data-caret]::after {
+  animation: caret 1s steps(2, jump-none) infinite;
+}
+@keyframes caret {
+  to {
+    opacity: 0;
+  }
+}
 .row {
   display: block;
   height: 1.27em;
@@ -79,6 +100,17 @@ button.tab {
   color: inherit;
   font: inherit;
   cursor: pointer;
+}
+/* A finger needs more than one line of text: the tab also answers just above and below itself. */
+@media (pointer: coarse) {
+  button.tab {
+    position: relative;
+  }
+  button.tab::after {
+    content: '';
+    position: absolute;
+    inset: -0.875rem 0 -0.25rem;
+  }
 }
 button.tab:hover,
 button.tab[data-look='hover'] {

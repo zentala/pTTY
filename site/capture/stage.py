@@ -90,9 +90,8 @@ def prepare():
     # Updates are off, so the help of the stage asks nobody for the newest version.
     (HOME / ".config/ptty").mkdir(parents=True)
     (HOME / ".config/ptty/config").write_text("PTTY_ICONS=on\nPTTY_UPDATES=off\n")
-    for agent in ("codex", "vite"):
-        text = (ROOT / "tools/demo/agents" / agent).read_text().replace(*AGENT_PAUSE)
-        stand_in(agent, agent, text)
+    stand_in("vite", "vite", (ROOT / "tools/demo/agents/vite").read_text().replace(*AGENT_PAUSE))
+    stand_in("codex", "codex", (ROOT / "site/capture/programs/codex").read_text())
     # `sudo apt full-upgrade` on the stage runs the meter in programs/upgrade.
     stand_in("sudo", "apt", (ROOT / "site/capture/programs/upgrade").read_text())
 

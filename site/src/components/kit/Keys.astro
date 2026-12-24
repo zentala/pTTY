@@ -21,15 +21,17 @@ import Spec from './Spec.astro'
 
 <Spec name="Chord" file="src/components/Chord.astro">
   <Fragment slot="note">Keys pressed together, in a piece of keyboard. Small in a sentence.</Fragment>
-  <p>Press <Chord keys={['Ctrl', 'F2']} /> to open console 2, or <Chord keys={['Ctrl', 'Shift', '←']} /> to go back.</p>
+  <p>Press <Chord keys={['Ctrl', 'F2']} /> to open console&nbsp;2, or <Chord keys={['Ctrl', 'Shift', '←']} /> to go back.</p>
   <p><Chord keys={['Ctrl', 'F11']} small={false} /></p>
+  <p class="lead">In a line of large text, <Chord keys={['Ctrl', 'F1']} inline /> to <Chord keys={['Ctrl', 'F10']} inline />, the keys have no plate.</p>
 </Spec>
 
 <style>
+  /* On a phone the rows shrink with the screen, so the page keeps its width. */
   .huge {
-    --k: 7.5rem;
+    --k: min(7.5rem, 20vw);
   }
   .big {
-    --k: 3.75rem;
+    --k: min(3.75rem, 11vw);
   }
 </style>

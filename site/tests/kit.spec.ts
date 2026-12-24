@@ -1,11 +1,14 @@
 /** The kit page, and what it promises: one look for every control on every page. */
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
-import { ASLEEP_TAB, KIT, PAGES } from './site'
+import { ASLEEP_TAB, KIT, PAGES, overflow } from './site'
 
-const PARTS = ['Button', 'Card', 'Command', 'AgentLine', 'Logo', 'Icon', 'Key', 'Chord', 'TerminalWindow', 'StatusBar', 'Tab', 'Band']
+const PARTS = ['Button', 'Card', 'Command', 'CommandList', 'AgentLine', 'Transport', 'Logo', 'Icon', 'Key', 'Chord', 'TerminalWindow', 'StatusBar', 'Tab', 'Band']
 const BUTTON_PX = 47
+/** The one main action of a band is a size larger. */
+const LARGE = '.button.large'
 const RADIUS = '6px'
+const DRAWN = "[data-look]:not([data-look='rest'])"
 /** Joined buttons (the colour switch, the controls of the demo) share their inner edges. */
 const JOINED = '.joined > .button'
 
@@ -20,6 +23,11 @@ test('the kit shows every part on a light and on a dark ground', async ({ page }
   expect(grounds).toEqual(['rgb(217, 217, 212)', 'rgb(30, 32, 34)'])
   const buttons = await page.locator('#button .side').evaluateAll((sides) => sides.map((side) => getComputedStyle(side.querySelector('.button')!).backgroundColor))
   expect(new Set(buttons).size).toBe(2)
+})
+
+test('the kit is no wider than its window', async ({ page }) => {
+  await page.goto(KIT, { waitUntil: 'networkidle' })
+  expect(await overflow(page)).toBeLessThanOrEqual(0)
 })
 
 test('the kit is internal: no search engine, no menu, no sitemap', async ({ page, request }) => {
@@ -43,7 +51,7 @@ for (const path of [...PAGES, KIT]) {
   test(`${path}: every button has one height, one border and one radius`, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await page.goto(path, { waitUntil: 'networkidle' })
-    const looks = await page.locator('.button:visible').evaluateAll(
+    const looks = await page.locator(`.button:not(${LARGE}):visible`).evaluateAll(
       (all, joined) =>
         all.map((button) => {
           const style = getComputedStyle(button)
@@ -59,6 +67,27 @@ for (const path of [...PAGES, KIT]) {
     )
     expect(looks.length).toBeGreaterThan(3)
     expect(looks.filter((look) => look.height !== BUTTON_PX || look.border !== '1px' || !['joined', RADIUS].includes(look.radius))).toEqual([])
+    const large = await page.locator(`${LARGE}:visible`).evaluateAll((all) => all.map((button) => Math.round(button.getBoundingClientRect().height)))
+    expect(large.length).toBeLessThanOrEqual(path === KIT ? 6 : 1)
+    for (const height of large) expect(height).toBeGreaterThan(BUTTON_PX)
+  })
+
+  test(`${path}: no control answers the pointer with a cyan border`, async ({ page }) => {
+    await page.goto(path, { waitUntil: 'networkidle' })
+    const CYAN = 'rgb(0, 175, 255)'
+    // A specimen that is drawn in one state stays in it.
+    const shown = page.locator(`.button:visible:not(:disabled):not(${DRAWN}), a.card:visible:not(${DRAWN})`)
+    const count = Math.min(await shown.count(), 12)
+    for (let i = 0; i < count; i++) {
+      const control = shown.nth(i)
+      const ground = () => control.evaluate((element) => getComputedStyle(element).backgroundColor)
+      const before = await ground()
+      const name = (await control.innerText()) || (await control.getAttribute('title')) || ''
+      await control.hover()
+      // The tone changes over a few frames.
+      if ((await control.getAttribute('aria-pressed')) !== 'true') await expect.poll(ground, `the whole body of "${name}" answers`).not.toBe(before)
+      expect(await control.evaluate((element) => getComputedStyle(element).borderTopColor), name).not.toBe(CYAN)
+    }
   })
 
   test(`${path}: sentences write SSH in capitals`, async ({ page }) => {

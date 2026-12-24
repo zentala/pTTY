@@ -1,7 +1,8 @@
 ---
 /**
- * Four ideas, the value first. Each is a card: a piece of the real thing, a name
- * and one line. The pieces are the site's own components, never a second drawing.
+ * Four ideas, the value first. Each is a card of its own: a piece of the real
+ * thing, a name and one line. The pieces are the site's own components, never a
+ * second drawing. The keys of the second card go down and up in turn.
  */
 import type { BarLook } from '../lib/bar'
 import Band from './Band.astro'
@@ -9,6 +10,7 @@ import Card from './Card.astro'
 import Icon from './Icon.astro'
 import Key from './Key.astro'
 import Tab from './Tab.astro'
+import { doc } from '../lib/links'
 
 /** A piece of the bar as pTTY writes it from 70 columns. */
 const LOOK: BarLook = { cols: 80, icons: true, tabIcons: false }
@@ -29,10 +31,10 @@ const LOOK: BarLook = { cols: 80, icons: true, tabIcons: false }
     <li>
       <Card>
         <div class="show" aria-hidden="true">
-          <span class="keyboard"><Key legend="Ctrl" mod /><Key legend="F2" state="here" /></span>
+          <span class="keyboard taps"><Key legend="Ctrl" mod />{[2, 3, 4, 5].map((n, i) => <Key legend={`F${n}`} class={`tap tap-${i}`} />)}</span>
         </div>
         <h3 class="with-icon"><Icon name="use" />One key per console</h3>
-        <p>Ctrl+F1 to Ctrl+F10, from any console.</p>
+        <p>From any console.</p>
       </Card>
     </li>
     <li>
@@ -41,7 +43,7 @@ const LOOK: BarLook = { cols: 80, icons: true, tabIcons: false }
           <span class="bar piece"><Tab n={1} state="here" look={LOOK} /><Tab n={2} state="needs-you" look={LOOK} /><Tab n={3} state="idle" look={LOOK} /></span>
         </div>
         <h3 class="with-icon"><Icon name="needs-you" />Amber means: it waits for you</h3>
-        <p>A program has a question. Every console shows it.</p>
+        <p>A program rang the bell. <a href={doc('docs/AGENTS.md') + '#make-the-ai-cli-ring-the-bell'}>Bell settings</a></p>
       </Card>
     </li>
     <li>
@@ -71,8 +73,9 @@ const LOOK: BarLook = { cols: 80, icons: true, tabIcons: false }
     min-width: 0;
   }
   .show {
+    container-type: inline-size;
     min-width: 0;
-    --k: 3.75rem;
+    --k: min(2.75rem, 100cqw / 6);
     display: flex;
     align-items: center;
     gap: 0.625rem;
@@ -86,20 +89,21 @@ const LOOK: BarLook = { cols: 80, icons: true, tabIcons: false }
   }
   /* The line between the two machines, broken in the middle. */
   .gap {
-    position: relative;
-    flex: 0 1 4rem;
-    min-width: 2.25rem;
+    display: flex;
+    flex: 0 1 5.5rem;
+    align-items: center;
+    gap: 0.125rem;
+    min-width: 3.5rem;
+  }
+  .gap::before,
+  .gap::after {
+    content: '';
+    flex: 1;
     border-top: 3px dotted var(--line);
   }
   .gap :global(.icon) {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    width: 1.875rem;
-    height: 1.875rem;
-    padding: 0.1875rem;
-    translate: -50% -60%;
-    background: var(--surface);
+    width: 1.625rem;
+    height: 1.625rem;
     stroke-width: 2;
   }
   .meter {
@@ -118,6 +122,90 @@ const LOOK: BarLook = { cols: 80, icons: true, tabIcons: false }
   }
   h3 {
     font-size: 1.25rem;
+  }
+  /*
+   * Ctrl is held; F2 to F5 go down and up in turn, and each stays the colour of
+   * "you are here" until the next one is pressed. Without motion F2 is the one.
+   */
+  .taps {
+    --beat: 2.4s;
+    --press: round(calc(var(--k) * 0.075), 1px);
+  }
+  .taps :global(.key.mod .top) {
+    animation: hold calc(var(--beat) * 4) infinite;
+  }
+  .taps :global(.tap) {
+    animation: tap-side calc(var(--beat) * 4) infinite both;
+  }
+  .taps :global(.tap .top) {
+    animation: tap-top calc(var(--beat) * 4) infinite both;
+  }
+  .taps :global(.tap-0),
+  .taps :global(.tap-0 .top) {
+    animation-delay: calc(var(--beat) * -3.75);
+  }
+  .taps :global(.tap-1),
+  .taps :global(.tap-1 .top) {
+    animation-delay: calc(var(--beat) * -2.75);
+  }
+  .taps :global(.tap-2),
+  .taps :global(.tap-2 .top) {
+    animation-delay: calc(var(--beat) * -1.75);
+  }
+  .taps :global(.tap-3),
+  .taps :global(.tap-3 .top) {
+    animation-delay: calc(var(--beat) * -0.75);
+  }
+  @keyframes hold {
+    0%,
+    3%,
+    97%,
+    100% {
+      translate: 0 0;
+      filter: none;
+    }
+    5%,
+    95% {
+      translate: 0 var(--press);
+      filter: brightness(0.93);
+    }
+  }
+  @keyframes tap-top {
+    0%,
+    4% {
+      translate: 0 var(--press);
+      background: var(--here);
+      color: var(--on-signal);
+    }
+    7%,
+    25% {
+      translate: 0 0;
+      background: var(--here);
+      color: var(--on-signal);
+    }
+    25.1%,
+    100% {
+      translate: 0 0;
+      background: var(--cap);
+      color: var(--ink);
+    }
+  }
+  @keyframes tap-side {
+    0%,
+    25% {
+      background: var(--here-side);
+    }
+    25.1%,
+    100% {
+      background: var(--cap-side);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .taps :global(.tap-0) {
+      --top: var(--here);
+      --side: var(--here-side);
+      --legend: var(--on-signal);
+    }
   }
   @media (min-width: 43.75rem) {
     ul {

@@ -23,7 +23,7 @@ const Heading = nested ? 'h3' : 'h2'
 
 <div class="card agent-line" id={id}>
   <Heading class="with-icon"><Icon name={icon} />{title}</Heading>
-  <Command say="Paste this line into your agent:" text={text} label={label} />
+  <Command say="Paste this line into your agent:" text={text} label={label} prompt={false} />
   <p><slot /></p>
 </div>
 
@@ -44,22 +44,9 @@ const Heading = nested ? 'h3' : 'h2'
   p {
     max-width: 68ch;
   }
-  /* In the box a phone has less room: an address must not break in the middle. */
   @media (max-width: 43.75rem) {
     .agent-line {
       padding: 0.75rem;
-    }
-    .agent-line :global(.command pre) {
-      padding-inline: 0.625rem;
-      font-size: 0.8125rem;
-    }
-    .agent-line :global(.command .say) {
-      padding-inline: 0.625rem;
-    }
-  }
-  @media (max-width: 24rem) {
-    .agent-line :global(.command pre) {
-      font-size: 0.6875rem;
     }
   }
 </style>

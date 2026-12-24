@@ -27,6 +27,12 @@ export class Clock {
     this.since = null
   }
 
+  /** Jump to a second; a running clock runs on from there. */
+  seek(second: number) {
+    this.elapsed = second
+    if (this.since !== null) this.since = Date.now()
+  }
+
   /** Time passes at once: for a visitor who asked for no motion and clicks through. */
   skip(seconds: number) {
     this.elapsed += seconds

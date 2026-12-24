@@ -6,9 +6,12 @@ interface Props {
   keys: string[]
   /** Sized for a sentence. */
   small?: boolean
+  /** Set into a line of large text. */
+  inline?: boolean
 }
-const { keys, small = true } = Astro.props
-const MODIFIERS = new Set(['Ctrl', 'Shift', 'Alt'])
+const { keys, small = true, inline = false } = Astro.props
+/** Wider keys with a darker top. */
+const MODIFIERS = new Set(['Ctrl', 'Shift', 'Alt', 'Enter'])
 ---
 
-<span class:list={['chord', 'keyboard', { small }]}>{keys.map((key) => <Key legend={key} mod={MODIFIERS.has(key)} />)}</span>
+<span class:list={['chord', 'keyboard', { small: small && !inline, inline }]}>{keys.map((key) => <Key legend={key} mod={MODIFIERS.has(key)} />)}</span>

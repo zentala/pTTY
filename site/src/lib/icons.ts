@@ -113,6 +113,7 @@ export function icon(name: IconName, className = '') {
   const svg = ICONS[name].replace(/<!--[\s\S]*?-->/g, '').trim()
   // Only the <svg> tag loses its size: shapes inside keep their own width and height.
   const bare = svg.replace(/<svg[^>]*>/, (tag) => tag.replace(/\s(class|width|height|id)="[^"]*"/g, ''))
-  const classes = `icon ${className}`.trim()
+  // The name is a class too, so a control can move its icon the way the icon points.
+  const classes = `icon icon-${name} ${className}`.trim()
   return bare.replace('<svg', `<svg class="${classes}" aria-hidden="true" focusable="false"`)
 }

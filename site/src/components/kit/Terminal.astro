@@ -5,6 +5,7 @@ import { OPENING_SECOND, STAGE_CONSOLES } from '../../lib/demo'
 import { CONNECT } from '../../lib/links'
 import { STAGE } from '../../lib/recordings'
 import { frameAt } from '../../lib/screens'
+import { tie } from '../../lib/words'
 import StatusBar from '../StatusBar.astro'
 import Tab from '../Tab.astro'
 import TerminalWindow from '../TerminalWindow.astro'
@@ -44,7 +45,7 @@ const STATES: TabState[] = ['here', 'needs-you', 'running', 'idle', 'asleep', 'w
   {
     BARS.map((bar) => (
       <figure>
-        <figcaption class="small">{bar.name}</figcaption>
+        <figcaption class="small">{tie(bar.name)}</figcaption>
         <div class="terminal" style={`--cols: ${Math.max(bar.look.cols, 100)}`}><StatusBar look={bar.look} host={bar.host} tabs={tabs} /></div>
       </figure>
     ))

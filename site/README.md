@@ -5,10 +5,10 @@ pTTY release: the installer never downloads anything from `site/`.
 
 | Page | What it is for |
 |---|---|
-| `/` | choosing: what pTTY gives you, install and star, then a demo in five steps: your laptop, the SSH connection and the server |
+| `/` | choosing: what pTTY gives you, install and star, then a demo in five steps: your computer, the SSH connection and the server |
 | `/install/` | installing, connecting, the optional login and icons, settings, updating, removing |
-| `/use/` | the recorded consoles with their keys, the colours, the mouse, a phone |
-| `/agents/` | two lines to paste into a coding agent (install, `SKILL.md for your agent`), and two `ptty` commands |
+| `/use/` | the recorded consoles with their keys, Play and the clock of the recording, the colours, the mouse, a phone |
+| `/agents/` | two lines to paste into a coding agent (install, `SKILL.md for your agent`), the six `ptty` commands an agent uses, and one recorded round of them |
 | `/compare/` | plain SSH, pTTY and Herdr TUI in one table; its facts and sources are in `src/lib/compare.ts` |
 | `/kit/` | every part of the site in every state, on light and on dark; not in the menu, the sitemap or search engines |
 
@@ -42,9 +42,9 @@ python3 site/capture/capture.py stage      # one part: remote, stage or use
 
 | File | Page | What it holds |
 |---|---|---|
-| `stage-120.json`, `stage-48.json` | `/` | 18 rows: a new server with four consoles awake, every console, the manager and the help, the upgrade in console 1, the agent's question in console 2, console 5 just woken, the laptop before and after a lost connection |
+| `stage-120.json`, `stage-48.json` | `/` | 22 rows wide, so that the terminal ends level with the server box, and 18 narrow: a new server with four consoles awake, every console, the manager and the help, the upgrade in console 1, the agent in console 2 as a film (its question, the answer, the work that follows), a short git log in console 3, console 5 just woken; and the terminal on your computer: the command typed key by key, a lost connection, arrow up and Enter |
 | `screens-120.json`, `screens-48.json` | `/use/` | 24 rows: every console, the manager, the help, a lost connection, the note after `exit` |
-| `remote.json` | `/agents/` | what four `ptty` commands print |
+| `remote.json` | `/agents/` | one round of an agent, as four calls with what each prints: `list`, `send`, `wait`, `read --new` |
 
 The wide recordings have 120 columns: with icons on, the narrowest width at which
 the bar shows `user@host`, and every tab has its icon from 93. A page shows them
@@ -52,8 +52,22 @@ from 60rem, where the text is 12 px or more. Only `src/lib/recordings.ts` names
 the files.
 
 The upgrade, the agent and the dev server are scripts that print fixed text:
-`capture/programs/upgrade` and `tools/demo/agents`. The pages say so next to the
-screens; keep that sentence when you change them.
+`capture/programs/upgrade`, `capture/programs/codex` and `tools/demo/agents/vite`.
+The agent follows the screen layout of the Codex CLI and runs no model: the
+session header, the approval question, then the work with the input field and
+its status line at the bottom. It shows no model name and no version. The
+recorder presses Enter two seconds into the film, which is the answer; a page
+plays the film from the moment a visitor opens the console, so the question
+stands until then. The pages say next to the screens that these are scripts;
+keep that sentence when you change them.
+
+Console 3 shows the real `git log` of this repository. The recorder sets
+`format.pretty` in the git config of the stage, so that git breaks a long subject
+between words; a terminal 48 columns wide would cut it inside a word.
+
+A recording that plays as a film keeps the cursor with every frame: `[time, rows,
+[column, row]]`. The typed command on `/` has one frame for each key. `ssh` prints
+nothing while it connects, so those frames show only the cursor on the next line.
 
 The recorder works in `/tmp/dev` and `/tmp/ptty-site-demo` on two tmux sockets of
 its own, and removes all of it at the end. It stops if one of the folders exists

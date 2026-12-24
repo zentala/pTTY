@@ -1,5 +1,5 @@
 ---
-/** The controls of the recorded consoles: how to press, pause, cut the connection, and the digits. */
+/** The controls of the recorded consoles: how to press, the connection, and the digits. Play and Pause: Transport.astro. */
 import Button from '../Button.astro'
 import Chord from '../Chord.astro'
 import Icon from '../Icon.astro'
@@ -8,17 +8,13 @@ import Icon from '../Icon.astro'
 <div class="controls small">
   <p class="hint needs-js"><Chord keys={['Ctrl', 'F2']} />Hold Ctrl, press F2. Or click a key or a tab.</p>
   <p class="no-js">The keys need JavaScript.</p>
-  <Button class="needs-js" data-pause data-state="pause">
-    <span data-show="pause"><Icon name="pause" />Pause</span>
-    <span data-show="play"><Icon name="play" />Play</span>
-  </Button>
   <Button class="needs-js" data-cut data-state="cut">
     <span data-show="cut"><Icon name="cut" />Cut the connection</span>
     <span data-show="connect"><Icon name="connect" />Connect again</span>
   </Button>
   <label class="needs-js">
     <input type="checkbox" checked data-digits />
-    Digits 1 to 0 work too
+    Digits&nbsp;1 to 0 work too
   </label>
 </div>
 
@@ -45,14 +41,9 @@ import Icon from '../Icon.astro'
     align-items: center;
     gap: 0.5rem;
   }
-  :global([data-state='pause']) > [data-show='pause'],
-  :global([data-state='play']) > [data-show='play'],
   :global([data-state='cut']) > [data-show='cut'],
   :global([data-state='connect']) > [data-show='connect'] {
     display: inline-flex;
-  }
-  .controls :global([data-pause]) {
-    min-width: 6.75rem;
   }
   .controls :global([data-cut]) {
     min-width: 12.5rem;

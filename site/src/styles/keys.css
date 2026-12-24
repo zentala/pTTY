@@ -83,3 +83,18 @@ button.key:active .top {
 .chord.small {
   --k: 2rem;
 }
+/* In a line of text: no plate, as tall as the line allows, and a legend large enough to read there. */
+.chord.inline {
+  --k: 1.75rem;
+  gap: 0.1875rem;
+  padding: 0;
+  background: none;
+}
+.chord.inline .key {
+  font-size: calc(var(--size) * 0.42);
+}
+.chord.inline .top {
+  align-items: center;
+  justify-content: center;
+  padding: 0 0.4em;
+}

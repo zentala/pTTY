@@ -1,7 +1,8 @@
 ---
 /**
- * The picture of the demo: the laptop with its terminal window, the connection,
- * and the server. Three separate things, readable without a word.
+ * The picture of the demo: your computer with its terminal window, the
+ * connection, and the server. Three separate things, readable without a word.
+ * A closed window leaves a desktop with one icon that opens it again.
  * Screens: src/data/stage-*.json. Behaviour: src/scripts/demo.ts.
  */
 import { lookOf } from '../../lib/bar'
@@ -25,15 +26,20 @@ const rows = (recording: Recording) =>
 
 <div class="stage">
   <div class="machine laptop">
-    <p class="place"><Icon name="laptop" />Your laptop</p>
-    {
-      recordings.map((recording) => (
-        <TerminalWindow title={CONNECT} away="you@laptop" cols={recording.cols}>
-          <pre class="screen" role="img" aria-label={LABEL}>{rows(recording).map((row) => <span class="row" set:html={row} />)}</pre>
-          <StatusBar look={lookOf(recording)} host={lookOf(recording).host} tabs={tabs} live />
-        </TerminalWindow>
-      ))
-    }
+    <p class="place"><Icon name="laptop" />Your computer</p>
+    <div class="desk">
+      {
+        recordings.map((recording) => (
+          <TerminalWindow title={CONNECT} away="you@laptop" cols={recording.cols} closable>
+            <pre class="screen" role="img" aria-label={LABEL}>{rows(recording).map((row) => <span class="row" set:html={row} />)}</pre>
+            <StatusBar look={lookOf(recording)} host={lookOf(recording).host} tabs={tabs} live />
+          </TerminalWindow>
+        ))
+      }
+      <div class="desktop needs-js">
+        <button class="app" type="button" data-open><span class="tile"><Icon name="terminal" /></span>Terminal</button>
+      </div>
+    </div>
   </div>
   <Wire />
   <Server done={packagesDone(STAGE.wide, OPENING_SECOND)} />
@@ -56,11 +62,86 @@ const rows = (recording: Recording) =>
     padding-bottom: 0.375rem;
     font-weight: 650;
   }
+  .desk {
+    position: relative;
+  }
   .laptop :global(.window) {
     max-width: 32rem;
   }
   .laptop :global(.window:first-of-type) {
     display: none;
+  }
+  /* Until the film has its first frame the screen is empty, not the still of a connected terminal. */
+  :global(.opening) .laptop :global(.row) {
+    visibility: hidden;
+  }
+  /* The connection is gone and the laptop does not know yet: its picture stands still and fades. */
+  .laptop :global(.terminal) {
+    transition: filter 0.6s;
+  }
+  :global(.frozen) .laptop :global(.terminal) {
+    filter: grayscale(1) brightness(0.55);
+  }
+  /* A closed window leaves the desktop, in the same place and of the same size. */
+  .desktop {
+    position: absolute;
+    inset: 0;
+    display: none;
+    align-content: start;
+    max-width: 32rem;
+    padding: 1rem;
+    border: var(--frame) solid var(--chrome);
+    border-radius: 8px;
+    background:
+      radial-gradient(circle at 80% 120%, color-mix(in srgb, var(--here) 22%, transparent), transparent 60%),
+      light-dark(#b9bcbb, #17191b);
+  }
+  :global(.closed) .desktop {
+    display: grid;
+  }
+  :global(.closed) .laptop :global(.window) {
+    visibility: hidden;
+  }
+  .app {
+    display: grid;
+    justify-items: center;
+    gap: 0.375rem;
+    width: 5.5rem;
+    padding: 0.5rem 0.25rem;
+    border: 0;
+    border-radius: var(--radius);
+    background: none;
+    font-size: var(--size-small);
+    font-weight: 600;
+    transition: background-color 0.14s;
+  }
+  .tile {
+    display: grid;
+    place-items: center;
+    width: 3.25rem;
+    height: 3.25rem;
+    border-radius: 10px;
+    background: var(--screen);
+    box-shadow: 0 2px 0 #000;
+    color: var(--on-screen);
+    transition:
+      translate 0.07s,
+      box-shadow 0.07s,
+      scale 0.2s var(--ease);
+  }
+  .tile :global(.icon) {
+    width: 2rem;
+    height: 2rem;
+  }
+  .app:hover {
+    background: color-mix(in srgb, var(--ink) 12%, transparent);
+  }
+  .app:hover .tile {
+    scale: 1.06;
+  }
+  .app:active .tile {
+    translate: 0 2px;
+    box-shadow: none;
   }
   /* Side by side, with the narrow recording. */
   @media (min-width: 44rem) {
@@ -76,13 +157,14 @@ const rows = (recording: Recording) =>
     .stage {
       grid-template-columns: none;
     }
-    .laptop :global(.window) {
+    .laptop :global(.window),
+    .desktop {
       max-width: none;
     }
     .laptop :global(.window:first-of-type) {
       display: block;
     }
-    .laptop :global(.window:last-of-type) {
+    .laptop :global(.window:nth-of-type(2)) {
       display: none;
     }
   }
