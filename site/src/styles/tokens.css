@@ -64,7 +64,9 @@
   --needs-you-ink: light-dark(#7a4d00, #ffbf3d);
   --needs-you-tint: light-dark(#e3d7b9, #3a3222);
   --marker: light-dark(rgb(0 175 255 / 0.3), rgb(0 175 255 / 0.34));
+  /* The star is yellow with a darker line, so its shape stays clear on a light and on a dark button. */
   --star: #ffb800;
+  --star-line: #966000;
   /* The plate that keys stand on: lighter than a key's body in the light theme, darker in the dark one. And the frame of a window. */
   --deck: light-dark(#c2c2bb, #0d0e0f);
   --chrome: light-dark(#34373a, #3a3f44);

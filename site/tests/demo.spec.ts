@@ -14,7 +14,7 @@ test.describe('the demo', () => {
 
   test('has five steps that look like controls, each with its keys or its command', async ({ page }) => {
     await expect(page.locator('[data-step] .name')).toHaveText(STEP_NAMES)
-    await expect(step(page, 4).locator('xpath=..').locator('.key')).toHaveText(['Ctrl', 'F2', 'Enter'])
+    await expect(step(page, 4).locator('xpath=..').locator('.key')).toHaveText(['Ctrl', 'F2', 'Enter', 'Ctrl', 'F1', 'F2', 'F3', 'F4'])
     await expect(step(page, 3).locator('xpath=..').locator('.key')).toHaveText(['↑', 'Enter'])
     await expect(step(page, 5).locator('xpath=..').locator('.key')).toHaveText(['Ctrl', 'F5', 'Ctrl', 'F1'])
     await expect(step(page, 1).locator('xpath=..').locator('.key')).toHaveText(['Enter'])
@@ -156,10 +156,14 @@ test.describe('the demo', () => {
   test('a step shows its console, lights its tab and updates the server', async ({ page }) => {
     await step(page, 4).click()
     await current(page, 4)
-    await expect(tab(page, 2)).toHaveAttribute('data-state', 'here')
+    // The walk through the consoles ends on the fourth; the agent in the second has its answer and works on.
+    await expect(tab(page, 4)).toHaveAttribute('data-state', 'here')
     await expect(tab(page, 1)).toHaveAttribute('data-state', 'running')
-    await expect(page.locator("[data-slot='2']")).toHaveAttribute('data-state', 'here')
-    await expect(page.locator('[data-say]')).toContainText('it works on')
+    await expect(tab(page, 2)).toHaveAttribute('data-state', 'running')
+    await expect(page.locator("[data-slot='4']")).toHaveAttribute('data-state', 'here')
+    await expect(page.locator('[data-say]')).toContainText('walk through them')
+    await expect(screen(page)).toContainText('GET /')
+    await tab(page, 2).click()
     await expect(screen(page)).toContainText('You approved codex to run npm run db:migrate')
     await expect(screen(page)).toContainText('Ask Codex to do anything')
     await step(page, 5).click()

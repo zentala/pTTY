@@ -176,6 +176,9 @@ test('search engines get the name of the site, a PNG icon, and no address of a m
   expect(data.url).toBe(await page.locator('link[rel=canonical]').getAttribute('href'))
   const icon = await request.get((await page.locator('link[rel=icon][type="image/png"]').getAttribute('href'))!)
   expect(icon.headers()['content-type']).toBe('image/png')
+  const manifest = await (await request.get('/site.webmanifest')).json()
+  const icons = ['/favicon.ico', '/ptty.svg', '/apple-touch-icon.png', ...manifest.icons.map(({ src }: { src: string }) => src)]
+  for (const path of icons) expect((await request.get(path)).status(), path).toBe(200)
   await page.goto('/404.html')
   await expect(page.locator('meta[name=robots]')).toHaveAttribute('content', 'noindex')
   await expect(page.locator('link[rel=canonical]')).toHaveCount(0)

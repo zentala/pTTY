@@ -84,7 +84,7 @@ test.describe('the demo in motion', () => {
     await expect.poll(() => count(page), { timeout: 12_000 }).toBeGreaterThan(before + 5)
   })
 
-  test('switching: F2 opens the agent that waits, and Enter answers it', async ({ page }) => {
+  test('switching: F2 opens the agent that waits, Enter answers it, then one key after another opens its console', async ({ page }) => {
     await step(page, 4).click()
     await watch(page)
     await expect(tab(page, 2)).toHaveAttribute('data-state', 'here', { timeout: 10_000 })
@@ -94,10 +94,13 @@ test.describe('the demo in motion', () => {
     // Nobody answers behind the visitor's back: the key goes down and the sentence says who pressed it.
     await expect(page.locator('.steps .say:visible')).toHaveText(tie('The agent asks. You press Enter for yes, and it works on.'))
     await expect(screen(page)).toContainText(FIELD)
+    await expect(tab(page, 4)).toHaveAttribute('data-state', 'here', { timeout: 12_000 })
     await expect(step(page, 4).locator('xpath=..').locator('.key.down')).toHaveCount(0, { timeout: 12_000 })
     const log = await seen(page)
     inOrder(log, ['tab 1', 'down Ctrl', 'down F2', 'tab 2', 'down Enter'])
-    expect(only(log, 'tab')).toEqual(['1', '2'])
+    const walk = log.slice(log.indexOf('down Enter'))
+    for (const n of [1, 2, 3, 4]) expect(walk, `the key of console ${n} goes down`).toContain(`down F${n}`)
+    expect(only(log, 'tab')).toEqual(['1', '2', '1', '2', '3', '4'])
   })
 
   test('the last step wakes a console, then rests on console 1 and the upgrade that still runs', async ({ page }) => {

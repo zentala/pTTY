@@ -86,9 +86,7 @@ const Tag = href ? 'a' : 'button'
     transition:
       translate 0.2s var(--ease),
       scale 0.2s var(--ease),
-      rotate 0.2s var(--ease),
-      fill 0.14s,
-      color 0.14s;
+      rotate 0.2s var(--ease);
   }
   .button:hover,
   .button[data-look='hover'] {
@@ -110,10 +108,10 @@ const Tag = href ? 'a' : 'button'
   .button:is(:hover, [data-look='hover']) .icon-replay {
     rotate: -50deg;
   }
-  /* The star and its line become one yellow shape. */
-  .button:is(:hover, [data-look='hover']) .icon-star {
+  /* The star is yellow at rest too, inside a darker line that stays visible. */
+  .button .icon-star {
     fill: var(--star);
-    color: var(--star);
+    color: var(--star-line);
   }
   /* Pressed: down on its edge, a tone darker. */
   .button:active,
@@ -138,7 +136,6 @@ const Tag = href ? 'a' : 'button'
     scale: none;
     translate: none;
     rotate: none;
-    fill: none;
   }
   /* Joined: the group has the corners of one button, and neighbours share a line. */
   .joined {
