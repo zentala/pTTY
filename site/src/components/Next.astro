@@ -1,5 +1,5 @@
 ---
-/** The quiet end of every page: where to go next. Flat cards, on a ground of their own. */
+/** The quiet end of every page: where to go next. Each card carries its icon twice: small beside the name, large and faint behind. */
 import { PAGES } from '../lib/links'
 import Band from './Band.astro'
 import Card from './Card.astro'
@@ -11,7 +11,7 @@ const pages = PAGES.filter(({ href }) => href !== Astro.url.pathname)
 <Band class="next">
   <h2 class="with-icon"><Icon name="next" />Next</h2>
   <nav class="cards" data-cards={pages.length} aria-label="More about pTTY">
-    {pages.map(({ href, name, icon, line }) => <Card href={href} icon={icon} title={name}><span class="line">{line}</span></Card>)}
+    {pages.map(({ href, name, icon, line }) => <Card href={href} icon={icon} ghost={icon} title={name}><span class="line">{line}</span></Card>)}
   </nav>
 </Band>
 
@@ -27,7 +27,10 @@ const pages = PAGES.filter(({ href }) => href !== Astro.url.pathname)
   }
   .cards {
     display: grid;
-    gap: 0.75rem;
+    gap: 0.875rem 0.75rem;
+  }
+  .cards :global(.card) {
+    min-height: 6.5rem;
   }
   /* Three cards or four: never a row with one card left over. */
   @media (min-width: 30rem) {

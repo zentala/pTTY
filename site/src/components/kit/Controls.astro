@@ -1,53 +1,29 @@
 ---
-/** Kit: the controls. Button, Card, Command, Logo and the icon set. */
+/** Kit: Card, Command, AgentLine, Logo and the icon set. The button has its own file: Buttons.astro. */
 import { ICON_NAMES } from '../../lib/icons'
 import { AGENT_INSTALL, CONNECT, INSTALL, PAGES } from '../../lib/links'
 import AgentLine from '../AgentLine.astro'
-import Button from '../Button.astro'
 import Card from '../Card.astro'
 import Command from '../Command.astro'
 import Icon from '../Icon.astro'
 import Logo from '../Logo.astro'
 import Spec from './Spec.astro'
-import States from './States.astro'
 
-const LOOKS = ['rest', 'hover', 'focus', 'pressed', 'disabled']
 const [install, use] = PAGES
 ---
 
-<Spec name="Button" file="src/components/Button.astro">
-  <Fragment slot="note">One height, one radius, one thin line. Under the pointer the line turns cyan. The filled one is the main action of its place. Joined buttons share their inner lines.</Fragment>
-  <States rows={LOOKS}>
-    {
-      (look: string) => (
-        <>
-          <Button data-look={look} disabled={look === 'disabled'}>Next</Button>
-          <Button icon="copy" data-look={look} disabled={look === 'disabled'}>Copy</Button>
-          <Button icon="star" primary data-look={look} disabled={look === 'disabled'}>Star</Button>
-          <Button icon="play" label="Play" data-look={look} disabled={look === 'disabled'} />
-        </>
-      )
-    }
-  </States>
-  <p><Button href="/install/" icon="install">A link looks the same</Button></p>
-  <p>
-    <span class="joined" role="group" aria-label="Joined buttons">
-      <Button icon="back" label="Back" /><Button icon="play">Play</Button><Button icon="forward" label="Next" />
-    </span>
-  </p>
-</Spec>
-
 <Spec name="Card" file="src/components/Card.astro">
-  <Fragment slot="note">Flat: one surface, one line. As a link, the line turns cyan under the pointer.</Fragment>
+  <Fragment slot="note">A darker, half transparent ground. As a link it has a low edge and an arrow; under the pointer its tone, its icons and the arrow answer, and pressed it goes down.</Fragment>
   <div class="cards">
-    <Card href={install!.href} icon={install!.icon} title={install!.name}>{install!.line}</Card>
-    <Card href={use!.href} icon={use!.icon} title={use!.name} data-look="hover">{use!.line} (hover)</Card>
+    <Card href={install!.href} icon={install!.icon} ghost={install!.icon} title={install!.name}>{install!.line}</Card>
+    <Card href={use!.href} icon={use!.icon} ghost={use!.icon} title={use!.name} data-look="hover">{use!.line} (hover)</Card>
+    <Card href={use!.href} icon={use!.icon} ghost={use!.icon} title={use!.name} data-look="pressed">{use!.line} (pressed)</Card>
     <Card title="Not a link">A card can hold anything.</Card>
   </div>
 </Spec>
 
 <Spec name="Command" file="src/components/Command.astro">
-  <Fragment slot="note">The terminal's black in both themes. Copy sits in the same box.</Fragment>
+  <Fragment slot="note">A terminal line, black in both themes. The <code>$</code> is drawn, so it is never copied. Copy is the right end of the row at every width; in a narrow box it shows only its icon.</Fragment>
   <Command text={CONNECT} label="Connect command" />
   <Command text={INSTALL} label="Install command" say="Run this on your server:" />
 </Spec>
@@ -58,7 +34,7 @@ const [install, use] = PAGES
 </Spec>
 
 <Spec name="Logo" file="src/components/Logo.astro">
-  <Fragment slot="note">The icon of pTTY's own status bar and the name. Under the pointer the icon turns cyan. No underline.</Fragment>
+  <Fragment slot="note">The icon of pTTY's own status bar and the name. Under the pointer both take the colour of the console you are in. No underline.</Fragment>
   <Logo />
 </Spec>
 
