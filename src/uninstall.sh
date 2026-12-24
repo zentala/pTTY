@@ -1,7 +1,8 @@
 #!/bin/bash
-# pTTY uninstaller, `ptty uninstall` and `uninstall-console`. Removes what the installer made and nothing else, and says
-# what it kept. When it stops half way, run it again: the console it runs in, its
-# own files and the commands that start it go last.
+# pTTY uninstaller, run by `ptty uninstall --yes` and `uninstall-console`. Removes
+# what the installer made and nothing else, and says what it kept. When it stops half
+# way, run it again: the console it runs in, its own files and the commands that
+# start it go last.
 
 INSTALL_DIR="$HOME/.tmux-persistent-console"
 UNIT="$HOME/.config/systemd/user/tmux-console.service"

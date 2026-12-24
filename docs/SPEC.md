@@ -149,8 +149,8 @@ keeps running, and a note on your own terminal says how to come back:
 - Setup switches on lingering, with sudo if it must, so that the service starts without
   a login. Uninstall switches it off again unless something else needs it.
 - `--update` keeps your choice of `--no-systemd`. A plain install sets up the service.
-- `ptty uninstall` ends the consoles, removes what the installer made and lists what it
-  kept. It asks nothing and takes no arguments. It does not remove tmux, fzf or your
+- `ptty uninstall --yes` ends the consoles, removes what the installer made and lists what
+  it kept. Without `--yes` it removes nothing and says what it would do. It does not remove tmux, fzf or your
   settings in `~/.config/ptty/config`. When it was stopped, run it again.
 - A new install shows an icon and asks whether you see it. When nobody can answer, icons
   stay off. An upgrade from a version that always had icons keeps them. `--icons on|off`

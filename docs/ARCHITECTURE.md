@@ -102,7 +102,7 @@ replaced or deleted. 0.2.1 kept no such list, so `install.sh` holds its hashes. 
 written with `put_file`: a temporary file next to the target, then a rename. Only the
 shell start files are written in place, with a copy beside them until that is done.
 
-`ptty uninstall` starts `uninstall.sh` before it loads a library. The uninstaller deletes
+`ptty uninstall --yes` starts `uninstall.sh` before it loads a library. The uninstaller deletes
 `ptty`, itself and its libraries last, so after a stop halfway the same command goes on.
 
 How a release is made:

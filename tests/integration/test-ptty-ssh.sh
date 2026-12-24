@@ -182,7 +182,7 @@ login_checks testuser .profile
 login_checks zshuser .zprofile
 broken_login_checks
 for user in testuser zshuser; do as "$user" ptty set login off > /dev/null; done
-show_as zshuser ptty uninstall > "$WORK/said"
+show_as zshuser ptty uninstall --yes > "$WORK/said"
 cat "$WORK/said"
 check "ptty uninstall works without a terminal" "1 1" "$(grep -c '^pTTY is removed' "$WORK/said") $(grep -c '^(exit 0)' "$WORK/said")"
 check "ptty uninstall leaves no console and no file" "0 no" "$(on_server "su - zshuser -c 'tmux list-sessions 2> /dev/null' | grep -c '^console-'; [ -e ~zshuser/.tmux-persistent-console ] && echo yes || echo no" | paste -sd' ')"

@@ -39,7 +39,7 @@ States: `needs-you`, `running`, `idle`, `asleep`. Exit codes: 0 ok, 1 failure,
 4. After exit code 124 the program still runs. Read the console, then wait again.
 5. `ptty reset N --yes` stops everything in that console. Use it only on a
    console you own.
-6. `ptty uninstall` ends all ten consoles and removes pTTY, without a question. Run it only
+6. `ptty uninstall --yes` ends all ten consoles and removes pTTY. Run it only
    when the person asked for exactly that.
 
 ## Make your own console turn amber

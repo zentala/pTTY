@@ -19,18 +19,18 @@ test_a_home_with_own_files_is_as_it_was() {
 }
 
 test_ptty_uninstall_does_the_same() {
-    UNINSTALL="ptty uninstall"
+    UNINSTALL="ptty uninstall --yes"
     user_home
     echo "echo my own" > "$HOME/bin/ptty"
     snapshot > "$WORK/before"
     install "$SRC"
     local command
-    for command in "ptty uninstall" uninstall-console; do
+    for command in "ptty uninstall" "ptty uninstall --help" "uninstall-console --help"; do
         # shellcheck disable=SC2086
-        "$HOME"/bin/$command --help > "$WORK/uninstall.log" 2>&1
-        [ $? = 2 ] || fail "$command --help did not end with 2"
+        "$HOME"/bin/$command > "$WORK/uninstall.log" 2>&1
+        [ $? = 2 ] || fail "$command did not end with 2"
         says "Nothing is removed"
-        [ "$(consoles)" = 4 ] || fail "$command --help closed consoles"
+        [ "$(consoles)" = 4 ] || fail "$command closed consoles"
     done
     uninstall
     says "pTTY is removed"
@@ -156,7 +156,7 @@ test_a_second_own_ptty_is_kept_too() {
 }
 
 test_from_inside_a_console() { ends_its_own_console "~/bin/uninstall-console"; }
-test_ptty_uninstall_from_inside_a_console() { ends_its_own_console "ptty uninstall"; }
+test_ptty_uninstall_from_inside_a_console() { ends_its_own_console "ptty uninstall --yes"; }
 ends_its_own_console() { # <command>
     user_home
     printf '. ~/.bashrc\n' > "$HOME/.bash_profile"
@@ -182,7 +182,7 @@ test_it_can_stop_anywhere_and_run_again() { stops_anywhere; }
 
 # The same command goes on. Only just before the last step ptty is gone already.
 test_ptty_uninstall_can_stop_anywhere_and_run_again() {
-    UNINSTALL="ptty uninstall"
+    UNINSTALL="ptty uninstall --yes"
     stops_anywhere
     [ "$gone" -le 1 ] || fail "ptty was missing after $gone stops, uninstall-console was not"
 }
@@ -205,7 +205,7 @@ stops_anywhere() {
         # shellcheck disable=SC2086
         ! { "$HOME"/bin/$UNINSTALL > "$WORK/uninstall.log" 2>&1; } 2>/dev/null || break
         : > "$STOP_AT"
-        if [ -e "$HOME/bin/${UNINSTALL% *}" ]; then uninstall
+        if [ -e "$HOME/bin/${UNINSTALL%% *}" ]; then uninstall
         elif [ -e "$HOME/bin/uninstall-console" ]; then gone=$((gone + 1)); UNINSTALL=uninstall-console uninstall; fi
         rmdir "${DIR:?}/lib" "${DIR:?}" 2>/dev/null   # stopped after the last file
         same_as_before

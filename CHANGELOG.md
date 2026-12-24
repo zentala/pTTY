@@ -45,7 +45,8 @@ versioning is [SemVer](https://semver.org/).
 - `console-help` shows the help of `Ctrl+F12` in any shell.
 
 ### Changed
-- `ptty uninstall` removes pTTY. `uninstall-console` still works and does the same.
+- `ptty uninstall --yes` removes pTTY; without `--yes` it only says what it would do.
+  `uninstall-console` still works and does the same.
 - Uninstalling gives your home directory back as it was: your own tmux config
   returns, and the files, folders and commands of pTTY are gone. It lists what it
   kept: your `~/.config/ptty/config`, tmux, fzf, and files it does not know. You can

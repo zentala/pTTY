@@ -4,7 +4,7 @@
 INNER=default   # the socket install.sh uses, in the private TMUX_TMPDIR of this case
 DIR="$HOME/.tmux-persistent-console"
 
-UNINSTALL=uninstall-console   # or "ptty uninstall"
+UNINSTALL=uninstall-console   # or "ptty uninstall --yes"
 
 uninstall() {
     # shellcheck disable=SC2086
