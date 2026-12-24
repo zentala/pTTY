@@ -5,6 +5,14 @@
 
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
+# Before the libraries: it has to run again when it was stopped after deleting them.
+if [ "${1:-}" = uninstall ]; then
+    [ "${*:2}" != --yes ] || exec bash "$DIR/uninstall.sh"
+    echo "ptty: uninstall ends every console and removes pTTY. Nothing is removed yet." >&2
+    echo "To do it, run: ptty uninstall --yes" >&2
+    exit 2
+fi
+
 # A plain `ssh host ptty` often has no locale, and tmux then prints _ for
 # every character outside ASCII.
 case "${LC_ALL:-${LC_CTYPE:-${LANG:-}}}" in
@@ -53,6 +61,7 @@ ptty - see and drive consoles 1-10, here or over ssh
   ptty reset N --yes        stop everything in N, open a clean shell
   ptty set [NAME VALUE]     settings: login, icons, awake, updates
   ptty update [--check]     install the newest version, or only look for one
+  ptty uninstall --yes      end every console, remove pTTY
   ptty doctor | version | help
 
 N: 1-10, f5, console-5 or the name of another tmux session.
@@ -61,7 +70,6 @@ Exit codes: 0 ok, 1 failure, 2 wrong usage, 3 console asleep, 124 timeout.
 
   ssh HOST ptty send 5 npm test
   ssh HOST ptty read 5 --new
-  ssh -t HOST ptty 5
 HELP
 }
 
@@ -107,7 +115,7 @@ main() {
         reset)               cmd_reset "$@" ;;
         set)                 cmd_set "$@" ;;
         update)              cmd_update "$@" ;;
-        doctor)              exec bash "$DIR/doctor.sh" ;;
+        doctor)              exec bash "$DIR/doctor.sh" "$@" ;;
         version|--version|-V) cmd_version ;;
         help|--help|-h)      cmd_help ;;
         *)                   usage_error "unknown command '$command'." ;;

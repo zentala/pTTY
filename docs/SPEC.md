@@ -58,7 +58,8 @@ The [README](../README.md#usage) lists the keys. Rules behind them:
 - With `icons on` the logo, Menu and Help are icons, and from 93 columns up every tab has
   one, asleep or not. That is the width where all of them fit. Icons go before program
   names: at 205 columns both fit, with ten busy tabs and a user and host of 20 characters.
-  With `icons off` there is no character that needs a special font.
+  With `icons off`, and always below 70 columns, no character on the bar, in the manager or
+  in the help needs a special font: a phone has none, and the setting is one for the server.
 
 ## Manager (`Ctrl+F11`)
 
@@ -122,7 +123,7 @@ written by hand counts for login after the next install or update.
 - Opening the help starts the same check in the background when the last one is more than
   a day old. The help does not wait for it. When the last answer was a newer version, the
   last line of the help says `New version: ptty update`.
-- `ptty-doctor` checks too. No answer is a hint, not a problem.
+- `ptty doctor` checks too. No answer is a hint, not a problem.
 - The check reads `install.sh` from the `main` branch on GitHub and sends nothing about the
   user. With `updates off` only `ptty update` and `ptty update --check` ask.
 
@@ -135,7 +136,7 @@ keeps running, and a note on your own terminal says how to come back:
 ## From a script or another machine
 
 `ptty` lists, reads, types into and waits for consoles:
-[pTTY for agents and scripts](agents.md).
+[pTTY for agents and scripts](AGENTS.md).
 
 ## Install and uninstall
 
@@ -148,12 +149,15 @@ keeps running, and a note on your own terminal says how to come back:
 - Setup switches on lingering, with sudo if it must, so that the service starts without
   a login. Uninstall switches it off again unless something else needs it.
 - `--update` keeps your choice of `--no-systemd`. A plain install sets up the service.
-- `uninstall-console` removes what the installer made and lists what it kept. It does
-  not remove tmux, fzf or your settings in `~/.config/ptty/config`.
+- `ptty uninstall --yes` ends the consoles, removes what the installer made and lists what
+  it kept. Without `--yes` it removes nothing and says what it would do. It does not remove
+  tmux, fzf or your settings in `~/.config/ptty/config`. When it was stopped, finish with
+  `~/bin/uninstall-console`.
 - A new install shows an icon and asks whether you see it. When nobody can answer, icons
   stay off. An upgrade from a version that always had icons keeps them. `--icons on|off`
   decides without a question.
-- `ptty-doctor` checks the install and prints a command for each problem.
+- `ptty doctor` checks the install and prints a command for each problem. `ptty-doctor` is
+  the same, for when `ptty` itself does not start.
 
 ## Out of scope
 

@@ -18,6 +18,36 @@ test_a_home_with_own_files_is_as_it_was() {
     [ "$(consoles)" = 0 ] || fail "consoles are still running"
 }
 
+test_ptty_uninstall_does_the_same() {
+    UNINSTALL="ptty uninstall --yes"
+    user_home
+    echo "echo my own" > "$HOME/bin/ptty"
+    snapshot > "$WORK/before"
+    install "$SRC"
+    local command
+    for command in "ptty uninstall" "ptty uninstall --help" "uninstall-console --help"; do
+        # shellcheck disable=SC2086
+        "$HOME"/bin/$command > "$WORK/uninstall.log" 2>&1
+        [ $? = 2 ] || fail "$command did not end with 2"
+        says "Nothing is removed"
+        [ "$(consoles)" = 4 ] || fail "$command closed consoles"
+    done
+    uninstall
+    says "pTTY is removed"
+    same_as_before
+    [ "$(consoles)" = 0 ] || fail "consoles are still running"
+}
+
+# As when the connection drops: nobody reads the output any more.
+test_it_goes_on_when_its_output_closes() {
+    user_home
+    snapshot > "$WORK/before"
+    install "$SRC"
+    "$HOME/bin/ptty" uninstall --yes 2> /dev/null | head -1 > "$WORK/uninstall.log"
+    same_as_before
+    [ "$(consoles)" = 0 ] || fail "consoles are still running"
+}
+
 test_an_empty_home_is_as_it_was() {
     snapshot > "$WORK/before"
     install "$SRC"; uninstall
@@ -135,13 +165,15 @@ test_a_second_own_ptty_is_kept_too() {
     says "ptty.before-ptty-"
 }
 
-test_from_inside_a_console() {
+test_from_inside_a_console() { ends_its_own_console "~/bin/uninstall-console"; }
+test_ptty_uninstall_from_inside_a_console() { ends_its_own_console "ptty uninstall --yes"; }
+ends_its_own_console() { # <command>
     user_home
     printf '. ~/.bashrc\n' > "$HOME/.bash_profile"
     snapshot > "$WORK/before"
     install "$SRC"
     attach a 120x30 2
-    run_here "unset HISTFILE; ~/bin/uninstall-console"
+    run_here "unset HISTFILE; $1"
     expect "the consoles are gone" eval '[ "$(consoles)" = 0 ]'
     echo "ran inside console-2" > "$WORK/uninstall.log"
     same_as_before
@@ -156,8 +188,17 @@ test_other_tmux_sessions_stay() {
 
 # Kills the uninstaller at its first, second, third... call of rm, mv or rmdir and
 # runs it again.
-test_it_can_stop_anywhere_and_run_again() {
+test_it_can_stop_anywhere_and_run_again() { stops_anywhere; }
+
+# The same command goes on. Only just before the last step ptty is gone already.
+test_ptty_uninstall_can_stop_anywhere_and_run_again() {
+    UNINSTALL="ptty uninstall --yes"
+    stops_anywhere
+    [ "$gone" -le 1 ] || fail "ptty was missing after $gone stops, uninstall-console was not"
+}
+stops_anywhere() {
     local real name n=0
+    gone=0
     user_home
     for name in rm mv rmdir; do
         real=$(command -v "$name")
@@ -171,9 +212,11 @@ test_it_can_stop_anywhere_and_run_again() {
     while [ $((n += 1)) ]; do
         install "$SRC"
         echo "$n" > "$STOP_AT"
-        ! { "$HOME/bin/uninstall-console" > "$WORK/uninstall.log" 2>&1; } 2>/dev/null || break
+        # shellcheck disable=SC2086
+        ! { "$HOME"/bin/$UNINSTALL > "$WORK/uninstall.log" 2>&1; } 2>/dev/null || break
         : > "$STOP_AT"
-        [ ! -e "$HOME/bin/uninstall-console" ] || uninstall
+        if [ -e "$HOME/bin/${UNINSTALL%% *}" ]; then uninstall
+        elif [ -e "$HOME/bin/uninstall-console" ]; then gone=$((gone + 1)); UNINSTALL=uninstall-console uninstall; fi
         rmdir "${DIR:?}/lib" "${DIR:?}" 2>/dev/null   # stopped after the last file
         same_as_before
     done

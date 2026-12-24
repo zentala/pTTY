@@ -14,7 +14,7 @@ const REPO_FILE = /(?:\/blob\/main\/|raw\.githubusercontent\.com\/zentala\/pTTY\
  * Files the pages link to that reach `main` only with the release that ships this site.
  * Until then their links answer 404 on GitHub. Take a file off the list once it is on `main`.
  */
-const AFTER_RELEASE = ['docs/agents.md', 'docs/install-for-agents.md', 'skills/ptty/SKILL.md']
+const AFTER_RELEASE = ['docs/AGENTS.md', 'docs/install-for-agents.md', 'skills/ptty/SKILL.md']
 
 /** Whether `main` on GitHub already has the file; undefined where git does not know `origin/main`. */
 function onMain(path: string) {
@@ -143,7 +143,7 @@ test('the list of files that wait for the release is exact', async ({ page }) =>
 
 test('the guide for agents is linked by what it is, not by its file name', async ({ page }) => {
   await page.goto('/agents/')
-  const guide = page.locator('a[href$="/docs/agents.md"]')
+  const guide = page.locator('a[href$="/docs/AGENTS.md"]')
   await expect(guide).toHaveText('Guide for agents')
   const names = await page.locator('main a').evaluateAll((all) => all.map((a) => a.textContent!.trim()))
   expect(names.filter((name) => /^\S+\.md$/.test(name))).toEqual([])

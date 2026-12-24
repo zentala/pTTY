@@ -1,12 +1,13 @@
 #!/bin/bash
-# pTTY uninstaller. Removes what the installer made and nothing else, and says
-# what it kept. When it stops half way, run it again: the console it runs in, its
-# own files and the command that starts it go last.
+# pTTY uninstaller, run by `ptty uninstall --yes` and `uninstall-console`. Removes
+# what the installer made and nothing else, and says what it kept. When it stops half
+# way, run it again: the console it runs in, its own files and the commands that
+# start it go last.
 
 INSTALL_DIR="$HOME/.tmux-persistent-console"
 UNIT="$HOME/.config/systemd/user/tmux-console.service"
 # This script needs these until the end.
-OWN_FILES=(uninstall.sh lib/changed-files.sh lib/tmux-conf.sh lib/rc-files.sh lib/commands.sh)
+OWN_FILES=(ptty uninstall.sh lib/changed-files.sh lib/tmux-conf.sh lib/rc-files.sh lib/commands.sh)
 KEPT=()
 
 LIB="$(dirname "${BASH_SOURCE[0]}")/lib"
@@ -88,7 +89,8 @@ remove_empty_folders() {
 
 main() {
     local entry made last
-    trap '' HUP # goes on when the terminal closes
+    [ $# -eq 0 ] || { echo "uninstall takes no arguments. Nothing is removed." >&2; exit 2; }
+    trap '' HUP PIPE # goes on when the terminal or the ssh connection closes
     echo "Removing pTTY. Programs in the consoles will end."
     if ! keep_changed_files || ! keep_changed_commands || ! keep_changed_tmux_conf; then
         echo "No copy of your changes could be made. Nothing is removed. Is the disk full?"
@@ -102,7 +104,7 @@ main() {
     # The installer made it for the icons, and there is nothing else in it.
     ! grep -qxF ~/.config/ptty/config <<< "$made" || grep -qsv '^PTTY_ICONS=' ~/.config/ptty/config || rm -f ~/.config/ptty/config
     for entry in $PTTY_COMMANDS; do
-        [ "${entry%:*}" = uninstall-console ] || remove_command "${entry%:*}"
+        case "${entry%:*}" in ptty|uninstall-console) ;; *) remove_command "${entry%:*}" ;; esac
     done
     echo "   ✓ Removed the commands from ~/bin"
     # What `ptty read --new` remembers holds terminal content.
@@ -110,6 +112,8 @@ main() {
     restore_lingering
 
     remove_files
+    # Before the last step, because the user's own ptty may have to come back.
+    remove_command ptty
     last=("${OWN_FILES[@]/#/$INSTALL_DIR/}" "$INSTALL_DIR"/.{files,made,own-conf})
     ! is_ptty_command ~/bin/uninstall-console || last+=(~/bin/uninstall-console)
     rm -f "${last[@]}"
@@ -125,5 +129,5 @@ main() {
     [ -z "$OWN_CONSOLE" ] || tmux kill-session -t "=$OWN_CONSOLE"
 }
 
-main
+main "$@"
 exit

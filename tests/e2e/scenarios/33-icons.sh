@@ -22,6 +22,37 @@ test_off_has_only_plain_characters() {
     done
 }
 
+# A phone has no Nerd Font, and `icons on` is one setting for the whole server.
+no_icon() { # <where>
+    not has_private_character "$(screen)" || fail "an icon $1: $(screen)"
+}
+test_no_icon_under_70_columns() {
+    icons on
+    start_ptty 70x30
+    expect "at 70 columns the logo is an icon" bar_has "$ICON pTTY"
+    local width
+    for width in 40 48 69; do
+        attach "w$width" "${width}x40"
+        expect "the bar has Menu and Help at $width columns" eval 'bar_has " ≡ " && bar_has " ?"'
+        no_icon "at $width columns"
+        key C-F11
+        expect "the manager opens" manager_lists 10
+        no_icon "in the manager at $width columns"
+        key Esc
+        expect "the manager closes" not manager_lists 10
+        key C-F12
+        expect "the help opens" sees "SWITCH"
+        no_icon "in the help at $width columns"
+        type_text q
+        expect "the help closes" not sees "SWITCH"
+        key Prefix; type_text R
+        expect "the reset asks" sees "Keep it"
+        no_icon "in the reset question at $width columns"
+        key Esc
+        expect "the question closes" not sees "Keep it"
+    done
+}
+
 complete() { bar_has " F1 " && bar_has "F10 " && bar_has "F11 Menu" && bar_has "F12 Help"; }
 
 # Ten busy tabs, F10 among them, so nothing is left to hide behind.

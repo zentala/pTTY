@@ -170,7 +170,7 @@ ssh HOST ptty send 5 "'make deploy; printf \"\\a\"'"
 
 The last text each reader saw, in `~/.local/state/ptty/<reader>/<session>`
 (or under `$XDG_STATE_HOME`). It is terminal content, so only you can read the
-files. Delete the folder to make all readers start over. `uninstall-console`
+files. Delete the folder to make all readers start over. `ptty uninstall`
 removes it.
 
 ## `ptty: command not found` over ssh

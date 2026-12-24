@@ -15,7 +15,7 @@ versioning is [SemVer](https://semver.org/).
 - `ptty set awake N`: how many consoles start by themselves, 1 to 10. `ptty set` shows all
   settings. They are kept in `~/.config/ptty/config`.
 - `ptty update` installs a new version, and `ptty update --check` says whether there is one.
-  The help (F12) and `ptty-doctor` say it too. The help asks GitHub once a day at most, in
+  The help (F12) and `ptty doctor` say it too. The help asks GitHub once a day at most, in
   the background, and sends nothing about you; `ptty set updates off` stops that.
 - `ptty` without arguments opens the console you used last, and `ptty 3` opens console 3.
 - [Instructions for an agent](docs/install-for-agents.md) that installs pTTY for you.
@@ -25,7 +25,7 @@ versioning is [SemVer](https://semver.org/).
 - The `ptty` command: `list`, `read`, `send`, `wait`, `open` and `reset` a
   console from a shell, a script or another machine over plain ssh, without
   staying attached. `ptty read 5 --new` prints only what is new since your last
-  read. See [docs/agents.md](docs/agents.md).
+  read. See [docs/AGENTS.md](docs/AGENTS.md).
 - The installer puts `~/bin` on `PATH` for shells that are not interactive too
   (top of `~/.bashrc`, `~/.zshenv`), so `ssh host ptty list` finds the command.
 - Mouse support on the status bar: click a tab to open that console, click
@@ -37,18 +37,22 @@ versioning is [SemVer](https://semver.org/).
 - A closed console starts again when you press its key, click its tab or pick it
   in the manager. Before, the key did nothing.
 
-- `ptty-doctor` checks every installed file, the commands, your tmux config, the
+- `ptty doctor` checks every installed file, the commands, your tmux config, the
   service, the consoles that run, the keys the running tmux knows, the versions of
   tmux and fzf, and whether your AI programs ring the bell. It prints a command that
-  fixes each problem. `ptty-doctor --markdown` is for an issue on GitHub.
+  fixes each problem. `ptty doctor --markdown` is for an issue on GitHub.
+  `ptty-doctor` still works, also when `ptty` itself does not start.
 - `console-help` shows the help of `Ctrl+F12` in any shell.
 
 ### Changed
-- `uninstall-console` gives your home directory back as it was: your own tmux config
+- `ptty uninstall --yes` removes pTTY; without `--yes` it only says what it would do.
+  `uninstall-console` still works and does the same.
+- Uninstalling gives your home directory back as it was: your own tmux config
   returns, and the files, folders and commands of pTTY are gone. It lists what it
   kept: your `~/.config/ptty/config`, tmux, fzf, and files it does not know. You can
   run it again when it was interrupted. It says how many consoles it closed, and when
-  consoles may still run on another tmux server.
+  consoles may still run on another tmux server. With an argument, such as `--help`, it
+  removes nothing.
 - Files of pTTY that you changed are no longer lost on an upgrade or uninstall: a copy
   is kept as `<file>.changed-<date>`, and you are told its name. After a version older
   than 0.2.1 you get such copies of files you did not change too.
