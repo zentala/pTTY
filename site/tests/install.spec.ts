@@ -19,6 +19,22 @@ test('the update is `ptty update`, and the installer line is the second way', as
   await expect(page.locator('.update')).toContainText('sends nothing about you')
 })
 
+test('the steps are numbered, and the second says where you stand', async ({ page }) => {
+  await page.goto('/install/')
+  await expect(page.locator('ol.steps > li > h2')).toHaveText(['Install on the server', 'Connect from your computer', /Make it shorter/, /Icons/])
+  await expect(page.locator('ol.steps > li > h2 svg.icon')).toHaveCount(0)
+  const care = await page.locator('#care [data-copy]').evaluateAll((all) => all.map((button) => button.getAttribute('data-copy')))
+  expect(care).toEqual(expect.arrayContaining(['ptty doctor', 'ptty uninstall --yes']))
+})
+
+test('a command that stands alone has the same width as every other one', async ({ page, viewport }) => {
+  test.skip(viewport!.width < 1000, 'on a phone every command fills the column')
+  await page.goto('/install/')
+  const widths = await page.locator('ol.steps > li > .command, .login > .command, .update > .command').evaluateAll((all) => all.map((box) => Math.round(box.getBoundingClientRect().width)))
+  expect(widths).toHaveLength(5)
+  expect(new Set(widths).size).toBe(1)
+})
+
 test('the login step is optional and says how to get back in', async ({ page }) => {
   await page.goto('/install/')
   const step = page.locator('.steps > li').nth(2)
@@ -30,14 +46,17 @@ test('the login step is optional and says how to get back in', async ({ page }) 
   }
 })
 
-test('the icons step shows the bar without and with icons, each with a label of its own', async ({ page }) => {
+test('the icons step is two panels, each a picture of the bar above its own switch, then a test line', async ({ page }) => {
   await page.goto('/install/')
   const step = page.locator('.steps > li').nth(3)
-  await expect(step.locator('figcaption strong')).toHaveText(['Icons off', 'Icons on'])
-  const gaps = await step.locator('figcaption').evaluateAll((all) =>
-    all.map((caption) => caption.querySelector('span')!.getBoundingClientRect().top - caption.querySelector('strong')!.getBoundingClientRect().bottom),
-  )
-  for (const gap of gaps) expect(gap).toBeGreaterThanOrEqual(0)
+  await expect(step.locator('figcaption')).toHaveText(['Without icons', 'With icons'])
+  const switches = await step.locator('figure [data-copy]').evaluateAll((all) => all.map((button) => button.getAttribute('data-copy')))
+  expect(switches).toEqual(['ptty set icons off', 'ptty set icons on'])
+  await expect(step).toContainText('the setting holds for every device')
+  await expect(step).toContainText(/Under 70\u00a0columns, as on a\s+phone, pTTY shows no icon\./)
+  expect(await step.locator('.test [data-copy]').getAttribute('data-copy')).toBe(String.raw`printf '\U000f08a9\n'`)
+  await expect(step.locator('.test .glyph')).toHaveText('\u{f08a9}')
+  await expect(step.locator('.test')).toContainText('A box or a question mark means: leave icons off')
   const tabs = await step.locator('figure').evaluateAll((all) => all.map((figure) => figure.querySelector('[data-tab="1"]')!.textContent!.trim()))
   expect(tabs[0]).toBe('F1')
   expect(tabs[1]).toMatch(/^\S F1$/u)

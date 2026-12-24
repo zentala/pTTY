@@ -227,12 +227,12 @@ for (const width of WIDTHS) {
   })
 }
 
-test('every heading has an icon, or is the title of its page', async ({ page }) => {
+test('every heading has an icon or the number of its step, or is the title of its page', async ({ page }) => {
   for (const path of PAGES) {
     await page.goto(path)
     const bare = await page
       .locator('main h2:not(.hidden)')
-      .evaluateAll((all) => all.filter((heading) => !heading.querySelector('svg.icon') && !heading.closest('.choose')).map((heading) => heading.textContent))
+      .evaluateAll((all) => all.filter((heading) => !heading.querySelector('svg.icon') && !heading.closest('.choose, ol.steps')).map((heading) => heading.textContent))
     expect(bare, path).toEqual([])
   }
 })

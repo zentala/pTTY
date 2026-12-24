@@ -3,6 +3,7 @@
 import AgentLine from '../components/AgentLine.astro'
 import Command from '../components/Command.astro'
 import Ghost from '../components/Ghost.astro'
+import CommandList from '../components/CommandList.astro'
 import Icon from '../components/Icon.astro'
 import Icons from '../components/install/Icons.astro'
 import Login from '../components/install/Login.astro'
@@ -12,42 +13,50 @@ import Page from '../layouts/Page.astro'
 import { AGENT_INSTALL, CONNECT, doc, INSTALL, UPDATE, UPDATE_BY_INSTALLER } from '../lib/links'
 
 const title = 'Install pTTY: one command on the server'
+/* SOURCE: `ptty set` with no argument, and src/lib/config.sh. */
+const SETTINGS = [
+  { command: 'ptty set', text: 'Shows every setting.' },
+  { command: 'ptty set awake 10', text: 'How many consoles run from the start. The others sleep until you go to them.' },
+  { command: 'ptty set login off', text: 'Back to a normal shell at login.' },
+  { command: 'ptty set icons off', text: 'Plain characters in the bar again.' },
+  { command: 'ptty set updates off', text: 'pTTY stops looking for new versions by itself.' },
+]
 const description =
   'Install pTTY on a Linux server with one command, connect with ssh -t server ptty, and change settings with ptty set. Update with ptty update. How to check and remove it.'
 ---
 
 <Page title={title} description={description}>
-  <Intro title="Install pTTY">One command on the server. Your laptop needs only SSH.</Intro>
+  <Intro title="Install pTTY">One command on the server. Your computer needs only SSH.</Intro>
 
   <section class="wide">
     <ol class="steps">
       <li>
-        <h2 class="with-icon"><Icon name="install" />Install on the server</h2>
+        <h2 class="with-icon">Install on the server</h2>
         <Command text={INSTALL} label="Install command" />
         <p>
-          You need Linux with Bash. The installer adds tmux and fzf when they are missing, which may ask for sudo. If you have
-          tmux, it must be 3.2 or newer. To read the installer first, clone the repository and run
-          <code>bash install.sh --dry-run</code>.
+          It needs Linux with Bash, and adds tmux and fzf when they are missing, which may ask for sudo. A tmux you already have
+          must be 3.2 or newer.
         </p>
+        <p class="small">To see first what it would do, clone the repository and run <code>bash install.sh --dry-run</code>.</p>
         <AgentLine nested icon="agents" title="Or let your agent do it" text={AGENT_INSTALL} label="Line that makes your agent install pTTY">
           {/* SOURCE: docs/install-for-agents.md, steps 2 and 5, and "Tell the person". */}
           It installs pTTY and sets up the bell, so its tab turns amber when it has a question. Then it tells you how to connect.
         </AgentLine>
       </li>
       <li>
-        <h2 class="with-icon"><Icon name="connect" />Connect from your laptop</h2>
+        <h2 class="with-icon">Connect from your computer</h2>
         <Command text={CONNECT} label="Connect command" />
         <p>
-          It opens the console you used last, or console 1 the first time. For another one add its number:
+          It opens the console you used last, or console&nbsp;1 the first time. For another one add its number:
           <code>ptty 3</code>. <code>server</code> is the name or address of your server.
         </p>
       </li>
       <li>
-        <h2 class="with-icon"><Icon name="next" /><span>Make it shorter <span class="optional">(optional)</span></span></h2>
+        <h2 class="with-icon"><span>Make it shorter <span class="optional">(optional)</span></span></h2>
         <Login />
       </li>
       <li>
-        <h2 class="with-icon"><Icon name="here" /><span>Icons <span class="optional">(optional)</span></span></h2>
+        <h2 class="with-icon"><span>Icons <span class="optional">(optional)</span></span></h2>
         <Icons />
       </li>
     </ol>
@@ -57,28 +66,7 @@ const description =
     <Ghost name="settings" />
     <div class="wide">
       <h2 class="with-icon"><Icon name="settings" />Settings</h2>
-      <dl>
-        <div>
-          <dt><code>ptty set</code></dt>
-          <dd>Shows every setting.</dd>
-        </div>
-        <div>
-          <dt><code>ptty set awake 10</code></dt>
-          <dd>How many consoles run from the start. The others sleep until you go to them.</dd>
-        </div>
-        <div>
-          <dt><code>ptty set login off</code></dt>
-          <dd>Back to a normal shell at login.</dd>
-        </div>
-        <div>
-          <dt><code>ptty set icons off</code></dt>
-          <dd>Plain characters in the bar again.</dd>
-        </div>
-        <div>
-          <dt><code>ptty set updates off</code></dt>
-          <dd>pTTY stops looking for new versions by itself.</dd>
-        </div>
-      </dl>
+      <CommandList items={SETTINGS} />
     </div>
   </section>
 
@@ -89,12 +77,10 @@ const description =
       <Command text={UPDATE} label="Update command" />
       <p>Running programs are not touched. To only look for a new version: <code>ptty update --check</code>.</p>
       <p>
-        The help (Ctrl+F12) tells you when a new version is out. For that pTTY downloads one public file from GitHub, once a day
-        at most, and sends nothing about you. <code>ptty doctor</code> asks each time you run it.
-        <code>ptty set updates off</code> stops both.
+        The help (Ctrl+F12) says when a new version is out. For that pTTY reads one public file on GitHub, once a day at most and
+        when you run <code>ptty doctor</code>, and sends nothing about you. <code>ptty set updates off</code> stops it.
       </p>
-      <p class="older">An older pTTY does not have this command. Then use:</p>
-      <Command text={UPDATE_BY_INSTALLER} label="Update command for an older pTTY" />
+      <Command say="An older pTTY has no update command. Then use:" text={UPDATE_BY_INSTALLER} label="Update command for an older pTTY" />
     </div>
     <div>
       <h2 class="with-icon"><Icon name="doctor" />Check</h2>
@@ -152,37 +138,14 @@ const description =
     color: var(--ink-soft);
     font-weight: 400;
   }
-  .older {
-    margin-top: 0.5rem;
-  }
   .steps li > :global(.agent-line) {
     margin-top: 0.5rem;
   }
   .settings {
     padding-block: var(--section);
   }
-  dl {
-    display: grid;
-    gap: 0.25rem;
+  .settings :global(.command-list) {
     margin-top: 1.5rem;
-  }
-  dl > div {
-    display: grid;
-    gap: 0.25rem 1.5rem;
-    padding-block: 0.5rem;
-  }
-  dt code {
-    display: inline-block;
-    padding: 0.375rem 0.75rem;
-    border-radius: 6px;
-    background: var(--screen);
-    color: var(--on-screen);
-  }
-  dd {
-    max-width: 52ch;
-    font-size: var(--size-lead);
-    letter-spacing: -0.012em;
-    line-height: 1.35;
   }
   .care {
     display: grid;
@@ -199,16 +162,14 @@ const description =
     min-height: var(--control);
   }
   @media (min-width: 60.0625rem) {
-    /* The box cannot take its width from its line (it is a size container), so it says what the line needs. */
+    /* One width for every command that stands alone: the longest line of the page fits in it. */
+    .steps,
+    .care {
+      --line: min(100%, 57rem);
+    }
     .steps li > :global(.command),
     .update > :global(.command) {
-      justify-self: start;
-      width: max(26rem, var(--need));
-      max-width: 100%;
-    }
-    dl > div {
-      grid-template-columns: 19rem 1fr;
-      align-items: center;
+      width: var(--line);
     }
     .care {
       grid-template-columns: repeat(2, minmax(0, 1fr));
