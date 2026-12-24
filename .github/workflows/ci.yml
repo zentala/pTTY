@@ -95,7 +95,11 @@ jobs:
   # its performance score jump.
   site:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
     defaults:
       run:
         working-directory: site
@@ -106,7 +110,7 @@ jobs:
           node-version-file: site/.nvmrc
       - run: npm ci
       - run: npm run build
-      - run: npm test
+      - run: npm test -- --shard=${{ matrix.part }}/4
 
   # Refuses changed installed files without a new version.
   release-ready:

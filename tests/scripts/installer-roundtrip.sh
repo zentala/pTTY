@@ -33,6 +33,8 @@ unset CI CONTAINER
 mkdir -p "$UNITS" "$HOME/.config/ptty"
 echo PTTY_UPDATES=off > "$HOME/.config/ptty/config" # a test does not ask GitHub
 [ -e "$HOME/.tmux.conf" ] || echo "set -g status-keys vi" > "$HOME/.tmux.conf"
+# The shells in the consoles save what was typed in them. That file is theirs, not ours.
+touch "$HOME/.bash_history"
 before="$(snapshot)"
 # The service of the first versions, whose folder is gone.
 printf '[Service]\nExecStart=/bin/bash %%h/.vps/sessions/src/setup.sh\n[Install]\nWantedBy=default.target\n' > "$UNITS/$UNIT"
