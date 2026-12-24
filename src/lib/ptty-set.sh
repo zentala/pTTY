@@ -17,6 +17,7 @@ apply_login() { # <on|off>
     local file
     if [ "$1" = off ]; then
         clean_rc_files "${PTTY_LOGIN_FILES[@]}"
+        add_shell_block
         echo "login is off. \`ssh HOST\` opens a normal shell. \`ssh -t HOST ptty\` still opens a console."
         return
     fi

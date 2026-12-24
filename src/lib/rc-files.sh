@@ -20,6 +20,12 @@ export PATH="$HOME/bin:$PATH"
 PTTY_LOGIN_BLOCK='# >>> pTTY login >>>
 case "$-" in *i*) [ ! -f ~/.tmux-persistent-console/login.sh ] || . ~/.tmux-persistent-console/login.sh ;; esac
 # <<< pTTY login <<<'
+# The consoles start login shells. Bash reads .bashrc there only when the login file says so,
+# and without safe-exit.sh `exit` would close the console. sh reads .profile too.
+# shellcheck disable=SC2016
+PTTY_SHELL_BLOCK='# >>> pTTY shell >>>
+case "${BASH_VERSION:+bash}$-" in bash*i*) [ ! -f ~/.tmux-persistent-console/safe-exit.sh ] || . ~/.tmux-persistent-console/safe-exit.sh ;; esac
+# <<< pTTY shell <<<'
 PTTY_LOGIN_FILES=("$HOME/.bash_profile" "$HOME/.bash_login" "$HOME/.profile" "$HOME/.zprofile")
 
 # The file that a login shell of the user reads: bash takes the first that exists.
@@ -40,6 +46,16 @@ add_login_block() {
     file=$(login_file) || return
     note_new "$file"
     add_to_rc_file "$file" bottom "$PTTY_LOGIN_BLOCK"
+}
+
+# For bash whose login file does not read .bashrc, or that has none.
+add_shell_block() {
+    local file
+    [[ "${SHELL:-}" == */bash ]] || return 0
+    file=$(login_file)
+    ! grep -qsE 'bashrc|^# >>> pTTY shell >>>$' "$file" || return 0
+    note_new "$file"
+    add_to_rc_file "$file" bottom "$PTTY_SHELL_BLOCK"
 }
 
 # Sets RC_TEXT. The x keeps the line breaks at the end.
@@ -96,8 +112,8 @@ without_unmarked_blocks() {
 
 # True when a start mark has lost its end mark: the text below it may be the user's.
 has_open_block() {
-    awk '/^# >>> pTTY( path| login)? >>>$/ { bad = bad || open; open = 1 }
-         /^# <<< pTTY( path| login)? <<<$/ { open = 0 }
+    awk '/^# >>> pTTY( path| login| shell)? >>>$/ { bad = bad || open; open = 1 }
+         /^# <<< pTTY( path| login| shell)? <<<$/ { open = 0 }
          END { exit !(bad || open) }'
 }
 
@@ -105,6 +121,7 @@ has_open_block() {
 clean_text() { # <text>
     CLEAN_TEXT=$(sed -e '/^# >>> pTTY path >>>$/,/^# <<< pTTY path <<<$/d' \
         -e '/^# >>> pTTY >>>$/,/^# <<< pTTY <<<$/d' \
+        -e '/^# >>> pTTY shell >>>$/,/^# <<< pTTY shell <<<$/d' \
         -e '/^# >>> pTTY login >>>$/,/^# <<< pTTY login <<<$/d' <<< "${1}x" | without_unmarked_blocks)
     CLEAN_TEXT="${CLEAN_TEXT%x}"
 }

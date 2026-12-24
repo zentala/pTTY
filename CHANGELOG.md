@@ -87,6 +87,8 @@ versioning is [SemVer](https://semver.org/).
 - `Ctrl+B` then `r` resets a console as `Ctrl+B` `R` does. Before, it worked only with Shift.
 - Alt+1 to Alt+6 go to the program. pTTY used them for tmux windows, which it hides.
 - fzf is optional: when it cannot be installed, only the manager is missing.
+- The installer ends with the one line you type on your computer. What you need only later
+  stands under it.
 - Installing on a server where tmux runs with sessions of your own leaves that tmux as it
   is and prints the command that switches it over.
 
@@ -111,7 +113,8 @@ versioning is [SemVer](https://semver.org/).
   lists, and for a user without sudo. It works for root without sudo too.
 - The install stopped half way where systemd is there but does not answer, as in many
   containers and after `su`.
-- `exit` ended the console in zsh when there was no `~/.zshrc`.
+- `exit` ended the console in zsh when there was no `~/.zshrc`, and in bash when the
+  account had no `~/.profile` or `~/.bash_profile`, or one that does not read `~/.bashrc`.
 - On a server without a UTF-8 locale a row of the help was broken.
 - `ptty f5` and `ptty console-5` were refused, though the help named them.
 - `y`, `n` and Esc did nothing in the reset question on machines where the installer
