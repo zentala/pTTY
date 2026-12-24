@@ -54,7 +54,7 @@ class Screen:
         frames.append(self.frame(len(frames)))
         time.sleep(CONNECT_SECONDS)
 
-    def type_connect(self):
+    def type_connect(self, name="typing"):
         """The command typed key by key, one frame a key, then Enter."""
         frames = [self.frame(0)]
         for key in CONNECT:
@@ -62,7 +62,7 @@ class Screen:
             time.sleep(KEY_SECONDS)
             frames.append(self.frame(len(frames)))
         self.enter(frames)
-        self.screens["typing"] = frames
+        self.screens[name] = frames
 
     def recall(self, name):
         """From a prompt: arrow up brings the command back, Enter runs it."""
@@ -111,14 +111,19 @@ class Screen:
         outer("respawn-pane", "-k", "-t", "view", "bash", "--norc")
         self.laptop(remember)
 
-    def drop(self):
-        """The laptop after a lost connection, the way back in, and a terminal that was closed and opened again."""
+    def lost(self):
+        """The laptop's own screen after a lost connection: the command that connected, what ssh said, the prompt."""
         self.lose()
-        # The laptop's own screen is back: the command that connected, what ssh said, the prompt.
         LOST.touch()
         self.press(CONNECT, "Enter")
-        self.still("drop")
         LOST.unlink()
+
+    def drop(self):
+        """The laptop after a lost connection, two ways back in, and a terminal that was closed and opened again."""
+        self.lost()
+        self.still("drop")
+        self.type_connect("retype")
+        self.lost()
         self.recall("again")
         self.lose(remember=True)
         self.recall("fresh")
