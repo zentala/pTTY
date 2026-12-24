@@ -9,8 +9,8 @@ export interface Recording {
   cols: number
   rows: number
   lines: string[]
-  /** The rows of the manager: under the cursor, and of a console that was opened and left. */
-  list: { top: number; here: number[]; seen: number[] }
+  /** The manager as it opens from each of the ten consoles, and the row of a console that was opened and left. */
+  list: { top: number; views: number[][]; seen: number[] }
   screens: Record<string, Frame[]>
 }
 
@@ -24,8 +24,6 @@ export interface Console {
   about: string
 }
 
-/** The agent of console 2 asks. Its question stands until the visitor answers it: nobody answers for them. */
-export const AGENT_ASKS = 'an agent asks before it migrates the database. Enter, or a click on its first answer, says yes'
 export const AGENT_ANSWERED = 'the agent has its yes and works on'
 /** The line of the recorded question that is its first answer. */
 export const AGENT_YES = 'Yes, proceed'
@@ -40,8 +38,8 @@ export const CONSOLES: Console[] = [
   { n: 6, program: 'bash', state: 'idle', about: 'a clean shell' },
   { n: 7, program: 'bash', state: 'idle', about: 'a test run that has finished' },
   { n: 8, program: 'less', state: 'running', about: 'less, reading one of the scripts pTTY is made of' },
-  { n: 9, program: '', state: 'asleep', about: 'it was asleep, and your key started it' },
-  { n: 10, program: '', state: 'asleep', about: 'it was asleep, and your key started it' },
+  { n: 9, program: '', state: 'asleep', about: 'a clean shell' },
+  { n: 10, program: '', state: 'asleep', about: 'a clean shell' },
 ]
 
 /** What a console with only a shell is called. */

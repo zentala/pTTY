@@ -33,7 +33,9 @@ export const squeeze = (text: string) => text.replace(/\s+/g, ' ').trim()
 export const record = (element: Locator) =>
   element.evaluateHandle((node) => {
     const all: string[] = []
-    new MutationObserver(() => all.at(-1) !== node.textContent && all.push(node.textContent!)).observe(node, { childList: true, characterData: true, subtree: true })
+    let last = node.textContent!
+    const note = () => node.textContent !== last && all.push((last = node.textContent!))
+    new MutationObserver(note).observe(node, { childList: true, characterData: true, subtree: true })
     return all
   })
 

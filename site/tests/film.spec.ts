@@ -1,5 +1,6 @@
 /** The demo as a film: every step starts from a cause the visitor can see, and the visitor can take over at any moment. */
 import { expect, test } from '@playwright/test'
+import { STEPS } from '../src/lib/demo'
 import { tie } from '../src/lib/words'
 import { arrive, bar, count, current, demo, openBeforeFilm, RUN_MS, screen, seen, step, tab, watch } from './demo'
 
@@ -21,6 +22,10 @@ const inOrder = (log: string[], wanted: string[]) => {
   expect(places, `${wanted.join(' → ')} in ${log.join(' | ')}`).toEqual([...places].sort((a, b) => a - b))
   expect(Math.min(...places)).toBeGreaterThanOrEqual(0)
 }
+
+/** How far the line that leads to step `n` is drawn. */
+const lineOf = (page: Page, n: number) =>
+  step(page, n).evaluate((button) => getComputedStyle(button.closest('li')!, '::before').backgroundSize)
 
 test.describe('the demo in motion', () => {
   test.beforeEach(async ({ page }) => {
@@ -128,6 +133,38 @@ test.describe('the demo in motion', () => {
     await expect(tab(page, 3)).toHaveAttribute('data-state', 'here')
     await page.waitForTimeout(8000)
     await expect(tab(page, 3)).toHaveAttribute('data-state', 'here')
+  })
+
+  test('Pause holds the film and the upgrade in the middle of a step, and Play goes on from there', async ({ page }) => {
+    await arrive(page)
+    const play = page.locator('[data-play]')
+    await current(page, 2)
+    await expect(screen(page)).toContainText('Broken pipe')
+    await play.click()
+    await expect(play).toHaveAttribute('data-state', 'play')
+    const [picture, packages] = [await screen(page).innerText(), await count(page)]
+    const line = await lineOf(page, 3)
+    await page.waitForTimeout(STEPS[1]!.ms)
+    await current(page, 2)
+    expect(await screen(page).innerText()).toBe(picture)
+    expect(await count(page)).toBe(packages)
+    expect(await lineOf(page, 3)).toBe(line)
+    expect(await demo(page).evaluate((root) => root.getAnimations({ subtree: true }).filter(({ playState }) => playState === 'running').length)).toBe(0)
+    await play.click()
+    await expect(play).toHaveAttribute('data-state', 'pause')
+    await current(page, 3)
+    // Whatever the visitor does instead of Play lets time run again.
+    await play.click()
+    await step(page, 1).click()
+    const before = await count(page)
+    await expect.poll(() => count(page), { timeout: 12_000 }).toBeGreaterThan(before)
+  })
+
+  test('a console opened while another one still wakes up shows its screen', async ({ page }) => {
+    await step(page, 4).click()
+    await tab(page, 7).click()
+    await tab(page, 1).click()
+    expect(await screen(page).innerText()).toContain('Upgrading the system')
   })
 
   test('a tab clicked while a step is about to act stays open', async ({ page }) => {

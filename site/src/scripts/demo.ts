@@ -1,15 +1,18 @@
 /**
  * The guided demo of the first page. Every step is a small film (src/lib/demo.ts,
  * played by stage.ts); the visitor can stop it at any moment by choosing a step,
- * clicking a tab, closing the window or pressing a key. The server's clock never
- * waits for a step.
+ * clicking a tab, closing the window or pressing a key. Only Pause stops its clock.
  */
 import { OPENING_SECOND, STAGE_CONSOLES, STAGE_WIDE_QUERY, STEPS } from '../lib/demo'
 import { LINE } from '../lib/line'
 import { NARROW_COLS, WIDE_COLS, type Recording } from '../lib/screens'
 import { Clock } from './clock'
 import { Consoles } from './consoles'
+import { freeSentence, type Offer } from './free-sentence'
+import { CLICK } from './hands'
 import { Stage } from './stage'
+import { Timeline } from './timeline'
+import { whenSeen } from './when-seen'
 
 const TICK_MS = 400
 /** What a click moves the server's clock by, for a visitor who asked for no motion. */
@@ -17,22 +20,15 @@ const CALM_SKIP_S = 12
 /** How much of the terminal must be in view before the film starts: its upper half, where the command is typed. */
 const SEEN = 0.5
 const MOUSE = 'mouse'
-/** The console whose film is the upgrade. */
 const UPGRADE = '1'
 const CALM = window.matchMedia('(prefers-reduced-motion: reduce)')
-const CLICK = window.matchMedia('(pointer: coarse)').matches ? 'Tap' : 'Click'
 const WIDE = window.matchMedia(STAGE_WIDE_QUERY)
 const LAST = STEPS.length - 1
 
 const root = document.querySelector<HTMLElement>('[data-demo]')!
 const find = <T extends HTMLElement>(selector: string) => root.querySelector<T>(selector)!
 const stepButtons = [...root.querySelectorAll<HTMLButtonElement>('[data-step]')]
-const [playButton, prevButton, nextButton] = ['[data-play]', '[data-prev]', '[data-next]'].map((s) => find<HTMLButtonElement>(s))
-const free = find('[data-free]')
-const ownKeys = find('[data-own-keys]')
-const enterKey = find("[data-own='enter']")
-/** What Enter does for the visitor: run the command on a laptop without a connection, or answer the agent. */
-const ENTER = { connect: 'Enter: run the command', answer: 'Enter: answer yes' }
+const [playButton, prevButton, nextButton] = ['[data-play]', '[data-prev]', '[data-next]'].map((s) => find(s)) as Record<0 | 1 | 2, HTMLButtonElement> & HTMLButtonElement[]
 const say = find('[data-say]')
 
 const recordings = new Map<number, Recording>()
@@ -48,7 +44,10 @@ let playing = false
 let untouched = true
 /** The film starts by itself as soon as its terminal is in view, unless the visitor does something first. */
 let waiting = !CALM.matches
-let runTimer: number | undefined
+/** The automatic run stands still in the middle of a step, until the visitor goes on or does something else. */
+let paused = false
+/** The end of the step that plays in the automatic run. */
+const turn = new Timeline()
 
 /** The stepper and the sentence of step `i`. */
 function mark(i: number) {
@@ -84,7 +83,7 @@ function show(i: number) {
 /** The automatic run: one step after another, once. */
 function run(i: number) {
   show(i)
-  runTimer = window.setTimeout(() => (i < LAST ? run(i + 1) : setPlaying(false)), STEPS[i]!.ms)
+  turn.at(STEPS[i]!.ms, () => (i < LAST ? run(i + 1) : setPlaying(false)))
 }
 
 function setPlaying(now: boolean) {
@@ -92,7 +91,21 @@ function setPlaying(now: boolean) {
   waiting = false
   root.toggleAttribute('data-playing', now)
   playButton.dataset.state = now ? 'pause' : index === LAST && !untouched ? 'replay' : 'play'
-  if (!now) window.clearTimeout(runTimer)
+  if (now) return
+  turn.clear()
+  if (paused) setPaused(false)
+}
+
+/** Pause holds the film, the server's clock and the line of the stepper where they are; Play goes on from there. */
+function setPaused(now: boolean) {
+  paused = now
+  root.toggleAttribute('data-paused', now)
+  playButton.dataset.state = now ? 'play' : playing ? 'pause' : playButton.dataset.state
+  for (const film of [stage.film, turn]) now ? film.pause() : film.resume()
+  if (CALM.matches) return
+  if (now) clock.pause()
+  else clock.play()
+  consoles.paint()
 }
 
 /** The visitor chose a step: the run stops, the film of that step plays. */
@@ -105,14 +118,12 @@ function go(i: number) {
 }
 
 /** The visitor does something of their own: the run stops, a sentence says what they see, and the keys they can press stand under it. */
-function tell(text: string, offer?: keyof typeof ENTER) {
+function tell(text: string, offer?: Offer) {
   root.dataset.exploring = ''
   // No step is on show any more; Play goes on with the one after it.
   stepButtons[index]!.removeAttribute('aria-current')
-  free.textContent = say.textContent = text
-  ownKeys.hidden = !offer
-  ownKeys.dataset.offer = offer
-  if (offer) enterKey.setAttribute('aria-label', ENTER[offer])
+  say.textContent = text
+  freeSentence(root, text, offer)
   playButton.dataset.state = 'play'
 }
 
@@ -142,13 +153,13 @@ function answer() {
 function closeWindow() {
   setPlaying(false)
   stage.close()
-  tell(`You closed the terminal. The server works on. ${CLICK} Terminal to come back.`)
+  tell(`Window closed. The server works on. ${CLICK} Terminal to come back.`)
   find('[data-open]').focus({ preventScroll: true })
 }
 
 function openWindow() {
   stage.reopen()
-  tell('A new terminal on your computer. Arrow up brings the last command back, then Enter connects.', 'connect')
+  tell('A new terminal. Arrow up brings the command back, Enter runs it.', 'connect')
   root.focus({ preventScroll: true })
 }
 
@@ -161,7 +172,8 @@ function ownKey(key: 'up' | 'enter' | 'any') {
   setPlaying(false)
   if (consoles.away === 'typing') return go(0), true
   stage.halt()
-  const said = stage.nudge(key, () => tell(`${LINE.on}. ${consoles.describe(consoles.current)}`, consoles.asking ? 'answer' : undefined))
+  const connected = () => (consoles.asking ? tellConsole(consoles.current) : tell(`${LINE.on}. ${consoles.describe(consoles.current)}`))
+  const said = stage.nudge(key, connected)
   if (said) tell(said, 'connect')
   return said !== null
 }
@@ -170,31 +182,12 @@ async function load() {
   const cols = columns()
   if (!recordings.has(cols)) recordings.set(cols, await (await fetch(`/stage-${cols}.json`)).json())
   consoles.paint()
-  stage.paint()
-}
-
-/** The film starts when the visitor can see the terminal it plays in. */
-function startWhenSeen() {
-  const seen = new IntersectionObserver(
-    ([entry]) => {
-      if (!entry!.isIntersecting) return
-      seen.disconnect()
-      if (!waiting) return
-      setPlaying(true)
-      run(0)
-    },
-    { threshold: SEEN },
-  )
-  seen.observe(find('.desk'))
 }
 
 playButton.addEventListener('click', () => {
-  if (!playing) {
-    setPlaying(true)
-    return run(untouched || index === LAST ? 0 : index + 1)
-  }
-  setPlaying(false)
-  stage.after(index)
+  if (playing) return setPaused(!paused)
+  setPlaying(true)
+  run(untouched || index === LAST ? 0 : index + 1)
 })
 prevButton.addEventListener('click', () => go(index - 1))
 nextButton.addEventListener('click', () => go(index + 1))
@@ -236,7 +229,10 @@ document.addEventListener('keydown', (event) => {
 WIDE.addEventListener('change', load)
 
 mark(0)
-if (!CALM.matches) clock.play()
+// No film: the page rests at the end of the first step, and Play goes on with the second.
+if (CALM.matches) stage.after(0)
+else clock.play()
+untouched = !CALM.matches
 load().then(() => {
   window.setInterval(() => {
     consoles.paintScreen()
@@ -245,5 +241,10 @@ load().then(() => {
   if (!waiting) return
   stage.before(0)
   root.classList.remove('opening')
-  startWhenSeen()
+  // The film starts when the visitor can see the terminal it plays in.
+  whenSeen(find('.desk'), SEEN, () => {
+    if (!waiting) return
+    setPlaying(true)
+    run(0)
+  })
 })

@@ -135,6 +135,11 @@ import Typed from './Typed.astro'
   :global([data-playing]) li:has([aria-current]) + li::before {
     animation: step-fill var(--step-ms, 6s) linear;
   }
+  /* Pause holds everything that moves in the demo, whichever part draws it. */
+  :global([data-paused] *),
+  :global([data-paused] *::before) {
+    animation-play-state: paused !important;
+  }
   @keyframes step-fill {
     from {
       background-size:
@@ -280,6 +285,11 @@ import Typed from './Typed.astro'
     }
   }
   @media (max-width: 43.99rem) {
+    /* The row of the keys stays when there are none: the controls stand at its end, and the sentence must not run under them. */
+    .how[hidden] {
+      display: flex;
+      visibility: hidden;
+    }
     /* On a phone only the current step shows its name; the others are numbers. */
     :global(.js) .step:not([aria-current]) .name {
       display: none;

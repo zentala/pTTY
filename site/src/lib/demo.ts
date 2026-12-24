@@ -116,7 +116,7 @@ export const STEPS: Step[] = [
   },
 ]
 
-const SLEEPER: Omit<Console, 'n'> = { program: '', state: 'asleep', about: 'it was asleep, and you started it' }
+const SLEEPER: Omit<Console, 'n'> = { program: '', state: 'asleep', about: 'a clean shell' }
 
 /** A new server: setup starts four consoles, six sleep. Console 2 has rung the bell. */
 export const STAGE_CONSOLES: Console[] = [

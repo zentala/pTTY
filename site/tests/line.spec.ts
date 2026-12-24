@@ -72,7 +72,7 @@ test.describe('the question in console 2', () => {
   test('stands until the visitor answers, and the page offers the key', async ({ page }) => {
     test.setTimeout(60_000)
     const keys = page.locator('[data-own-keys]')
-    await expect(page.locator('[data-free]')).toContainText('Enter, or a click on its first answer, says yes.')
+    await expect(page.locator('[data-free]')).toContainText('an agent asks. Press Enter, or click its first answer.')
     await expect(keys.locator("[data-own='enter']")).toBeVisible()
     await expect(keys.locator("[data-own='enter']")).toHaveAccessibleName('Enter: answer yes')
     await expect(keys.locator("[data-own='up']")).toBeHidden()

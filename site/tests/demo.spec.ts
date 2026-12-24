@@ -46,13 +46,31 @@ test.describe('the demo', () => {
     await tab(page, 7).click()
     await expect(tab(page, 7)).toHaveAttribute('data-state', 'here')
     await expect(page.locator('[data-free]')).toHaveText('Console 7: it was asleep, and you started it.')
+    await tab(page, 3).click()
+    await tab(page, 7).click()
+    await expect(page.locator('[data-free]')).toHaveText('Console 7: a clean shell.')
+  })
+
+  test('the menu and the help stand over the console you came from, and the menu previews it', async ({ page, viewport }) => {
+    await tab(page, 2).click()
+    await tab(page, 11).click()
+    await expect(screen(page)).toContainText('● codex')
+    await expect(screen(page)).not.toContainText('Unpacking')
+    // The narrow menu has no preview.
+    if (viewport!.width > 1000) await expect(screen(page)).toContainText('Would you like to run the following command?')
+    await tab(page, 12).click()
+    await expect(screen(page)).not.toContainText(/Unpacking|480/)
+    await tab(page, 1).click()
+    await tab(page, 11).click()
+    if (viewport!.width > 1000) await expect(screen(page)).toContainText('Unpacking')
+    await expect(screen(page)).not.toContainText('Would you like')
   })
 
   test('Escape closes the menu and the help, as their sentence says', async ({ page }) => {
     await tab(page, 3).click()
     for (const n of [11, 12]) {
       await tab(page, n).click()
-      await expect(page.locator('[data-free]')).toContainText('Escape or a tab closes it.')
+      await expect(page.locator('[data-free]')).toContainText('Escape closes it.')
       await page.keyboard.press('Escape')
       await expect(tab(page, n)).toHaveAttribute('data-state', 'tool')
       await expect(tab(page, 3)).toHaveAttribute('data-state', 'here')
@@ -151,6 +169,32 @@ test.describe('the demo', () => {
     await expect(tab(page, 1)).toHaveAttribute('data-state', 'here')
     await expect(screen(page)).toContainText('Upgrading the system')
   })
+
+  for (const width of [390, 768, 1024, 1280]) {
+    test(`${width} px: no sentence moves the terminal, and none runs under the controls`, async ({ page, viewport }) => {
+      test.skip(viewport!.width > 1000 !== width > 1000, 'measured once')
+      await page.setViewportSize({ width, height: 800 })
+      const place = () => demo(page).evaluate((root) => Math.round(root.querySelector('.stage')!.getBoundingClientRect().top - root.getBoundingClientRect().top))
+      const clear = async () => {
+        const say = (await page.locator('.steps .say:visible').boundingBox())!
+        const controls = (await demo(page).locator('.controls').boundingBox())!
+        const apart = say.y + say.height <= controls.y + 1 || say.x + say.width <= controls.x || controls.y + controls.height <= say.y + 1
+        expect(apart, await page.locator('.steps .say:visible').innerText()).toBe(true)
+      }
+      const start = await place()
+      for (const n of TABS) {
+        await tab(page, n).click()
+        await clear()
+        expect(await place(), `tab ${n}`).toBe(start)
+      }
+      await demo(page).locator('[data-close]:visible').click()
+      await clear()
+      expect(await place(), 'closed').toBe(start)
+      await demo(page).locator('[data-open]').click()
+      await clear()
+      expect(await place(), 'opened again').toBe(start)
+    })
+  }
 
   test('nothing around the terminal moves from step to step', async ({ page }) => {
     const layout = () =>

@@ -17,7 +17,7 @@ const WORDS = {
   dial: LINE.dial,
   on: LINE.on,
   asks: 'The agent waits for your answer',
-  quiet: 'Nothing runs in this console',
+  quiet: 'Nothing runs here',
   still: 'Nothing moves on this screen',
 }
 export type Life = keyof typeof WORDS

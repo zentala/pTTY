@@ -1,13 +1,12 @@
 /** Which console is open, what state each tab is in, and what the screen shows. */
 import { LINE, WAKE_MS } from '../lib/line'
-import { AGENT_ASKS, AGENT_YES, CONSOLES, frameAt, frameIndexAt, SHELL, type Console, type Recording, type State } from '../lib/screens'
+import { AGENT_YES, CONSOLES, frameAt, frameIndexAt, SHELL, type Console, type Recording, type State } from '../lib/screens'
 import { tie } from '../lib/words'
 import type { Clock } from './clock'
+import { AGENT_ASKS, CLOSES } from './hands'
+import { HELP, MANAGER, POPUPS, withPopup } from './popup'
 
-const MANAGER = 11
-const HELP = 12
-const POPUPS = new Set([MANAGER, HELP])
-const POPUP_ENDS = '╰'
+const WOKEN = 'it was asleep, and you started it'
 const CALM = window.matchMedia('(prefers-reduced-motion: reduce)')
 
 /**
@@ -30,6 +29,10 @@ export class Consoles {
   /** The console that starts in front of the visitor at this moment. */
   waking: number | null = null
   private popup: number | null = null
+  /** The console that this visit has started. */
+  private woken: number | null = null
+  /** What each row of the page shows. */
+  private readonly drawn = new WeakMap<HTMLElement, string>()
   /** Consoles whose question is on the screen and has no answer yet. */
   private readonly asked = new Set<number>()
   private readonly bell = new Set<number>()
@@ -54,7 +57,7 @@ export class Consoles {
     this.offline = this.frozen = false
     this.frame = 0
     this.current = 1
-    this.popup = this.waking = null
+    this.popup = this.waking = this.woken = null
     this.since.clear()
     this.asked.clear()
     for (const [set, state] of [[this.bell, 'needs-you'], [this.asleep, 'asleep']] as const) {
@@ -75,7 +78,8 @@ export class Consoles {
       const rang = this.bell.delete(n)
       if (rang && quiet) this.since.set(n, -Infinity)
       if (rang && !quiet) this.asked.add(n)
-      if (this.asleep.delete(n) && !CALM.matches && !quiet) this.wake(n)
+      this.woken = this.asleep.delete(n) ? n : null
+      if (this.woken && !CALM.matches && !quiet) this.wake(n)
     }
     this.paint()
   }
@@ -160,9 +164,10 @@ export class Consoles {
   }
 
   describe(n: number) {
-    if (n === MANAGER) return 'The manager: what runs in every console. Escape or a tab closes it.'
-    if (n === HELP) return 'Help: every key on one page. Escape or a tab closes it.'
-    return tie(`Console ${n}: ${this.asked.has(n) ? AGENT_ASKS : this.consoles[n - 1]!.about}.`)
+    if (n === MANAGER) return `The manager: what runs in every console. ${CLOSES}`
+    if (n === HELP) return `Help: every key on one page. ${CLOSES}`
+    const about = this.asked.has(n) ? AGENT_ASKS : n === this.woken ? WOKEN : this.consoles[n - 1]!.about
+    return tie(`Console ${n}: ${about}.`)
   }
 
   paint() {
@@ -182,11 +187,11 @@ export class Consoles {
     if (!recording || this.frozen) return
     const rows = this.rows(recording)
     this.root.querySelectorAll<HTMLElement>(`[data-cols='${recording.cols}'] .row`).forEach((row, i) => {
-      const line = recording.lines[rows[i]!]!
+      const line = rows[i]!
       // The first answer of a question that stands can be clicked.
       row.toggleAttribute('data-yes', this.asking && line.includes(AGENT_YES))
-      if (row.dataset.line === String(rows[i])) return
-      row.dataset.line = String(rows[i])
+      if (this.drawn.get(row) === line) return
+      this.drawn.set(row, line)
       row.innerHTML = line
     })
     const cursor = this.offline ? this.awayFrame(recording)[2] : undefined
@@ -213,23 +218,15 @@ export class Consoles {
     return this.popup ? 'under' : 'here'
   }
 
-  private rows(recording: Recording) {
-    const frame = (name: string | number) => frameAt(recording.screens[name]!, this.played(Number(name)))
-    if (this.offline) return this.awayFrame(recording)[1]
-    if (this.waking && !this.popup) return frame(this.current).map(() => recording.lines.indexOf(''))
-    if (!this.popup) return frame(this.current)
-    const rows = [...frame(this.popup)]
-    if (this.popup === MANAGER) {
-      const { top, here, seen } = recording.list
-      for (const { n } of this.consoles) {
-        if (n === this.current) rows[top + n - 1] = here[n - 1]!
-        else if (!this.bell.has(n) && !this.asleep.has(n)) rows[top + n - 1] = seen[n - 1]!
-      }
-      return rows
-    }
-    // The help is shorter than the screen: below it you see the console you came from.
-    const end = rows.findIndex((row) => recording.lines[row]!.includes(POPUP_ENDS)) + 1
-    return [...rows.slice(0, end), ...frame(this.current).slice(end)]
+  /** What the screen shows, row by row. */
+  private rows(recording: Recording): string[] {
+    const lines = (rows: number[]) => rows.map((row) => recording.lines[row]!)
+    if (this.offline) return lines(this.awayFrame(recording)[1])
+    const open = lines(frameAt(recording.screens[this.current]!, this.played(this.current)))
+    // Another console that is still starting changes nothing here.
+    const below = this.waking === this.current ? open.map(() => '') : open
+    if (!this.popup) return below
+    return withPopup(this.popup, recording, below, this.current, (n) => (this.bell.has(n) || this.asleep.has(n) ? 'first' : 'seen'))
   }
 
   program(n: number) {

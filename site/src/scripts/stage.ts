@@ -9,11 +9,13 @@ import type { Recording } from '../lib/screens'
 import type { Clock } from './clock'
 import type { Consoles } from './consoles'
 import { paintStage } from './stage-paint'
+import { Timeline } from './timeline'
 
 const KEY_DOWN_MS = 320
 
 export class Stage {
-  private timers: number[] = []
+  /** What is still to come in the film on show. */
+  readonly film = new Timeline()
   /** Enter was pressed, and the connection is not there yet. */
   dialing = false
 
@@ -28,13 +30,8 @@ export class Stage {
     return [...this.root.querySelectorAll<T>(selector)]
   }
 
-  private at(ms: number, act: () => void) {
-    this.timers.push(window.setTimeout(act, ms))
-  }
-
   private stop() {
-    this.timers.forEach((timer) => window.clearTimeout(timer))
-    this.timers = []
+    this.film.clear()
     this.all('.steps .key.down').forEach((key) => key.classList.remove('down'))
   }
 
@@ -68,7 +65,7 @@ export class Stage {
   /** The film of step `i`. */
   play(i: number) {
     this.before(i)
-    for (const beat of STEPS[i]!.beats) this.at(beat[0], () => this.perform(beat, i))
+    for (const beat of STEPS[i]!.beats) this.film.at(beat[0], () => this.perform(beat, i))
   }
 
   /** Part `phase` of step `i`: its sentence and its keys on the page, and the sentence for a screen reader. */
@@ -109,7 +106,7 @@ export class Stage {
   private type() {
     const keys = this.consoles.frames - 2
     for (let n = 1; n <= keys; n++) {
-      this.at(n * TYPE_MS, () => {
+      this.film.at(n * TYPE_MS, () => {
         this.consoles.cut('typing', n)
         this.typed(n)
       })
@@ -143,7 +140,7 @@ export class Stage {
     const key = this.all('.steps li:has([aria-current]) .part[data-on] .key').find((cap) => cap.textContent === name)
     if (!key) return
     key.classList.toggle('down', verb !== 'release')
-    if (verb === 'press') this.at(KEY_DOWN_MS, () => key.classList.remove('down'))
+    if (verb === 'press') this.film.at(KEY_DOWN_MS, () => key.classList.remove('down'))
   }
 
   /** The visitor closed the terminal window. The server does not notice. */
@@ -174,7 +171,7 @@ export class Stage {
     if (key === 'up') return null
     this.enter()
     this.paint()
-    this.at(DIAL_MS, () => {
+    this.film.at(DIAL_MS, () => {
       this.connect()
       this.paint()
       connected()

@@ -56,6 +56,15 @@ test('Ctrl+F2 works as on the server, and Ctrl goes down with the key', async ({
   await expect(key(page, 2)).not.toHaveClass(/down/)
 })
 
+test('Ctrl+F11 and Ctrl+F12 open the list and the help here too', async ({ page }) => {
+  await page.keyboard.press('Control+F11')
+  await isOpen(page, 11)
+  await expect(screen(page)).toContainText('Consoles')
+  await page.keyboard.press('Control+F12')
+  await isOpen(page, 12)
+  await expect(screen(page)).toContainText('Help')
+})
+
 for (const [n, text] of [
   [11, 'Consoles'],
   [12, 'Help'],
@@ -92,7 +101,7 @@ test('keys that belong to the browser stay with the browser', async ({ page }) =
   const taken = await page.evaluate(() => {
     const chords: KeyboardEventInit[] = [
       ...['F1', 'F5', 'F6', 'F11', 'F12', 'Tab', 'r'].map((name) => ({ key: name })),
-      ...['F4', 'F5', 'F11', 'F12', '1', 'r', 'l'].map((name) => ({ key: name, ctrlKey: true })),
+      ...['F4', 'F5', '1', 'r', 'l'].map((name) => ({ key: name, ctrlKey: true })),
       { key: 'I', ctrlKey: true, shiftKey: true },
       { key: '1', altKey: true },
     ]

@@ -106,6 +106,19 @@ const what = (c: (typeof CONSOLES)[number]) =>
     --legend: var(--ink-soft);
   }
 
+  /* Narrow keys: a state of two words takes two lines, and the digit stays clear of the name. */
+  @media (min-width: 60.01rem) and (max-width: 74.99rem) {
+    .top {
+      font-size: 0.9375rem;
+    }
+    .what {
+      line-height: 1.05;
+      white-space: normal;
+    }
+    .digit {
+      right: 0.25rem;
+    }
+  }
   @media (max-width: 60rem) {
     .keys {
       grid-template-columns: repeat(4, 1fr);

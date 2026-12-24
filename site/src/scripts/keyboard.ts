@@ -2,10 +2,10 @@
 
 /**
  * NOTE(intent): the real chords work here too, except those a browser needs.
- * Ctrl+F4 closes the tab, Ctrl+F5 reloads, F11 and F12 are full screen and
- * developer tools. Plain F-keys are never touched. Digits reach all ten.
+ * Ctrl+F4 closes the tab and Ctrl+F5 reloads. Plain F-keys are never touched:
+ * F11 and F12 alone are full screen and developer tools. Digits reach all ten.
  */
-const SAFE_CHORDS = new Set([1, 2, 3, 6, 7, 8, 9, 10])
+const SAFE_CHORDS = new Set([1, 2, 3, 6, 7, 8, 9, 10, 11, 12])
 const TAKES_TEXT = 'input:not([type=checkbox]), textarea, select'
 
 /** At least half of the element is on the screen. */
