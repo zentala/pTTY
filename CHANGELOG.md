@@ -4,7 +4,7 @@ All notable changes to **pTTY** are documented in this file.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versioning is [SemVer](https://semver.org/).
 
-## [Unreleased]
+## [0.3.0] — 2026-12-24
 
 ### Added
 - `ptty set login on`: `ssh HOST` opens the console you used last. Commands, scp, rsync,
