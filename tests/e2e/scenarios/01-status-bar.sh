@@ -65,8 +65,8 @@ lights() {
 
 test_an_open_tool_is_the_lit_tab() {
     start_ptty 120x30
-    lights C-F11 "F11 Menu" F1 "Enter open"
-    lights C-F12 "F12 Help" F1 SWITCH
+    lights C-F11 "≡ F11 Menu" F1 "Enter open"
+    lights C-F12 "[?] F12 Help" F1 SWITCH
 }
 
 test_an_open_tool_is_lit_on_a_phone() {
@@ -86,21 +86,21 @@ test_only_your_own_terminal_lights_its_tool() {
     start_ptty 120x30
     attach b 120x28 2
     key C-F12
-    expect "terminal b lights F12" tab_current "F12 Help"
+    expect "terminal b lights F12" tab_current "[?] F12 Help"
     CLIENT=a
     key C-F11
-    expect "terminal a lights F11" tab_current "F11 Menu"
-    not tab_current "F12 Help" || fail "terminal a lights the help of b"
+    expect "terminal a lights F11" tab_current "≡ F11 Menu"
+    not tab_current "[?] F12 Help" || fail "terminal a lights the help of b"
     key Esc
     expect "terminal a lights its console" tab_current F1
     CLIENT=b
-    holds "terminal b still lights F12" tab_current "F12 Help"
+    holds "terminal b still lights F12" tab_current "[?] F12 Help"
 }
 
 test_a_lost_connection_leaves_no_lit_tool() {
     start_ptty 120x30
     key C-F11
-    expect "F11 is lit" tab_current "F11 Menu"
+    expect "F11 is lit" tab_current "≡ F11 Menu"
     outer kill-session -t =a
     nothing_open() { [ -z "$(inner show-options -gv @ptty_popup | tr -d ' ')" ]; }
     expect "pTTY forgets the popup" nothing_open
