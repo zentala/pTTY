@@ -128,6 +128,13 @@ test_bell_hints() {
     healthy; not grep -q "does not ring" "$WORK/doctor.log" || { cat "$WORK/doctor.log"; fail "a hint stays"; }
 }
 
+test_ptty_doctor_is_the_same() {
+    install "$SRC"
+    env -u TMUX "$HOME/bin/ptty" doctor --markdown > "$WORK/doctor.log" 2>&1 || fail "ptty doctor finds a problem"
+    says "- ✓"
+    says "pTTY is fine."
+}
+
 test_the_report_for_an_issue() {
     install "$SRC"; rm "$HOME/bin/ptty"
     not doctor --markdown || fail "it ends with 0"

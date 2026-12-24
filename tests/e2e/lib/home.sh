@@ -4,8 +4,11 @@
 INNER=default   # the socket install.sh uses, in the private TMUX_TMPDIR of this case
 DIR="$HOME/.tmux-persistent-console"
 
+UNINSTALL=uninstall-console   # or "ptty uninstall"
+
 uninstall() {
-    "$HOME/bin/uninstall-console" > "$WORK/uninstall.log" 2>&1 && return
+    # shellcheck disable=SC2086
+    "$HOME"/bin/$UNINSTALL > "$WORK/uninstall.log" 2>&1 && return
     cat "$WORK/uninstall.log"; fail "the uninstaller failed"
 }
 says() { grep -qF -- "$1" "$WORK/uninstall.log" || { cat "$WORK/uninstall.log"; fail "it does not say: $1"; }; }

@@ -33,11 +33,11 @@ two-line scripts that start a file there.
 | `src/setup.sh` | starts the consoles that should be awake |
 | `src/connect.sh` | `connect-console`, a menu for a plain shell |
 | `src/ptty`, `src/lib/ptty-*.sh` | the `ptty` command |
-| `src/lib/ptty-update.sh` | `ptty update`, and the check for a new version in the help and `ptty-doctor` |
+| `src/lib/ptty-update.sh` | `ptty update`, and the check for a new version in the help and `ptty doctor` |
 | `src/lib/session-list.sh` | what each console is doing, for the manager and `ptty` |
 | `src/tmux-console.service` | the systemd user service |
 | `src/uninstall.sh`, `src/lib/{changed-files,tmux-conf,commands,rc-files}.sh` | what install and uninstall share: copies of what the user changed, the user's config, `~/bin`, shell start files |
-| `scripts/doctor.sh` | `ptty-doctor` |
+| `scripts/doctor.sh` | `ptty doctor`, and `ptty-doctor` for when `ptty` does not start |
 
 ## Decisions that are easy to break
 
@@ -82,7 +82,7 @@ complete and checked before the first installed file changes.
 `--update` when it is newer. The help keeps the last answer in
 `~/.local/state/ptty/.newest`; the date of that file is the date of the check.
 
-`install.sh` keeps notes in the install folder for the uninstaller and `ptty-doctor`:
+`install.sh` keeps notes in the install folder for the uninstaller and `ptty doctor`:
 
 | Note | Holds |
 |---|---|
@@ -101,6 +101,9 @@ A file whose hash is not in `.files` was changed by the user and is copied befor
 replaced or deleted. 0.2.1 kept no such list, so `install.sh` holds its hashes. Files are
 written with `put_file`: a temporary file next to the target, then a rename. Only the
 shell start files are written in place, with a copy beside them until that is done.
+
+`ptty uninstall` starts `uninstall.sh` before it loads a library. The uninstaller deletes
+`ptty`, itself and its libraries last, so after a stop halfway the same command goes on.
 
 How a release is made:
 [CONTRIBUTING.md](../CONTRIBUTING.md#dev-and-main).

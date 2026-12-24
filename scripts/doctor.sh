@@ -1,8 +1,10 @@
 #!/bin/bash
 # doctor.sh - says what is wrong with this pTTY install and which command fixes it.
 #
-#   ptty-doctor              for the screen
-#   ptty-doctor --markdown   for an issue on GitHub
+#   ptty doctor              for the screen
+#   ptty doctor --markdown   for an issue on GitHub
+#
+# `ptty-doctor` is the same, for when `ptty` itself does not start.
 #
 # Ends with 1 when something is broken. Hints do not count. It changes nothing, and
 # prints no user name, session name or content of your files.
@@ -13,7 +15,7 @@ INSTALL_DIR="$HOME/.tmux-persistent-console"
 DIR="$INSTALL_DIR" # for ptty-update.sh
 UNIT="$HOME/.config/systemd/user/tmux-console.service"
 INSTALL="curl -fsSL https://raw.githubusercontent.com/zentala/pTTY/main/install.sh | bash -s -- --update"
-BELL_HELP="https://github.com/zentala/pTTY/blob/main/docs/agents.md#make-the-ai-cli-ring-the-bell"
+BELL_HELP="https://github.com/zentala/pTTY/blob/main/docs/AGENTS.md#make-the-ai-cli-ring-the-bell"
 COMMANDS="ptty setup-console-sessions connect-console console-help ptty-doctor uninstall-console"
 
 RED="" GREEN="" YELLOW="" NC="" BULLET=" " TICK=""
@@ -22,7 +24,7 @@ broken=0
 case "${1:-}" in
     "")         [ ! -t 1 ] || { RED=$'\e[31m' GREEN=$'\e[32m' YELLOW=$'\e[33m' NC=$'\e[0m'; } ;;
     --markdown) BULLET="- " TICK='`' ;;
-    *)          echo "Usage: ptty-doctor [--markdown]"; [ "$1" = --help ] || [ "$1" = -h ]; exit $(($? * 2)) ;;
+    *)          echo "Usage: ptty doctor [--markdown]"; [ "$1" = --help ] || [ "$1" = -h ]; exit $(($? * 2)) ;;
 esac
 
 line() { printf '%s%s%s%s %s\n' "$BULLET" "$1" "$2" "$NC" "$3"; }

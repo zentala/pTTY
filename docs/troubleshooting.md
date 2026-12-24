@@ -2,17 +2,17 @@
 
 ## TLDR
 
-Run `ptty-doctor` on the server first. It checks the installation and prints one command
+Run `ptty doctor` on the server first. It checks the installation and prints one command
 for each problem. This page covers what it cannot see: your terminal, its font and ssh.
 
 ## 🔍 Start here
 
 ```bash
-ptty-doctor
+ptty doctor
 ```
 
-If a new version is out, it says so: `ptty update`. If the command is missing, or the
-doctor says so, install again. Running programs are not touched:
+If a new version is out, it says so: `ptty update`. If `ptty` does not start, run
+`~/bin/ptty-doctor`. If that is missing too, or the doctor says so, install again. Running programs are not touched:
 
 ```bash
 curl -sSL https://raw.githubusercontent.com/zentala/pTTY/main/install.sh | bash -s -- --update
@@ -24,7 +24,7 @@ curl -sSL https://raw.githubusercontent.com/zentala/pTTY/main/install.sh | bash 
 help. To get the F-keys back, find out who takes them. Outside tmux, run `cat -v` on
 your laptop and press `Ctrl+F1`:
 
-- **It prints something like `^[[1;5P`.** The terminal sends the key. Run `ptty-doctor`
+- **It prints something like `^[[1;5P`.** The terminal sends the key. Run `ptty doctor`
   on the server; it checks whether tmux knows the keys.
 - **Nothing appears, or something else happens.** Your terminal or desktop takes the
   key.
@@ -86,7 +86,7 @@ server has restarted, or tmux was stopped or ran out of memory.
 **`sessions should be nested with care`.** You are in a console already. Press
 `Ctrl+F1` to `Ctrl+F10` instead of running tmux again.
 
-**After a restart of the server no console runs until you log in.** `ptty-doctor`
+**After a restart of the server no console runs until you log in.** `ptty doctor`
 prints the command that changes this.
 
 **A console does not react.** `Ctrl+B` then `R` resets it: its program stops, the other
@@ -113,7 +113,7 @@ ServerAliveCountMax 3
 ```
 
 **`ptty: command not found` over ssh.** See
-[pTTY for agents](agents.md#ptty-command-not-found-over-ssh).
+[pTTY for agents](AGENTS.md#ptty-command-not-found-over-ssh).
 
 **`ptty update` gets no answer from GitHub.** The server is offline, or curl needs the
 proxy of your network in `https_proxy`. Nothing has changed, and pTTY works without it.
@@ -121,5 +121,5 @@ proxy of your network in `https_proxy`. Nothing has changed, and pTTY works with
 ## 📞 Report a problem
 
 [Open an issue](https://github.com/zentala/pTTY/issues/new/choose) with the output of
-`ptty-doctor --markdown`. It holds no user name, no host name and nothing from your
+`ptty doctor --markdown`. It holds no user name, no host name and nothing from your
 files.

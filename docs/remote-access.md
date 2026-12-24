@@ -135,5 +135,5 @@ autossh -M 0 -t HOST ptty
 
 ## Something does not work
 
-- `ptty: command not found`: see [pTTY for agents](agents.md#ptty-command-not-found-over-ssh).
+- `ptty: command not found`: see [pTTY for agents](AGENTS.md#ptty-command-not-found-over-ssh).
 - F-keys, icons, colours: see [troubleshooting](troubleshooting.md).

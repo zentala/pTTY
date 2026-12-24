@@ -48,7 +48,7 @@ scrollback, running processes, and AI conversation state are gone.
 
 - What it does, scope and names: [docs/SPEC.md](docs/SPEC.md)
 - How it works: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
-- The `ptty` command: [docs/agents.md](docs/agents.md)
+- The `ptty` command: [docs/AGENTS.md](docs/AGENTS.md)
 - What the user reads first: [README.md](README.md)
 
 A change of behavior changes these files in the same commit. When they disagree with

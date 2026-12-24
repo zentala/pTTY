@@ -75,7 +75,7 @@ render() {
     printf ' %sYes%s  lost SSH, closed laptop,%snew network: programs go on.\n' "$B" "$OFF" "$more"
     printf ' %sNo%s   server reboot: the consoles%sstart again, empty.\n' "$B" "$OFF" "$more"
     echo
-    local note="ptty-doctor checks the setup"
+    local note="ptty doctor checks the setup"
     [ -z "$(known_update 2> /dev/null)" ] || note=$'\033[38;5;214m'"New version: ptty update$DIM"
     printf ' %spTTY v%s%s%s%sgithub.com/zentala/pTTY%s' "$DIM" "$VERSION" "$sep" "$note" "$sep" "$OFF"
 }
