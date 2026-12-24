@@ -114,5 +114,4 @@ meaning one picture. Sources and licences: [src/icons/README.md](src/icons/READM
   in `localStorage`, and a script in the `<head>` applies it before the first paint.
 - Never take a key the browser needs: `src/scripts/keyboard.ts` lists the safe ones.
 - Say what a server restart ends. Never promise more than the main README.
-- A link to a file in the repository must exist there. A file that reaches `main`
-  only with the next release goes on `AFTER_RELEASE` in `tests/pages.spec.ts`.
+- A link to a file in the repository must exist there. A test checks this.

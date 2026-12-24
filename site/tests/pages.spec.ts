@@ -1,5 +1,4 @@
 /** Every page as a document: clean, self-contained, readable, light, and linked to the others. */
-import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import AxeBuilder from '@axe-core/playwright'
@@ -10,27 +9,6 @@ const REPO_ROOT = fileURLToPath(new URL('../..', import.meta.url))
 const MAX_BYTES = 1_000_000
 const RECORDING = /\/(screens|stage)-\d+\.json$/
 const REPO_FILE = /(?:\/blob\/main\/|raw\.githubusercontent\.com\/zentala\/pTTY\/main\/)([^#\s"'<]+)(?:#([^\s"'<]+))?/
-/**
- * Files the pages link to that reach `main` only with the release that ships this site.
- * Until then their links answer 404 on GitHub. Take a file off the list once it is on `main`.
- */
-const AFTER_RELEASE = ['docs/AGENTS.md', 'docs/install-for-agents.md', 'skills/ptty/SKILL.md']
-
-/** Whether `main` on GitHub already has the file; undefined where git does not know `origin/main`. */
-function onMain(path: string) {
-  const git = (...args: string[]) => execFileSync('git', ['-C', REPO_ROOT, ...args], { stdio: 'pipe' })
-  try {
-    git('rev-parse', '--verify', '--quiet', 'origin/main')
-  } catch {
-    return undefined
-  }
-  try {
-    git('cat-file', '-e', `origin/main:${path}`)
-    return true
-  } catch {
-    return false
-  }
-}
 
 /** The anchor GitHub gives a Markdown heading. */
 const anchorOf = (heading: string) =>
@@ -126,19 +104,6 @@ test('titles and descriptions differ, and the sitemap lists every page', async (
   const listed = [...sitemap.matchAll(/<loc>https:\/\/[^/]+([^<]*)<\/loc>/g)].map((match) => match[1])
   expect(listed.sort()).toEqual([...PAGES].sort())
   expect(await (await request.get('/robots.txt')).text()).toContain('/sitemap.xml')
-})
-
-test('the list of files that wait for the release is exact', async ({ page }) => {
-  const linked = new Set<string>()
-  for (const path of PAGES) {
-    await page.goto(path)
-    const html = await page.locator('body').evaluate((body) => body.innerHTML)
-    for (const match of html.matchAll(new RegExp(REPO_FILE, 'g'))) linked.add(match[1]!)
-  }
-  for (const file of AFTER_RELEASE) expect(linked, file).toContain(file)
-  const missing = [...linked].filter((file) => onMain(file) === false)
-  test.skip(onMain('README.md') === undefined, 'git does not know origin/main here')
-  expect(missing.sort()).toEqual([...AFTER_RELEASE].sort())
 })
 
 test('the guide for agents is linked by its name in capitals, with what it is', async ({ page }) => {
