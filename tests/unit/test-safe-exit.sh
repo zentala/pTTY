@@ -42,11 +42,9 @@ check_note() {
     fi
 }
 check_note "on the server" 0 "Console 10 keeps running on this server.
-Come back: ptty 10
-Empty it:  ptty reset 10" ""
+Come back: ptty 10" ""
 check_note "when the connection ends" 10 "Console 10 keeps running on this server.
-Come back: the same ssh command
-Empty it:  come back, then Ctrl+B and R" 1
+Come back: the same ssh command" 1
 
 if [ "$FAILURES" -gt 0 ]; then
     echo "FAIL: $FAILURES/$CHECKS checks failed"

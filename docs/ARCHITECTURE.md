@@ -90,7 +90,7 @@ complete and checked before the first installed file changes.
 | `.made` | the folders and shell start files it had to make |
 | `.own-conf` | the name of the user's tmux config that it set aside; empty when there was none |
 | `.linger` | it switched lingering on |
-| `.no-systemd` | installed without the service |
+| `.no-systemd` | runs without the service: you chose it, or lingering could not be switched on |
 | `.unfinished` | the installer has not reached its end; `ptty update` then runs it again |
 
 `FILES` in `install.sh` lists what is installed and `RETIRED` what older versions left

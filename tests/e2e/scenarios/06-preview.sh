@@ -7,7 +7,7 @@ manager_on_console_2() {
     expect "console-2 printed" pane_has 2 first-2
     key C-F11
     expect "the manager opens" manager_lists 10
-    key Down
+    go_down_to "F2 "
 }
 
 test_120_columns_shows_it_live() {

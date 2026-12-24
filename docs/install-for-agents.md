@@ -15,12 +15,14 @@ and quote the command.
 tmux -V; command -v fzf; sudo -n true && echo "sudo works"
 ```
 
-pTTY needs tmux 3.2 or newer, and fzf for its manager. The installer adds both with sudo.
-If one is missing and sudo asks for a password, stop and ask the person to run this:
-`sudo apt-get install -y tmux fzf` (or the same with the package manager of the server).
+pTTY needs tmux 3.2 or newer. Its manager also needs fzf; without fzf all the rest works.
+The installer adds both with sudo. If one is missing and sudo asks for a password, stop and
+ask the person to run this: `sudo apt-get install -y tmux fzf` (or the same with the package
+manager of the server).
 
 Tell the person that their `~/.tmux.conf` is set aside, and that
-`ptty uninstall --yes` puts it back.
+`ptty uninstall --yes` puts it back. If tmux runs with sessions of theirs, the installer
+leaves it as it is and prints the command that switches it over. Let the person decide.
 
 ## 2. Install
 

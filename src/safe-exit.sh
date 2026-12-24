@@ -22,7 +22,7 @@ safe_exit() {
     number=$(_ptty_pane '#{s/console-//:session_name}')
     # An agent has sent it. Without this check tmux detaches somebody elsewhere.
     if [ "$(_ptty_pane '#{session_attached}')" = 0 ]; then
-        echo "Nobody is attached, so exit does nothing. Clean shell: ptty reset $number --yes"
+        echo "Nobody is attached, so exit does nothing. To reset it: ptty reset $number --yes"
     else
         # Without -t: the terminal that typed last.
         tmux detach-client -E "exec bash ~/.tmux-persistent-console/leave.sh $number"

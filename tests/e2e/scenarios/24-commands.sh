@@ -38,3 +38,18 @@ test_console_help_opens_the_help() {
     key Enter
     expect "a key closes it" sees "back-in-the-shell"
 }
+
+test_every_name_of_a_console_opens_it() {
+    install "$SRC"
+    local name
+    for name in 2 f3 F4 console-5; do
+        open_terminal "t$name" 120x30 "env -u TMUX -u TMUX_PANE $HOME/bin/ptty $name"
+        expect "ptty $name opens it" on_console "${name//[!0-9]/}"
+    done
+}
+
+test_without_a_terminal_it_names_the_option_of_ssh() {
+    install "$SRC"
+    env -u TMUX SSH_CONNECTION=x "$HOME/bin/ptty" > "$WORK/help" 2> "$WORK/hint" < /dev/null || fail "it fails"
+    grep -q "ssh -t HOST ptty" "$WORK/hint" || fail "no hint: $(cat "$WORK/hint")"
+}

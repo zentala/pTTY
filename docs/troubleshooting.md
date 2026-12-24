@@ -15,7 +15,7 @@ If a new version is out, it says so: `ptty update`. If `ptty` does not start, ru
 `~/bin/ptty-doctor`. If that is missing too, or the doctor says so, install again. Running programs are not touched:
 
 ```bash
-curl -sSL https://raw.githubusercontent.com/zentala/pTTY/main/install.sh | bash -s -- --update
+curl -fsSL https://raw.githubusercontent.com/zentala/pTTY/main/install.sh | bash -s -- --update
 ```
 
 ## ⌨️ Function Key Issues
@@ -33,7 +33,7 @@ your laptop and press `Ctrl+F1`:
 |---|---|
 | macOS | System Settings, Keyboard: use F1, F2 etc. as standard function keys. Under Keyboard Shortcuts, Keyboard, switch off those on `Ctrl+F1` to `Ctrl+F8` |
 | KDE, GNOME and others | In the keyboard shortcuts of the desktop, remove those on `Ctrl+F1` to `Ctrl+F12` |
-| Windows Terminal | [Windows Terminal setup](windows-terminal.md) |
+| Windows Terminal | It takes a key only when `settings.json` has a line for it under `actions`. Remove that line |
 | PuTTY | Terminal, Keyboard, "The Function keys and keypad": choose "Xterm 216+". The other modes do not send `Ctrl` with an F-key in a form tmux knows. It needs a PuTTY that has this choice |
 | Phone or tablet | [Remote access](remote-access.md), or tap the tabs |
 
@@ -86,10 +86,21 @@ server has restarted, or tmux was stopped or ran out of memory.
 **`sessions should be nested with care`.** You are in a console already. Press
 `Ctrl+F1` to `Ctrl+F10` instead of running tmux again.
 
-**After a restart of the server no console runs until you log in.** `ptty doctor`
-prints the command that changes this.
+**After a restart of the server no console runs until you open one.** pTTY has no service
+here, because lingering is off or you installed with `--no-systemd`. Run
+`sudo loginctl enable-linger $USER`, then the installer again.
 
-**A console does not react.** `Ctrl+B` then `R` resets it: its program stops, the other
+**Your programs end when you log out.** Lingering is off and the service is on, as an older
+installer could leave it. `ptty doctor` prints the command that repairs it.
+
+**Selecting text with the mouse copies nothing.** The mouse belongs to pTTY. Hold `Shift`
+while you drag (`Option` in iTerm2, `Fn` in macOS Terminal), and copy as usual.
+
+**`sudo` says "The no new privileges flag is set".** The console was started by a version
+up to 0.2.1. After `ptty update` and a restart of the server it works. Until then use
+`ssh -t HOST bash`.
+
+**A console does not react.** `Ctrl+B`, then `R`, resets it: its program stops, the other
 consoles stay. If `Ctrl+B` does nothing either, the connection is dead. Close the
 window and connect again.
 

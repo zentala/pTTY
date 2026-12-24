@@ -76,7 +76,7 @@ test_session_name_that_ends_in_a_bar() {
     start_ptty 120x30
     inner new-session -d -s dev; inner new-session -d -s 'dev|'
     key C-F11; expect "the manager lists it" sees 'dev|'
-    local i; for i in {1..11}; do key Down; done; key Enter
+    go_down_to 'dev[|]'; key Enter
     expect "Enter opens that session, not dev" eval '[ "$(inner list-clients -F "#{client_session}")" = "dev|" ]'
 }
 test_repair_resets_a_shell() {

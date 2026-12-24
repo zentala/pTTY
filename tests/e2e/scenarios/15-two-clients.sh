@@ -16,7 +16,7 @@ only_on_b() {
 
 test_manager() { two_terminals; key C-F11; only_on_b "Enter open"; }
 test_help()    { two_terminals; key C-F12; only_on_b "SWITCH"; }
-test_reset()   { two_terminals; key Prefix; type_text R; only_on_b "to a clean shell"; }
+test_reset()   { two_terminals; key Prefix; type_text R; only_on_b "starts a new shell"; }
 
 test_same_console_on_both() {
     two_terminals

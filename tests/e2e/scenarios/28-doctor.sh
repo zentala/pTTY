@@ -94,7 +94,7 @@ test_service() {
     healthy "with the service"; says "The service runs"
     rm "$STATE"/{enabled,active}; finds_and_repairs "The service is off"
     rm "$STATE/active"; finds_and_repairs "The service does not run"
-    rm "$STATE/linger"; finds_and_repairs "After a reboot the consoles start only when you log in"
+    rm "$STATE/linger"; finds_and_repairs "Lingering is off, so systemd ends your programs when you log out"
     rm "$UNIT"; finds "The service file is missing or changed"
     echo 'ExecStart=/bin/bash %h/.vps/sessions/src/setup.sh' > "$UNIT"; finds "The service starts an old version"
 }

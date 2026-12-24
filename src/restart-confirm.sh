@@ -1,5 +1,5 @@
 #!/bin/bash
-# restart-confirm.sh <session> - ask, then reset a console to a clean shell.
+# restart-confirm.sh <session> - ask, then reset a console: end its program, start a new shell.
 # Used by Prefix+R, the manager and the tab menu. "No" is the default answer.
 
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -10,8 +10,8 @@ label="$session"
 running=$(tmux display-message -p -t "=$session:" '#{pane_current_command}' 2>/dev/null)
 
 clear
-printf '\n  Reset \033[1;38;5;39m%s\033[0m to a clean shell?\n\n' "$label"
-printf '  This stops \033[1m%s\033[0m and erases what it printed.\n' "${running:-the shell}"
+printf '\n  Reset console \033[1;38;5;39m%s\033[0m?\n\n' "$label"
+printf '  This ends \033[1m%s\033[0m, erases what it printed\n  and starts a new shell.\n' "${running:-the shell}"
 printf '  You stay connected. Other consoles are not touched.\n\n'
 
 key=$'\033[38;5;255;48;5;238m' off=$'\033[0m'

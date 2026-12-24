@@ -2,6 +2,12 @@
 # Manager (F11): every console with what runs in it and a live preview.
 # Runs inside a popup opened by popup.sh:  mission-control.sh <unused> <client>
 
+# Without a UTF-8 locale fzf draws the symbols of the list wrong.
+case "${LC_ALL:-${LC_CTYPE:-${LANG:-}}}" in
+    *[Uu][Tt][Ff]-8*|*[Uu][Tt][Ff]8*) ;;
+    *) unset LC_ALL; export LC_CTYPE=C.UTF-8 ;;
+esac
+
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=lib/session-list.sh
 source "$SCRIPT_DIR/lib/session-list.sh"
@@ -47,7 +53,7 @@ pick_console() {
     local opts=(
         --ansi --reverse --no-sort --cycle --delimiter=$'\t' --with-nth=2..
         --prompt="find > " --no-info --height=100%
-        --header=$'Enter open  ^R reset  ^D detach\n '
+        --header=$'Enter open  ^R reset  ^D leave\n '
         --expect="ctrl-r,ctrl-d,f1,f2,f3,f4,f5,f6,f7,f8,f9,f10"
         --color="fg+:255,bg+:237,hl:214,hl+:214,pointer:39,prompt:39,header:246,border:240,gutter:-1"
     )

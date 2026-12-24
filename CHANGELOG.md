@@ -31,7 +31,8 @@ versioning is [SemVer](https://semver.org/).
 - Mouse support on the status bar: click a tab to open that console, click
   F11 or F12 to open them, right-click a tab for its menu (tmux 3.4 or newer).
 - Tabs show state: here, running, needs you (the program rang the bell), idle,
-  asleep. Wide screens add the program name.
+  asleep. Wide screens add the program name. While the manager or the help is open,
+  F11 or F12 is the lit tab.
 - The manager (F11) shows what runs in each console, for how long, and the task
   an AI CLI puts in its title. The preview is live. F1-F10 (without Ctrl) jump from inside it.
 - A closed console starts again when you press its key, click its tab or pick it
@@ -83,9 +84,17 @@ versioning is [SemVer](https://semver.org/).
 - `exit` in a shell started inside a console (`bash`, `nix-shell`), in a split pane and
   in tmux sessions of your own is the normal one.
 
+- `Ctrl+B` then `r` resets a console as `Ctrl+B` `R` does. Before, it worked only with Shift.
+- Alt+1 to Alt+6 go to the program. pTTY used them for tmux windows, which it hides.
+- fzf is optional: when it cannot be installed, only the manager is missing.
+- Installing on a server where tmux runs with sessions of your own leaves that tmux as it
+  is and prints the command that switches it over.
+
 ### Upgrading
 - Consoles that run are kept, all ten of them. After the next server restart only
   1 to 4 start.
+- Consoles that already run keep the old limits of the service, so `sudo` works in them only
+  after the next restart of the server or of tmux.
 - Disconnect and connect once, so that tmux asks your terminal for the new keys.
   Consoles that already run keep their old limit of 10000 lines.
 - Shells that are already open keep the old `exit`. Run `exec bash` or `exec zsh`
@@ -93,6 +102,18 @@ versioning is [SemVer](https://semver.org/).
   can stop console 10.
 
 ### Fixed
+- `sudo` did not work in a console: "The no new privileges flag is set". The service no
+  longer sets it.
+- Your programs ended when you logged out, if the installer could not switch on lingering
+  (a user without sudo). pTTY now runs without its systemd service there.
+- The one-line install stopped, or went on from the middle of the script, when it had to
+  install a package: on Arch, on RHEL and its relatives without EPEL, with old package
+  lists, and for a user without sudo. It works for root without sudo too.
+- The install stopped half way where systemd is there but does not answer, as in many
+  containers and after `su`.
+- `exit` ended the console in zsh when there was no `~/.zshrc`.
+- On a server without a UTF-8 locale a row of the help was broken.
+- `ptty f5` and `ptty console-5` were refused, though the help named them.
 - `y`, `n` and Esc did nothing in the reset question on machines where the installer
   had put gum.
 - An install over one of the first versions, which ran from `~/.vps/sessions`, left

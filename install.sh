@@ -1,10 +1,14 @@
 #!/bin/bash
 # pTTY - One-line installer
-# curl -sSL https://raw.githubusercontent.com/zentala/pTTY/main/install.sh | bash
+# curl -fsSL https://raw.githubusercontent.com/zentala/pTTY/main/install.sh | bash
 
+# With `curl ... | bash` this script is the standard input. The braces around all of it
+# make bash read it to the end first. So no command here can swallow the rest of it, and
+# half a download runs nothing.
+{
 set -e
 umask 022
-trap 'echo "[pTTY] Install failed at line $LINENO — nothing may be partially configured; re-run install.sh after fixing the error above." >&2' ERR
+trap 'echo "[pTTY] Install failed at line $LINENO. pTTY may be half installed: fix the error above, then run the installer again." >&2' ERR
 
 PTTY_VERSION="0.2.1"
 MIN_TMUX_VERSION="3.2"
@@ -58,7 +62,7 @@ Usage: install.sh [--dry-run] [--update] [--no-systemd] [--icons on|off] [--vers
   --help        This help
 
 One-liner install:
-  curl -sSL https://raw.githubusercontent.com/zentala/pTTY/main/install.sh | bash
+  curl -fsSL https://raw.githubusercontent.com/zentala/pTTY/main/install.sh | bash
 EOF
             exit 0
             ;;
@@ -97,8 +101,7 @@ echo ""
 
 if [ "$DRY_RUN" -eq 1 ]; then
     echo -e "${YELLOW}DRY-RUN MODE — would perform:${NC}"
-    echo "  0. Request sudo up front if package installs are needed"
-    echo "  1. Install missing deps:           tmux, fzf (via apt/yum/pacman/brew)"
+    echo "  1. Install missing deps:           tmux, fzf (via apt/yum/pacman/brew, with sudo)"
     echo "  2. Create directories:             $INSTALL_DIR, $BIN_DIR"
     echo "  3. Copy scripts:                   src/* → $INSTALL_DIR/, and ask whether your terminal shows icons"
     echo "  4. Install tmux.conf:              $INSTALL_DIR/tmux.conf → ~/.tmux.conf (your own is kept)"
@@ -108,7 +111,8 @@ if [ "$DRY_RUN" -eq 1 ]; then
     echo "  8. Enable + start service:         systemctl --user enable --now tmux-console.service"
     echo "  9. Verify that the service is active and its consoles run"
     echo ""
-    echo "With --no-systemd: skip steps 6-8 and create sessions directly."
+    echo "With --no-systemd, or where a service cannot keep your programs after a logout:"
+    echo "skip steps 6-8 and start the consoles directly."
     echo ""
     echo "To actually install, re-run without --dry-run."
     exit 0
@@ -129,52 +133,29 @@ if [ "$UPDATE_MODE" -eq 1 ]; then
 fi
 ! command -v fzf &> /dev/null || SKIP_FZF=1
 
-# Request sudo up front (once) if a later step is going to need it, instead of
-# prompting mid-install.
-if [[ "$OSTYPE" != "darwin"* ]] && { ! command -v tmux &> /dev/null || [ "$SKIP_FZF" -eq 0 ]; }; then
-    echo -e "${YELLOW}🔑 This install needs sudo to install missing packages (tmux/fzf) via your package manager.${NC}"
-    if [ -t 0 ]; then
-        sudo -v || { echo -e "${RED}❌ sudo access is required but was not granted.${NC}"; exit 1; }
-    else
-        echo -e "${YELLOW}⚠️  No TTY detected (e.g. curl | bash) — sudo may prompt and fail non-interactively.${NC}"
-        echo -e "${YELLOW}   If a package install below fails, clone the repo and run ./install.sh directly:${NC}"
-        echo -e "${YELLOW}     git clone https://github.com/zentala/pTTY.git && cd pTTY && ./install.sh${NC}"
-    fi
-fi
+as_root() { if [ "$(id -u)" -eq 0 ]; then "$@"; else sudo "$@"; fi; }
 
-# Check if tmux is installed
+# The package managers must not ask: nobody may be there to answer.
+install_package() {
+    if [[ "$OSTYPE" == darwin* ]]; then
+        brew install "$1"
+    elif command -v apt-get > /dev/null; then
+        as_root apt-get update || true # one broken source is no reason to stop
+        as_root apt-get install -y "$1"
+    elif command -v yum > /dev/null; then
+        as_root yum install -y "$1"
+    elif command -v pacman > /dev/null; then
+        as_root pacman -S --noconfirm "$1"
+    else
+        return 1
+    fi
+}
+
 if ! command -v tmux &> /dev/null; then
-    echo -e "${YELLOW}📦 Installing tmux...${NC}"
-    if [[ "$OSTYPE" == "linux-gnu"* ]]; then
-        if command -v apt-get &> /dev/null; then
-            sudo apt-get update && sudo apt-get install -y tmux || {
-                echo -e "${RED}❌ apt-get install tmux failed. Fix apt (network/sources) and re-run, or: sudo apt-get install -y tmux${NC}"
-                exit 1
-            }
-        elif command -v yum &> /dev/null; then
-            sudo yum install -y tmux || {
-                echo -e "${RED}❌ yum install tmux failed. Fix yum repos and re-run, or: sudo yum install -y tmux${NC}"
-                exit 1
-            }
-        elif command -v pacman &> /dev/null; then
-            sudo pacman -S tmux || {
-                echo -e "${RED}❌ pacman install tmux failed. Fix pacman and re-run, or: sudo pacman -S tmux${NC}"
-                exit 1
-            }
-        else
-            echo -e "${RED}❌ Cannot install tmux automatically. Please install tmux manually.${NC}"
-            exit 1
-        fi
-    elif [[ "$OSTYPE" == "darwin"* ]]; then
-        if command -v brew &> /dev/null; then
-            brew install tmux || {
-                echo -e "${RED}❌ brew install tmux failed. Fix Homebrew and re-run, or: brew install tmux${NC}"
-                exit 1
-            }
-        else
-            echo -e "${RED}❌ Please install tmux using Homebrew: brew install tmux${NC}"
-            exit 1
-        fi
+    echo -e "${YELLOW}📦 Installing tmux. sudo may ask for your password.${NC}"
+    if ! install_package tmux || ! command -v tmux > /dev/null; then
+        echo -e "${RED}❌ tmux could not be installed. Install it with your package manager, then run this again.${NC}"
+        exit 1
     fi
     echo -e "${GREEN}✅ Tmux installed successfully${NC}"
 fi
@@ -196,21 +177,13 @@ if ! tmux_version_ge "$TMUX_VERSION" "$MIN_TMUX_VERSION"; then
 fi
 echo -e "${GREEN}✅ tmux version OK: $TMUX_VERSION${NC}"
 
-# fzf draws the manager (F11).
+# fzf draws the manager (F11). Everything else works without it, so a system that does
+# not have it, or a user without sudo, still gets pTTY.
 if [ "$SKIP_FZF" -eq 0 ]; then
-    echo -e "${YELLOW}📦 Installing fzf...${NC}"
-    if command -v apt-get &> /dev/null; then
-        sudo apt-get install -y fzf
-    elif command -v yum &> /dev/null; then
-        sudo yum install -y fzf
-    elif command -v pacman &> /dev/null; then
-        sudo pacman -S fzf
-    elif command -v brew &> /dev/null; then
-        brew install fzf
-    else
-        echo -e "${YELLOW}  ⚠️  unpinned: cloning fzf's default branch tip, not a tagged release${NC}"
-        git clone --depth 1 https://github.com/junegunn/fzf.git ~/.fzf && ~/.fzf/install --bin
-        echo -e "${YELLOW}  Put ~/.fzf/bin on your PATH, or the manager (F11) does not find it.${NC}"
+    echo -e "${YELLOW}📦 Installing fzf. sudo may ask for your password.${NC}"
+    if ! install_package fzf || ! command -v fzf > /dev/null; then
+        echo -e "${YELLOW}⚠️  fzf could not be installed. Only the manager, Ctrl+F11, needs it; the rest of pTTY works.${NC}"
+        echo -e "${YELLOW}   To add it later: https://github.com/junegunn/fzf#installation${NC}"
     fi
 fi
 
@@ -239,7 +212,7 @@ else
         echo -e "${RED}   If it still fails after that, please report it at:${NC}"
         echo -e "${RED}     https://github.com/zentala/pTTY/issues${NC}"
         echo -e "${YELLOW}   Workaround (dev install, tracks branch tip):${NC}"
-        echo -e "${YELLOW}     curl -sSL https://raw.githubusercontent.com/zentala/pTTY/main/install.sh | PTTY_REF=main bash${NC}"
+        echo -e "${YELLOW}     curl -fsSL https://raw.githubusercontent.com/zentala/pTTY/main/install.sh | PTTY_REF=main bash${NC}"
         exit 1
     fi
     ACTUAL_MANIFEST_SHA256="$(sha256sum "$MANIFEST_FILE" | awk '{print $1}')"
@@ -368,7 +341,7 @@ choose_icons() {
         # Older versions always had icons, and nobody loses them.
         grep -q @ptty_icons "$bar" || ICONS=on
     elif [ -z "${CI:-}" ] && { : < /dev/tty; } 2> /dev/null; then
-        printf '\n   󰢩\n\nDo you see a small screen here? [y/N] ' > /dev/tty
+        printf '\n   󰢩\n\nDo you see a small screen here? (If not, pTTY uses plain characters.) [y/N] ' > /dev/tty
         read -r -t 60 answer < /dev/tty || echo > /dev/tty
         case "$answer" in [yY]*) ICONS=on ;; *) ICONS=off ;; esac
         echo "   Icons are $ICONS. You can change this later: ptty set icons on|off"
@@ -429,54 +402,66 @@ fi
 if [ -f "$HOME/.zshrc" ] || [[ "${SHELL:-}" == */zsh ]]; then
     note_new "$HOME/.zshenv"
     add_to_rc_file "$HOME/.zshenv" top "$PTTY_PATH_BLOCK"
+    note_new "$HOME/.zshrc"
+    add_to_rc_file "$HOME/.zshrc" bottom "$PTTY_RC_BLOCK"
 fi
-for f in "$HOME/.bashrc" "$HOME/.zshrc"; do
-    [ ! -f "$f" ] || add_to_rc_file "$f" bottom "$PTTY_RC_BLOCK"
-done
+[ ! -f "$HOME/.bashrc" ] || add_to_rc_file "$HOME/.bashrc" bottom "$PTTY_RC_BLOCK"
 
 # Uninstalled and installed again: the setting is still there, the lines are not.
 ! is_on login || add_login_block || true
 
-# Add to current session
+# The shell that started this installer does not get the new PATH.
+PTTY_COMMAND=ptty
+[[ ":$PATH:" == *":$BIN_DIR:"* ]] || PTTY_COMMAND="~/bin/ptty"
 export PATH="$BIN_DIR:$PATH"
 
-# Install systemd user service so empty sessions are recreated after boot.
-if [ "$NO_SYSTEMD" -eq 1 ]; then
-    echo -e "${YELLOW}📦 Skipping systemd user service setup${NC}"
-    echo -e "${YELLOW}   Creating console sessions directly for verification.${NC}"
-    bash "$INSTALL_DIR/setup.sh"
+enable_lingering() {
+    local user; user="$(id -un)"
+    ! loginctl show-user "$user" 2>/dev/null | grep -q "Linger=yes" || return 0
+    echo -e "${YELLOW}   Switching on lingering, so that systemd leaves your programs alone when you log out."
+    echo -e "   sudo may ask for your password.${NC}"
+    loginctl enable-linger "$user" 2>/dev/null || as_root loginctl enable-linger "$user" 2>/dev/null || return 1
+    touch "$INSTALL_DIR/.linger" # for the uninstaller
+}
 
-    if ! tmux ls 2>/dev/null | grep -q "^console-1:"; then
-        echo -e "${RED}❌ setup.sh completed but no console-* sessions found${NC}"
+# The service starts empty consoles after a boot. Without lingering it must not be used:
+# systemd ends all that a service of the user has started, some seconds after the last
+# logout. Consoles that this shell starts keep running.
+NO_SERVICE="" ENDS_AT_LOGOUT=0
+if [ "$NO_SYSTEMD" -eq 1 ]; then
+    NO_SERVICE="pTTY runs without a systemd service."
+elif ! command -v systemctl &> /dev/null; then
+    NO_SERVICE="This system has no systemd, so pTTY runs without a service."
+elif ! systemctl --user show-environment &> /dev/null; then
+    if [ -e "$UNIT" ]; then
+        NO_SERVICE="systemd does not answer in this shell. The service stays as it is."
+    else
+        NO_SERVICE="systemd does not answer in this shell, so there is no service. To add it, log in as $(id -un) and run the installer again."
+        touch "$INSTALL_DIR/.no-systemd"
+    fi
+elif ! enable_lingering; then
+    NO_SERVICE="Lingering is off, and a service would end your programs when you log out. So there is no service. To add it: sudo loginctl enable-linger $(id -un), then run the installer again."
+    touch "$INSTALL_DIR/.no-systemd"
+    # An older version started the service anyway, and what runs in it cannot move out.
+    ! grep -qs 'tmux-console\.service' "/proc/$(tmux display-message -p '#{pid}' 2> /dev/null)/cgroup" || ENDS_AT_LOGOUT=1
+    systemctl --user disable tmux-console.service 2>/dev/null || true
+fi
+
+if [ -n "$NO_SERVICE" ]; then
+    echo -e "${YELLOW}📦 $NO_SERVICE${NC}"
+    echo "   After a reboot of the server a console starts when you open it."
+    if ! bash "$INSTALL_DIR/setup.sh"; then
+        echo -e "${RED}❌ The consoles did not start${NC}"
         echo -e "${RED}   Check setup.sh:  bash -x $INSTALL_DIR/setup.sh${NC}"
         exit 1
     fi
-
-    echo -e "${GREEN}✅ Container/CI sessions verified${NC}"
-elif ! command -v systemctl &> /dev/null; then
-    echo -e "${YELLOW}⚠️  systemctl not found — skipping autostart setup${NC}"
-    echo -e "${YELLOW}   You will need to start sessions manually with: bash $INSTALL_DIR/setup.sh${NC}"
+    echo -e "${GREEN}✅ The consoles run${NC}"
 else
     echo -e "${YELLOW}🔧 Installing systemd autostart service...${NC}"
 
     make_folder "$(dirname "$UNIT")"
     put_file "$INSTALL_DIR/tmux-console.service" "$UNIT"
     systemctl --user daemon-reload
-
-    # Enable lingering so user services run without an active login after boot.
-    if ! loginctl show-user "$USER" 2>/dev/null | grep -q "Linger=yes"; then
-        echo -e "${YELLOW}   Enabling user lingering...${NC}"
-        if loginctl enable-linger "$USER" 2>/dev/null; then
-            touch "$INSTALL_DIR/.linger" # for the uninstaller
-            echo -e "${GREEN}   ✓ Lingering enabled${NC}"
-        elif sudo loginctl enable-linger "$USER" 2>/dev/null; then
-            touch "$INSTALL_DIR/.linger"
-            echo -e "${GREEN}   ✓ Lingering enabled (via sudo)${NC}"
-        else
-            echo -e "${YELLOW}   ⚠ Could not enable lingering — empty sessions will not auto-create after boot until you run:${NC}"
-            echo -e "${YELLOW}     sudo loginctl enable-linger $USER${NC}"
-        fi
-    fi
 
     # Enable + start the service
     if ! systemctl --user enable --now tmux-console.service 2>&1; then
@@ -524,7 +509,18 @@ close_old_help() {
 # the config is re-sourced — reload it so the update is visible immediately.
 # Safe for running sessions: source-file only re-applies configuration.
 # (`tmux ls`, not `tmux info` — info exits 1 without an attached client.)
-if tmux ls >/dev/null 2>&1; then
+knows_ptty() { tmux list-keys -T root | grep -q ' C-F1 .*console-1'; }
+has_other_sessions() { tmux list-sessions -F '#{session_name}' | grep -qvE '^console-([1-9]|10)$'; }
+if ! tmux ls >/dev/null 2>&1; then
+    :
+elif ! knows_ptty && has_other_sessions; then
+    # Only a restart of tmux, which ends all programs in it, would take this back.
+    echo ""
+    echo -e "${YELLOW}⚠️  Your tmux runs already, with sessions of your own. It has not been changed yet.${NC}"
+    echo "   pTTY needs its own status bar and keys there. Ctrl+B 0-9 then opens consoles, not"
+    echo "   windows, and only a restart of tmux brings your settings back. To switch it over:"
+    echo -e "   ${YELLOW}tmux source-file ~/.tmux.conf${NC}"
+else
     tmux set-option -gqu @force_truecolor  # 0.2.1 set it, and nothing read it
     close_old_help
     if tmux source-file "$HOME/.tmux.conf" 2>/dev/null; then
@@ -538,6 +534,11 @@ fi
 rm -f "$INSTALL_DIR/.unfinished"
 
 echo ""
+if [ "$ENDS_AT_LOGOUT" -eq 1 ]; then
+    echo -e "${YELLOW}⚠️  Programs that run in the consoles now end when you log out, this one time."
+    echo -e "   To keep them, run this first: sudo loginctl enable-linger $(id -un)${NC}"
+    echo ""
+fi
 if [ "$UPDATE_MODE" -eq 1 ]; then
     echo -e "${GREEN}✅ Update complete — pTTY v$PTTY_VERSION${NC}"
 else
@@ -564,5 +565,11 @@ fi
 echo -e "${BLUE}🌐 Connect from your computer:${NC}"
 echo -e "   ${YELLOW}ssh -t ${USER:-$(id -un)}@$(uname -n) ptty${NC}"
 echo "   To make a plain ssh enough, run this here on the server:"
-echo -e "   ${YELLOW}ptty set login on${NC}"
+echo -e "   ${YELLOW}$PTTY_COMMAND set login on${NC}"
 echo ""
+if [ "$PTTY_COMMAND" != ptty ]; then
+    echo "This shell does not know the command ptty yet. Open a new one, or write ~/bin/ptty."
+    echo ""
+fi
+exit 0
+}

@@ -43,7 +43,7 @@ test_menu_opens_the_console() {
 test_menu_resets_the_console() {
     open_tab_menu
     click_text "Reset..."
-    expect "the question names F3" sees "Reset F3"
+    expect "the question names F3" sees "Reset console F3"
 }
 
 test_menu_opens_the_manager() {

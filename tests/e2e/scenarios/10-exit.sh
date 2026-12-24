@@ -3,12 +3,11 @@
 
 # check_note <N>: the terminal is free again and says how to come back. With the
 # history: some versions of the outer tmux scroll a line away for "Pane is dead".
-note() { outer capture-pane -p -S - -t "=$CLIENT:" | grep -A 2 "keeps running"; }
+note() { outer capture-pane -p -S - -t "=$CLIENT:" | grep -A 1 "keeps running"; }
 check_note() {
     expect "the terminal has left" detached
     [ "$(note)" = "Console $1 keeps running on this server.
-Come back: ptty $1
-Empty it:  ptty reset $1" ] || fail "the note is not right: $(note)"
+Come back: ptty $1" ] || fail "the note is not right: $(note)"
 }
 shell_pid() { pane_info "$1" '#{pane_pid}'; }
 number_of_terminals() { inner list-clients | wc -l; }

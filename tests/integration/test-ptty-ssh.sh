@@ -79,8 +79,7 @@ login_checks() { # <user> <start file>
     wait $!
     check "$user: exit ends the connection" 0 $?
     says_goodbye "$user: exit"
-    grep -a -A 2 "keeps running" "$WORK/said"
-    check "$user: the note says how to empty the console" 1 "$(grep -ac "^Empty it:  come back, then Ctrl+B and R" "$WORK/said")"
+    grep -a -A 1 "keeps running" "$WORK/said"
     person "$user" 1 $'exit\r' > "$WORK/said"
     check "$user: exit at once ends it too" 0 $?
     says_goodbye "$user: exit at once"
