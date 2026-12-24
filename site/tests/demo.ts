@@ -1,5 +1,5 @@
 /** What the specs of the demo share. */
-import { expect, type Page } from '@playwright/test'
+import { expect, type Locator, type Page } from '@playwright/test'
 
 /** The five steps take about 43 seconds; the rest is a margin. */
 export const RUN_MS = 57_000
@@ -28,6 +28,14 @@ export const arrive = (page: Page) => terminalWindow(page).scrollIntoViewIfNeede
 /** The state of the line, in words, beside "Your computer". */
 export const lineWord = (page: Page) => page.locator('[data-demo] [data-line-word]')
 export const squeeze = (text: string) => text.replace(/\s+/g, ' ').trim()
+
+/** Write down every text of one element as it comes: on a busy computer a short one is over before a test can look. */
+export const record = (element: Locator) =>
+  element.evaluateHandle((node) => {
+    const all: string[] = []
+    new MutationObserver(() => all.push(node.textContent!)).observe(node, { childList: true, characterData: true, subtree: true })
+    return all
+  })
 
 /**
  * Write down, in order, what happens on the stage from now on: every change of

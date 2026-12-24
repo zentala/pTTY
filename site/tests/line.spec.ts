@@ -1,6 +1,6 @@
 /** The first page tells the state of the SSH line in words, leaves the agent's question to the visitor, and shows life on the server. */
 import { expect, test, type Page } from '@playwright/test'
-import { arrive, bar, demo, lineWord, openBeforeFilm, screen, step, tab } from './demo'
+import { arrive, bar, demo, lineWord, openBeforeFilm, record, screen, step, tab } from './demo'
 import { LINE } from './site'
 
 const QUESTION = 'Would you like to run the following command?'
@@ -110,10 +110,10 @@ test.describe('the server box', () => {
     await connected(page)
     const name = slot(page, 5).locator('[data-name]')
     await expect(name).toHaveText('asleep')
+    const names = await record(name)
     await tab(page, 5).click()
-    await expect(name).toHaveText('waking up')
-    await expect(slot(page, 5)).toHaveAttribute('data-state', 'waking')
     await expect(name).toHaveText('bash')
+    expect(await names.jsonValue()).toEqual(['waking up', 'bash'])
     // The one you are in is blue here, as its tab is.
     await expect(slot(page, 5)).toHaveAttribute('data-state', 'here')
   })
