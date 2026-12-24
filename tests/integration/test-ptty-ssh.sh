@@ -80,6 +80,7 @@ login_checks() { # <user> <start file>
     check "$user: exit ends the connection" 0 $?
     says_goodbye "$user: exit"
     grep -a -A 2 "keeps running" "$WORK/said"
+    check "$user: the note says how to empty the console" 1 "$(grep -ac "^Empty it:  come back, then Ctrl+B and R" "$WORK/said")"
     person "$user" 1 $'exit\r' > "$WORK/said"
     check "$user: exit at once ends it too" 0 $?
     says_goodbye "$user: exit at once"
@@ -181,7 +182,10 @@ login_checks testuser .profile
 login_checks zshuser .zprofile
 broken_login_checks
 for user in testuser zshuser; do as "$user" ptty set login off > /dev/null; done
-on_server "su - zshuser -c 'bash ~/.tmux-persistent-console/uninstall.sh'" > /dev/null
+show_as zshuser ptty uninstall --yes > "$WORK/said"
+cat "$WORK/said"
+check "ptty uninstall works without a terminal" "1 1" "$(grep -c '^pTTY is removed' "$WORK/said") $(grep -c '^(exit 0)' "$WORK/said")"
+check "ptty uninstall leaves no console and no file" "0 no" "$(on_server "su - zshuser -c 'tmux list-sessions 2> /dev/null' | grep -c '^console-'; [ -e ~zshuser/.tmux-persistent-console ] && echo yes || echo no" | paste -sd' ')"
 check "uninstall removes the .zshenv it created" no "$(on_server '[ -e ~zshuser/.zshenv ] && echo yes || echo no')"
 
 if [ "$FAILURES" -gt 0 ]; then

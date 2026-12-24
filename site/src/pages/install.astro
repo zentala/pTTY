@@ -90,7 +90,7 @@ const description =
       <p>Running programs are not touched. To only look for a new version: <code>ptty update --check</code>.</p>
       <p>
         The help (Ctrl+F12) tells you when a new version is out. For that pTTY downloads one public file from GitHub, once a day
-        at most, and sends nothing about you. <code>ptty-doctor</code> asks each time you run it.
+        at most, and sends nothing about you. <code>ptty doctor</code> asks each time you run it.
         <code>ptty set updates off</code> stops both.
       </p>
       <p class="older">An older pTTY does not have this command. Then use:</p>
@@ -98,12 +98,12 @@ const description =
     </div>
     <div>
       <h2 class="with-icon"><Icon name="doctor" />Check</h2>
-      <Command text="ptty-doctor" label="Command that checks the setup" />
+      <Command text="ptty doctor" label="Command that checks the setup" />
       <p>It prints a fix for each problem it finds.</p>
     </div>
     <div>
       <h2 class="with-icon"><Icon name="remove" />Remove</h2>
-      <Command text="uninstall-console" label="Command that removes pTTY" />
+      <Command text="ptty uninstall --yes" label="Command that removes pTTY" />
       <p>It ends what runs in the consoles and puts your own tmux config back. tmux and fzf stay.</p>
     </div>
     <p class="guides">

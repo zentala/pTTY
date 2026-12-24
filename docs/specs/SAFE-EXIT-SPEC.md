@@ -12,17 +12,20 @@ people who look at the same console stay. On your own terminal you read:
 
 ```text
 Console 3 keeps running on this server.
-Come back:       ptty 3
-Start it fresh:  ptty reset 3
+Come back: ptty 3
+Empty it:  ptty reset 3
 ```
 
 When the ssh connection ends with it (`ssh -t HOST ptty`, `ptty set login on`), these two
 commands would run on the wrong computer, so the last two lines are:
 
 ```text
-Come back:       the same ssh command
-Start it fresh:  come back, then Ctrl+B R
+Come back: the same ssh command
+Empty it:  come back, then Ctrl+B and R
 ```
+
+To empty a console is to [reset](../SPEC.md#reset) it: its program stops and a clean shell
+opens. `Ctrl+B` and `R` asks first. No line is wider than 42 columns.
 
 The same note follows `Ctrl+B D` and `Ctrl+D` in the manager.
 

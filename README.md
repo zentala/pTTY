@@ -20,7 +20,7 @@ On the server:
 curl -sSL https://raw.githubusercontent.com/zentala/pTTY/main/install.sh | bash
 ```
 
-To read the script first, clone the repo and run `bash install.sh --dry-run`, then `bash install.sh`. The installer adds tmux and fzf when they are missing, and lets your user services run without a login (`loginctl enable-linger`); both may use sudo. `ptty-doctor` checks the result and prints a fix for each problem. `uninstall-console` removes pTTY, but not tmux and fzf, and puts your own tmux config back.
+To read the script first, clone the repo and run `bash install.sh --dry-run`, then `bash install.sh`. The installer adds tmux and fzf when they are missing, and lets your user services run without a login (`loginctl enable-linger`); both may use sudo. `ptty doctor` checks the result and prints a fix for each problem. `ptty uninstall --yes` removes pTTY, but not tmux and fzf, and puts your own tmux config back. In an older pTTY that command is `uninstall-console`.
 
 Or let an agent do it. Paste this into it:
 
@@ -65,13 +65,13 @@ Now `ssh ptty.server` opens a console, and the full host name still opens a shel
 ptty update
 ```
 
-Running programs are not touched. The help (`Ctrl+F12`) and `ptty-doctor` say when a new version is out; `ptty update --check` asks at once. An older pTTY does not know this command. Then use:
+Running programs are not touched. The help (`Ctrl+F12`) and `ptty doctor` say when a new version is out; `ptty update --check` asks at once. An older pTTY does not know this command. Then use:
 
 ```bash
 curl -sSL https://raw.githubusercontent.com/zentala/pTTY/main/install.sh | bash -s -- --update
 ```
 
-To learn the newest version, pTTY downloads one public file from GitHub: when you open the help, at most once a day, and when you run `ptty-doctor`. It sends nothing about you or your server; GitHub sees the IP address, as with every download. `ptty set updates off` stops it.
+To learn the newest version, pTTY downloads one public file from GitHub: when you open the help, at most once a day, and when you run `ptty doctor`. It sends nothing about you or your server; GitHub sees the IP address, as with every download. `ptty set updates off` stops it.
 
 ## Usage
 
@@ -133,7 +133,7 @@ Claude Code, Codex or any other CLI runs in a console as in a normal terminal, a
 
 | Agent | Setting |
 |---|---|
-| Claude Code | `"preferredNotifChannel": "terminal_bell"` in `~/.claude/settings.json` ([docs](https://code.claude.com/docs/en/terminal-config)). It rings a minute after an answer; with [this hook](docs/agents.md#make-the-ai-cli-ring-the-bell) it rings at once |
+| Claude Code | `"preferredNotifChannel": "terminal_bell"` in `~/.claude/settings.json` ([docs](https://code.claude.com/docs/en/terminal-config)). It rings a minute after an answer; with [this hook](docs/AGENTS.md#make-the-ai-cli-ring-the-bell) it rings at once |
 | Codex | under `[tui]` in `~/.codex/config.toml`: `notifications = true`, `notification_method = "bel"`, `notification_condition = "always"` ([docs](https://learn.chatgpt.com/docs/config-file/config-reference)) |
 | Gemini CLI | under `general` in `~/.gemini/settings.json`: `"enableNotifications": true`, `"notificationMethod": "bell"` ([docs](https://github.com/google-gemini/gemini-cli/blob/main/docs/cli/notifications.md)) |
 | Anything else | end the command with a bell: `npm test; printf '\a'` |
@@ -151,7 +151,7 @@ ssh you@your-server.example.com ptty wait 5           # until the command ends o
 
 Use the full host name here. The `ptty.server` name above takes no command.
 
-Recipes: [pTTY for agents and scripts](docs/agents.md). To teach your agent the command, give it this [skill](skills/ptty/SKILL.md). More about AI programs in a console: [AI CLI workflow](docs/ai-cli-workflow.md).
+Recipes: [pTTY for agents and scripts](docs/AGENTS.md). To teach your agent the command, give it this [skill](skills/ptty/SKILL.md). More about AI programs in a console: [AI CLI workflow](docs/ai-cli-workflow.md).
 
 ## pTTY or something else?
 
@@ -171,7 +171,7 @@ Recipes: [pTTY for agents and scripts](docs/agents.md). To teach your agent the 
 
 **A console is gone.** Press its key. An asleep console starts again.
 
-**Will it touch my own tmux sessions?** It manages only `console-1` to `console-10`. It does replace your `~/.tmux.conf`; `uninstall-console` puts yours back.
+**Will it touch my own tmux sessions?** It manages only `console-1` to `console-10`. It does replace your `~/.tmux.conf`; `ptty uninstall --yes` puts yours back.
 
 Everything else: [troubleshooting](docs/troubleshooting.md).
 

@@ -81,12 +81,12 @@ just e2e --src /tmp/v0.2.1
 | 25 | `PTTY_AWAKE` | 5 of 5 fail | new in this version |
 | 26 | Settings for AI programs | 4 of 10 fail | Shift+Enter arrives as Enter, a long output is cut. On tmux 3.2a Esc comes late and programs do not learn that you left |
 | 27 | Demo recorder | skipped | not part of the product. The first recorder ended the default tmux server |
-| 28 | `ptty-doctor` | 9 of 9 fail | new in this version |
+| 28 | `ptty-doctor` | 10 of 10 fail | new in this version |
 | 29 ★ | Install over the first versions | 2 of 2 fail | the installer writes into the old folder, or stops |
-| 30 ★ | Uninstall | 15 of 15 fail | the user's tmux config does not come back, files stay behind |
+| 30 ★ | Uninstall | 18 of 18 fail | the user's tmux config does not come back, files stay behind |
 | 31 ★ | Uninstall, what it must not touch | 11 of 16 fail | nothing is said, nothing of the user is noted or comes back |
 | 32 | Full disk, killed install | 3 of 3 fail | the uninstaller cannot give the home back, and nothing checks for a copy |
-| 33 | Icons | 9 of 9 fail | every version of the bar needs a Nerd Font |
+| 33 | Icons | 10 of 10 fail | every version of the bar needs a Nerd Font |
 | 34 | `ptty` and `ptty set` | 3 of 3 fail | new in this version |
 | 35 | `ptty update` and its notice | 8 of 8 fail | new in this version |
 

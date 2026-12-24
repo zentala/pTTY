@@ -52,7 +52,7 @@ set_tmux_conf_aside() {
     # A link moves as a link, so the file in a dotfiles folder is not touched.
     copy=$(free_name "$TMUX_CONF.backup.")
     echo "${copy##*/}" > "$STAGE/.own-conf" && put_file "$STAGE/.own-conf" "$OWN_CONF_NOTE" && mv "$TMUX_CONF" "$copy" || return
-    echo "   Your own ~/.tmux.conf is now ~/${copy##*/}. uninstall-console puts it back."
+    echo "   Your own ~/.tmux.conf is now ~/${copy##*/}. \`ptty uninstall\` puts it back."
 }
 
 # 0.2.1 wrote its config through a link, into the user's dotfiles. When the link was

@@ -19,8 +19,8 @@ pTTY needs tmux 3.2 or newer, and fzf for its manager. The installer adds both w
 If one is missing and sudo asks for a password, stop and ask the person to run this:
 `sudo apt-get install -y tmux fzf` (or the same with the package manager of the server).
 
-Tell the person that their `~/.tmux.conf` is set aside, and that `uninstall-console` puts
-it back.
+Tell the person that their `~/.tmux.conf` is set aside, and that
+`ptty uninstall --yes` puts it back.
 
 ## 2. Install
 
@@ -35,11 +35,11 @@ cannot see whether the terminal of the person has a Nerd Font. They can change i
 ## 3. Check
 
 ```bash
-~/bin/ptty-doctor
+~/bin/ptty doctor
 ~/bin/ptty list
 ```
 
-`ptty-doctor` must end with `pTTY is fine.` Below each problem it prints the command that
+`ptty doctor` must end with `pTTY is fine.` Below each problem it prints the command that
 fixes it. Lines with `!` are hints, not problems. `ptty list` shows ten consoles, four of
 them started.
 
@@ -54,14 +54,14 @@ done
 ```
 
 Other agents: read [the skill](../skills/ptty/SKILL.md) and
-[pTTY for agents and scripts](agents.md).
+[pTTY for agents and scripts](AGENTS.md).
 
 ## 5. Turn the bell on
 
 A console whose program rings the terminal bell gets an amber tab: "needs you". For each
 AI program on the server, add the settings from
-[Make the AI CLI ring the bell](agents.md#make-the-ai-cli-ring-the-bell). Add them to the
-file that is there; do not replace it. Then run `~/bin/ptty-doctor` again: it says which
+[Make the AI CLI ring the bell](AGENTS.md#make-the-ai-cli-ring-the-bell). Add them to the
+file that is there; do not replace it. Then run `~/bin/ptty doctor` again: it says which
 program rings the bell.
 
 ## Tell the person
@@ -71,4 +71,4 @@ program rings the bell.
   leaves and closes nothing.
 - What they can switch on: with `ptty set login on` a plain `ssh HOST` opens a console. It
   changes how they log in, so ask before you do it.
-- `uninstall-console` removes pTTY.
+- `ptty uninstall --yes` removes pTTY and ends what runs in the consoles.
