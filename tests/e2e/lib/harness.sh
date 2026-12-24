@@ -230,10 +230,11 @@ manager_lists() { screen | sed '$d' | grep -qE "F$1 +[○●!·]|console-$1( |\$
 # The last tab loses its space at the end when nothing colours it.
 tab_colour() { bar_colours | grep -qE "$2(;[0-9;]*)?m(.\[[0-9;]*m)* $1( |.\[|\$)"; }
 tab_current() { tab_colour "$1" '48;5;39'; }
-# Neighbours of one colour share one colour code: look for the last one before the tab.
+# Neighbours of one colour share one colour code, also from line to line: look for the
+# last one on the screen before the tab.
 tab_text_colour() {
-    local bar; bar="$(bar_colours)"
-    bar_has " $1 " && [ "$(grep -oE '38;5;[0-9]+' <<< "${bar%%" $1 "*}" | tail -n 1)" = "38;5;$2" ]
+    local all; all="$(outer capture-pane -ep -t "=$CLIENT:")"
+    bar_has " $1 " && [ "$(grep -oE '38;5;[0-9]+' <<< "${all%" $1 "*}" | tail -n 1)" = "38;5;$2" ]
 }
 tab_asleep() { tab_text_colour "$1" 239; }
 # The console under an open manager or help: cyan text, no block.

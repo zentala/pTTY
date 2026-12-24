@@ -51,28 +51,28 @@ test_does_not_flicker_or_run_scripts() {
         || fail "the bar runs a script on every redraw"
 }
 
-# lights <key> <tab of the tool> <tab of the console> <text in the popup>
+# lights <key> <tab of the tool> <tab of the console> <text in the popup> <key that closes it>
 lights() {
     not tab_current "$2" || fail "$2 is lit before it is open"
     key "$1"
     expect "the popup opens" sees "$4"
     expect "$2 is lit" tab_current "$2"
     expect "$3 is no longer lit" tab_under "$3"
-    key Esc
+    if [ "$5" = q ]; then type_text q; else key "$5"; fi
     expect "$3 is lit again" tab_current "$3"
     not tab_current "$2" || fail "$2 stays lit"
 }
 
 test_an_open_tool_is_the_lit_tab() {
     start_ptty 120x30
-    lights C-F11 "≡ F11 Menu" F1 "Enter open"
-    lights C-F12 "[?] F12 Help" F1 SWITCH
+    lights C-F11 "≡ F11 Menu" F1 "Enter open" Esc
+    lights C-F12 "[?] F12 Help" F1 SWITCH Esc
 }
 
 test_an_open_tool_is_lit_on_a_phone() {
     start_ptty 56x30
-    lights C-F11 ≡ 1 "Enter open"
-    lights C-F12 "[?]" 1 SWITCH
+    lights C-F11 ≡ 1 "Enter open" Esc
+    lights C-F12 "[?]" 1 SWITCH q
 }
 
 test_reset_lights_no_tool() {
