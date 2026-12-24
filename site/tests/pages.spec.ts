@@ -149,10 +149,10 @@ test('the guide for agents is linked by its name in capitals, with what it is', 
   expect(names.filter((name) => /^\S+\.md$/.test(name))).toEqual([])
 })
 
-/** A word and its number, with a plain space between them: a line could break there. */
-const LOOSE_NUMBER = /\b(?:[Cc]onsoles?|[Dd]igits|tmux) \d|\d (?:columns|consoles|terminals|MB|KB)\b/g
+/** A word and its number, or a command and its flag, with a plain space between them: a line could break there. */
+const LOOSE_NUMBER = /\b(?:[Cc]onsoles?|[Dd]igits|tmux) \d|\d (?:columns|consoles|terminals|MB|KB)\b| --[a-z]/g
 
-test('a number never leaves its word', async ({ page }) => {
+test('a number never leaves its word, a flag never leaves its command', async ({ page }) => {
   for (const path of PAGES) {
     await page.goto(path, { waitUntil: 'networkidle' })
     const loose = await page.locator('main').evaluate((main, pattern) => {
