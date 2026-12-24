@@ -62,8 +62,14 @@ def start_consoles(asleep):
             tmux("new-session", "-d", "-s", name, "-n", "main")
 
 
-def fill_consoles():
-    type_in(3, "git log --oneline --no-merges -9 -- src", "~/pTTY")
+def git_log(cols, commits):
+    """The log of pTTY itself. git breaks a long subject between words; the terminal would cut a word."""
+    run("git", "config", "--global", "format.pretty", f"%C(auto)%h%Creset %w({cols - 9},0,8)%s")
+    type_in(3, f"git log -{commits} src", "~/pTTY")
+
+
+def fill_consoles(cols):
+    git_log(cols, 7)
     type_in(7, "bash tests/unit/test-session-list.sh", "~/pTTY")
     type_in(8, "less src/popup.sh", "~/pTTY")
     type_in(2, "codex", "~/billing")
@@ -73,9 +79,9 @@ def fill_consoles():
     type_in(5, "ptty list")
 
 
-def fill_stage():
+def fill_stage(cols):
     """A new server: an upgrade, an agent with a question, a short git log, a dev server."""
-    type_in(3, "git log --oneline --no-merges -5 -- src", "~/pTTY")
+    git_log(cols, 5)
     type_in(2, "codex", "~/billing")
     type_in(4, "vite")
     type_in(1, UPGRADE)
@@ -132,7 +138,7 @@ def record(cols, rows, name, asleep, fill):
     # A console takes the size of the client that looks at it.
     for number in [n for n in ALL_TEN if n not in asleep][1:] + [1]:
         screen.press(f"C-F{number}", wait=0.3)
-    fill()
+    fill(cols)
     record_list(screen)
     screen.press("C-F12", wait=1.5)
     screen.still("12")
@@ -161,7 +167,7 @@ def record_remote():
     ]
     prepare()
     start_consoles(ASLEEP)
-    fill_consoles()
+    fill_consoles(WIDE)
     run("ptty", "read", "5", "--new")
     result = []
     for step in steps:
