@@ -29,9 +29,6 @@ const pages = PAGES.filter(({ href }) => href !== Astro.url.pathname)
     display: grid;
     gap: 0.875rem 0.75rem;
   }
-  .cards :global(.card) {
-    min-height: 6.5rem;
-  }
   /* Three cards or four: never a row with one card left over. */
   @media (min-width: 30rem) {
     .cards[data-cards='4'] {

@@ -107,7 +107,7 @@ export const GROUPS: { name: string; rows: Row[] }[] = [
     name: 'What it needs',
     rows: [
       [
-        'On your laptop',
+        'On your computer',
         { value: 'An SSH client' },
         { value: 'An SSH client' },
         { value: 'An SSH client', note: 'or Herdr itself, with herdr --remote' },

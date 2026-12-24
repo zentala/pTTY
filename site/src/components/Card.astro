@@ -57,10 +57,10 @@ const Tag = href ? 'a' : 'div'
   }
   .card-ghost .icon {
     position: absolute;
-    right: -0.75rem;
-    bottom: -1.5rem;
-    width: 6.5rem;
-    height: 6.5rem;
+    right: 0.25rem;
+    bottom: -1rem;
+    width: var(--ghost);
+    height: var(--ghost);
     opacity: 0.09;
     stroke-width: 1.5;
     transition:
@@ -70,6 +70,14 @@ const Tag = href ? 'a' : 'div'
   }
   .card > :not(.card-ghost) {
     position: relative;
+  }
+  /* A card with a large icon is tall enough for it, and its text ends before it: words keep a clean ground. */
+  .card:has(.card-ghost) {
+    --ghost: 5rem;
+    min-height: 7.25rem;
+  }
+  .card-ghost ~ :not(.card-title) {
+    max-width: calc(100% - var(--ghost) + 0.5rem);
   }
   a.card {
     border-color: var(--line);

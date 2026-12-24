@@ -6,6 +6,7 @@
  * hands do: a command line or keys. Without JavaScript it is a plain numbered list.
  */
 import { STEPS } from '../../lib/demo'
+import { tie } from '../../lib/words'
 import Chord from '../Chord.astro'
 import Icon from '../Icon.astro'
 ---
@@ -19,7 +20,7 @@ import Icon from '../Icon.astro'
           <span class="name">{step.name}</span>
         </button>
         <div class="detail">
-          <p class="say">{step.say}</p>
+          <p class="say">{tie(step.say)}</p>
           <p class="how">
             {step.command && <span class="line"><code>{step.command}</code><i class="caret" /></span>}
             {step.keys && <Chord keys={step.keys} />}

@@ -6,6 +6,7 @@
  */
 import herdrLogo from '../../icons/herdr.png'
 import { GROUPS, PRODUCTS } from '../../lib/compare'
+import { tie } from '../../lib/words'
 import Icon from '../Icon.astro'
 
 const LOGO_PX = 56
@@ -44,8 +45,8 @@ const LOGO_PX = 56
               <td role="cell" class={PRODUCTS[i]!.id} data-mark={mark}>
                 <span class="who">{PRODUCTS[i]!.name}</span>
                 <span class="says">
-                  <strong>{mark && <Icon name={mark} />}{value}</strong>
-                  {note && <span class="note">{note}</span>}
+                  <strong>{mark && <Icon name={mark} />}{tie(value)}</strong>
+                  {note && <span class="note">{tie(note)}</span>}
                 </span>
               </td>
             ))}
@@ -146,9 +147,9 @@ const LOGO_PX = 56
   .who {
     display: none;
   }
-  /* pTTY is one column of surface from the head to the last row. */
+  /* pTTY is one column from the head to the last row, in a quiet tint of its own blue. */
   .ptty {
-    background: var(--surface);
+    background: var(--here-tint);
   }
 
   @media (min-width: 43.75rem) {
@@ -168,9 +169,9 @@ const LOGO_PX = 56
     tbody:last-child tr:last-child .ptty {
       border-radius: 0 0 var(--radius) var(--radius);
     }
-    /* The surface does not stop at the name of a group. */
+    /* The tint does not stop at the name of a group. */
     .group th {
-      background: linear-gradient(var(--surface), var(--surface)) calc(200% / 3) 0 / 25% 100% no-repeat;
+      background: linear-gradient(var(--here-tint), var(--here-tint)) calc(200% / 3) 0 / 25% 100% no-repeat;
     }
   }
   /* A phone: the row is a heading, and the three products stand under it. */
