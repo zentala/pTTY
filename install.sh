@@ -105,7 +105,7 @@ if [ "$DRY_RUN" -eq 1 ]; then
     echo "  2. Create directories:             $INSTALL_DIR, $BIN_DIR"
     echo "  3. Copy scripts:                   src/* → $INSTALL_DIR/, and ask whether your terminal shows icons"
     echo "  4. Install tmux.conf:              $INSTALL_DIR/tmux.conf → ~/.tmux.conf (your own is kept)"
-    echo "  5. Add PATH + safe-exit hooks to:  ~/.bashrc, ~/.zshrc, ~/.zshenv"
+    echo "  5. Add PATH + safe-exit hooks to:  ~/.bashrc, ~/.zshrc, ~/.zshenv; ~/.profile when it skips ~/.bashrc"
     echo "  6. Install systemd user service:   ~/.config/systemd/user/tmux-console.service"
     echo "  7. Enable user lingering:          loginctl enable-linger \$USER, with sudo if it must be"
     echo "  8. Enable + start service:         systemctl --user enable --now tmux-console.service"
@@ -406,6 +406,7 @@ if [ -f "$HOME/.zshrc" ] || [[ "${SHELL:-}" == */zsh ]]; then
     add_to_rc_file "$HOME/.zshrc" bottom "$PTTY_RC_BLOCK"
 fi
 [ ! -f "$HOME/.bashrc" ] || add_to_rc_file "$HOME/.bashrc" bottom "$PTTY_RC_BLOCK"
+add_shell_block
 
 # Uninstalled and installed again: the setting is still there, the lines are not.
 ! is_on login || add_login_block || true
@@ -539,36 +540,36 @@ if [ "$ENDS_AT_LOGOUT" -eq 1 ]; then
     echo -e "   To keep them, run this first: sudo loginctl enable-linger $(id -un)${NC}"
     echo ""
 fi
-if [ "$UPDATE_MODE" -eq 1 ]; then
-    echo -e "${GREEN}✅ Update complete — pTTY v$PTTY_VERSION${NC}"
-else
-    echo -e "${GREEN}✅ Installation complete!${NC}"
-fi
-echo ""
-echo -e "${BLUE}🔥 Function Keys (from within tmux):${NC}"
-echo -e "   ${YELLOW}Ctrl+F1-F10${NC} Jump to console 1-10"
-echo -e "               A dark tab is an asleep console: press its key and it starts"
-echo -e "   ${YELLOW}Ctrl+F11${NC}    Open manager menu"
-echo -e "   ${YELLOW}Ctrl+F12${NC}    Show keyboard help"
-echo ""
-echo -e "${BLUE}🔧 Commands:${NC}"
-echo -e "   ${YELLOW}ptty help${NC}            Read, send and wait from a shell or over ssh"
-echo -e "   ${YELLOW}ptty doctor${NC}          Check the installation"
-echo -e "   ${YELLOW}ptty update${NC}          Install a new version"
-echo -e "   ${YELLOW}ptty uninstall --yes${NC} Remove pTTY"
-echo ""
 if [ -d "$HOME/.vps/sessions" ]; then
     echo -e "${YELLOW}~/.vps/sessions belongs to an old version and is not used any more.${NC}"
     echo -e "${YELLOW}Look inside, and delete it when you need nothing from it.${NC}"
     echo ""
 fi
-echo -e "${BLUE}🌐 Connect from your computer:${NC}"
+
+closing_row() { printf "   ${YELLOW}%-24s${NC} %s\n" "$1" "$2"; }
+if [ "$UPDATE_MODE" -eq 1 ]; then
+    echo -e "${GREEN}✅ Update complete — pTTY v$PTTY_VERSION${NC}"
+    echo ""
+    exit 0
+fi
+# The next step comes first: whoever tries pTTY reads the top line and goes.
+echo -e "${GREEN}✅ pTTY is installed. Now connect from your computer:${NC}"
+echo ""
 echo -e "   ${YELLOW}ssh -t ${USER:-$(id -un)}@$(uname -n) ptty${NC}"
-echo "   To make a plain ssh enough, run this here on the server:"
-echo -e "   ${YELLOW}$PTTY_COMMAND set login on${NC}"
+echo ""
+echo "   If you reach this server by another name or address, use that one."
+echo ""
+echo -e "${BLUE}Inside${NC}"
+closing_row "Ctrl+F1 to Ctrl+F10" "open a console; a dark one starts"
+closing_row "Ctrl+F12" "shows every key"
+echo ""
+echo -e "${BLUE}Later, here on the server${NC}"
+closing_row "$PTTY_COMMAND set login on" "a plain ssh is enough to connect"
+closing_row "$PTTY_COMMAND doctor" "checks the installation"
+closing_row "$PTTY_COMMAND uninstall --yes" "removes pTTY"
 echo ""
 if [ "$PTTY_COMMAND" != ptty ]; then
-    echo "This shell does not know the command ptty yet. Open a new one, or write ~/bin/ptty."
+    echo "In a new shell ptty alone is enough, without ~/bin/."
     echo ""
 fi
 exit 0

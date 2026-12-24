@@ -80,6 +80,16 @@ test_after_upgrades_from_v0_2_1() {
     same_as_before
 }
 
+test_the_line_that_keeps_exit_safe_goes_too() {
+    user_home
+    echo 'export EDITOR=vi' > "$HOME/.bash_profile"
+    snapshot > "$WORK/before"
+    install "$SRC"
+    grep -q '^# >>> pTTY shell >>>$' "$HOME/.bash_profile" || fail "no line in .bash_profile"
+    uninstall
+    same_as_before
+}
+
 test_changes_to_the_ptty_config_are_kept() {
     user_home
     install "$SRC"

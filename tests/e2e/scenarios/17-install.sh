@@ -115,6 +115,39 @@ test_exit_keeps_the_console_in_zsh_without_a_zshrc() {
     [ "$(tmux display-message -p -t =console-1: '#{pane_pid}')" = "$pid" ] || fail "exit ended the console"
 }
 
+# Consoles start login shells, and those do not read .bashrc by themselves.
+exit_keeps_the_console_in_bash() {
+    local pid; pid=$(tmux display-message -p -t =console-1: '#{pane_pid}')
+    attach a 120x30 1
+    run_here exit
+    expect "exit leaves the console" not attached
+    [ "$(tmux display-message -p -t =console-1: '#{pane_pid}')" = "$pid" ] || fail "exit ended the console"
+}
+
+test_exit_keeps_the_console_in_bash_without_a_login_file() {
+    INNER=default
+    rm -f "$HOME/.bash_profile" "$HOME/.bash_login" "$HOME/.profile"
+    install "$SRC"
+    exit_keeps_the_console_in_bash
+}
+
+test_exit_keeps_the_console_when_the_login_file_skips_bashrc() {
+    INNER=default
+    echo 'export EDITOR=vi' > "$HOME/.bash_profile"
+    install "$SRC"
+    exit_keeps_the_console_in_bash
+    bash "$HOME/.tmux-persistent-console/ptty" set login on > /dev/null || fail "login on"
+    bash "$HOME/.tmux-persistent-console/ptty" set login off > /dev/null || fail "login off"
+    grep -q '^# >>> pTTY shell >>>$' "$HOME/.bash_profile" || fail "login off took the line that keeps exit safe"
+    sh -c '. "$HOME/.bash_profile"' || fail "sh cannot read it"
+}
+
+test_a_login_file_that_reads_bashrc_stays_as_it_is() {
+    echo '. ~/.bashrc' > "$HOME/.bash_profile"
+    install "$SRC"
+    [ "$(cat "$HOME/.bash_profile")" = '. ~/.bashrc' ] || fail "it changed: $(cat "$HOME/.bash_profile")"
+}
+
 # The shell that ran the installer has the old PATH.
 test_the_closing_lines_name_a_command_that_works() {
     install "$SRC"
