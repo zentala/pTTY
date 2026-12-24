@@ -10,12 +10,20 @@ import Words from '../components/Words.astro'
 import Page from '../layouts/Page.astro'
 import { INSTALL, REPO } from '../lib/links'
 
-const title = 'pTTY: SSH drops, your programs keep running'
+const title = 'pTTY: persistent SSH terminals, your programs keep running'
 const description =
-  'pTTY gives your server ten persistent terminals, on Ctrl+F1 to Ctrl+F10. Lose the SSH connection and every program keeps running; connect again and carry on.'
+  'Use pTTY in place of plain SSH. The connection drops, your programs keep running in ten terminals on the server. It is tmux, set up for you.'
+/** The name a search engine shows for the site. */
+const SITE = {
+  '@context': 'https://schema.org',
+  '@type': 'WebSite',
+  name: 'pTTY',
+  alternateName: ['pTTY persistent terminal', 'ptty.labs.zentala.agency'],
+  url: new URL('/', Astro.site).href,
+}
 ---
 
-<Page title={title} description={description}>
+<Page title={title} description={description} data={SITE}>
   <section class="hero wide">
     <h1><span>SSH drops.</span> <span>Your programs keep running.</span></h1>
     <div class="pitch">
@@ -34,7 +42,7 @@ const description =
     <div class="get">
       <Command text={INSTALL} label="Install command, run it on the server" />
       <Button href={REPO} icon="star" data-star>Star on GitHub</Button>
-      <p class="small soft">On your Linux server. <a href="/install/">All steps</a></p>
+      <p class="small soft">For Linux servers. <a href="/install/">All steps</a></p>
     </div>
     <h2 class="hidden">pTTY in five steps</h2>
     <Demo />

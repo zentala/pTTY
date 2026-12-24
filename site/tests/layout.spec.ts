@@ -117,7 +117,7 @@ for (const width of WIDTHS) {
       test(`${path}: the install command is one line, or breaks between its parts`, async ({ page }) => {
         await calm(page, path)
         const lines = await visualLines(page, '.command pre >> nth=0')
-        expect(lines.join(' ').replaceAll('/ ', '/')).toBe('curl -sSL https://raw.githubusercontent.com/zentala/pTTY/main/install.sh | bash')
+        expect(lines.join(' ').replaceAll('/ ', '/')).toBe('curl -fsSL https://raw.githubusercontent.com/zentala/pTTY/main/install.sh | bash')
         if (width >= ONE_LINE_FROM) expect(lines).toHaveLength(1)
         for (const line of lines) expect(line).not.toMatch(/^[/|]?$/)
         expect(lines.at(-1)).toMatch(/bash$/)

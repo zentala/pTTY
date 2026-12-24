@@ -1,6 +1,7 @@
 import { defineConfig } from '@playwright/test'
 
-const PORT = 4352
+/** Two halves of the suite can run side by side: `PORT=4362 npx playwright test --shard=2/2 --output=test-results-2`. */
+const PORT = Number(process.env.PORT ?? 4352)
 const SIZES = { phone: { width: 390, height: 844 }, desktop: { width: 1280, height: 800 } }
 const THEMES = ['light', 'dark'] as const
 

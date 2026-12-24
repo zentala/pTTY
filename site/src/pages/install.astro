@@ -12,7 +12,7 @@ import Next from '../components/Next.astro'
 import Page from '../layouts/Page.astro'
 import { AGENT_INSTALL, CONNECT, doc, INSTALL, UPDATE, UPDATE_BY_INSTALLER } from '../lib/links'
 
-const title = 'Install pTTY: one command on the server'
+const title = 'Install pTTY on a Linux server with one command'
 /* SOURCE: `ptty set` with no argument, and src/lib/config.sh. */
 const SETTINGS = [
   { command: 'ptty set', text: 'Shows every setting.' },
@@ -22,7 +22,7 @@ const SETTINGS = [
   { command: 'ptty set updates off', text: 'pTTY stops looking for new versions by itself.' },
 ]
 const description =
-  'Install pTTY on a Linux server with one command, connect with ssh -t server ptty, and change settings with ptty set. Update with ptty update. How to check and remove it.'
+  'One command installs pTTY on a Linux server. Your computer needs only SSH. What it asks for, how to connect, how to update it and how to remove it.'
 ---
 
 <Page title={title} description={description}>
@@ -37,6 +37,8 @@ const description =
           It needs Linux with Bash, and adds tmux and fzf when they are missing, which may ask for sudo. A tmux you already have
           must be 3.2 or newer.
         </p>
+        {/* SOURCE: install.sh: a running tmux with sessions of the user's own is not reloaded. */}
+        <p>If you already work in tmux there, your sessions stay as they are. The installer tells you how to add the pTTY keys to them.</p>
         <p class="small">To see first what it would do, clone the repository and run <code>bash install.sh --dry-run</code>.</p>
         <AgentLine nested icon="agents" title="Or let your agent do it" text={AGENT_INSTALL} label="Line that makes your agent install pTTY">
           {/* SOURCE: docs/install-for-agents.md, steps 2 and 5, and "Tell the person". */}

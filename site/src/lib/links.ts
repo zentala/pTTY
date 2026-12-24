@@ -3,7 +3,7 @@ import type { IconName } from './icons'
 export const REPO = 'https://github.com/zentala/pTTY'
 export const doc = (path: string) => `${REPO}/blob/main/${path}`
 export const raw = (path: string) => `https://raw.githubusercontent.com/zentala/pTTY/main/${path}`
-export const INSTALL = `curl -sSL ${raw('install.sh')} | bash`
+export const INSTALL = `curl -fsSL ${raw('install.sh')} | bash`
 export const UPDATE = 'ptty update'
 /** For an installation from before `ptty update` existed. */
 export const UPDATE_BY_INSTALLER = `${INSTALL} -s -- --update`

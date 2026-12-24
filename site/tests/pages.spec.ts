@@ -168,3 +168,15 @@ test('a number never leaves its word, a flag never leaves its command', async ({
     expect(loose, path).toEqual([])
   }
 })
+
+test('search engines get the name of the site, a PNG icon, and no address of a missing page', async ({ page, request }) => {
+  await page.goto('/')
+  const data = JSON.parse((await page.locator('script[type="application/ld+json"]').textContent())!)
+  expect(data).toMatchObject({ '@type': 'WebSite', name: 'pTTY' })
+  expect(data.url).toBe(await page.locator('link[rel=canonical]').getAttribute('href'))
+  const icon = await request.get((await page.locator('link[rel=icon][type="image/png"]').getAttribute('href'))!)
+  expect(icon.headers()['content-type']).toBe('image/png')
+  await page.goto('/404.html')
+  await expect(page.locator('meta[name=robots]')).toHaveAttribute('content', 'noindex')
+  await expect(page.locator('link[rel=canonical]')).toHaveCount(0)
+})
