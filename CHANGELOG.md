@@ -9,6 +9,7 @@ versioning is [SemVer](https://semver.org/).
 ### Fixed
 - Help (F12) on a screen too small for it, such as a phone: Esc and a tap close it, and a
   finger or the wheel scrolls it. It does not need `less` any more.
+- `console-help`: Ctrl+C gives the cursor and the mouse back to the shell.
 - `ptty wait --for text` reads a console again only after it has printed something. Before,
   one with a long history kept a processor busy while nothing happened.
 

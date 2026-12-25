@@ -67,6 +67,21 @@ test_56x30_the_wheel_scrolls_and_a_click_closes() {
     expect "a click returns to the console" back_in_the_console
 }
 
+cursor_and_mouse_are_back() { [ "$(pane_info 1 '#{cursor_flag}#{mouse_any_flag}')" = 10 ]; }
+cursor_is_hidden() { [ "$(pane_info 1 '#{cursor_flag}')" = 0 ]; }
+
+test_ctrl_c_in_console_help_gives_the_cursor_back() {
+    local size
+    for size in 80x24 56x30; do
+        start_ptty "$size"
+        run_here "bash $SRC/src/help-reference.sh"
+        expect "$size: the help waits for a key" cursor_is_hidden
+        send_bytes '\003'
+        expect "$size: the cursor and the mouse are back" cursor_and_mouse_are_back
+        stop_all
+    done
+}
+
 test_40_columns_break_no_word() {
     open_help 40x50 "$LAST_LINE"
     local line

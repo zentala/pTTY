@@ -87,8 +87,13 @@ render() {
     printf ' %spTTY v%s%s%s%sgithub.com/zentala/pTTY%s' "$DIM" "$VERSION" "$sep" "$note" "$sep" "$OFF"
 }
 
-# Mouse tracking makes a click and the wheel arrive as input.
-take_input() { printf '\033[?25l\033[?1000h\033[?1006h'; }
+# Mouse tracking makes a click and the wheel arrive as input. Ctrl+C in
+# console-help must give the cursor and the mouse back too.
+take_input() {
+    trap give_back_input EXIT
+    trap 'exit 130' INT
+    printf '\033[?25l\033[?1000h\033[?1006h'
+}
 give_back_input() {
     # The rest of a click or an arrow key would land in the shell (console-help).
     while read -rsn1 -t 0.02; do :; done
@@ -136,14 +141,11 @@ COLS=$(tput cols)
 page=$(render)
 check_in_background 2> /dev/null
 clear
+take_input
 if [ "$(wc -l <<< "$page")" -gt "$(tput lines)" ]; then
-    take_input
     scroll_page
-    give_back_input
     clear
 else
     printf '%s' "$page"
-    take_input
     read_key
-    give_back_input
 fi
