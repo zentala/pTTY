@@ -1,5 +1,6 @@
 #!/bin/bash
-# Help (F12): one screen, no scrolling at 80x24, closes with any key.
+# Help (F12): one screen, no scrolling at 80x24, closes with any key. On a screen
+# too small for it the arrows and the wheel scroll, and any other key closes.
 # Runs inside a popup opened by popup.sh.
 
 VERSION="0.3.0"  # `ptty version` prints it too; only scripts/release.sh changes it
@@ -86,13 +87,49 @@ render() {
     printf ' %spTTY v%s%s%s%sgithub.com/zentala/pTTY%s' "$DIM" "$VERSION" "$sep" "$note" "$sep" "$OFF"
 }
 
-# Any key or click closes. Mouse tracking makes a click arrive as input.
-wait_for_input() {
-    printf '\033[?25l\033[?1000h\033[?1006h'
-    read -rsn1
+# Mouse tracking makes a click and the wheel arrive as input.
+take_input() { printf '\033[?25l\033[?1000h\033[?1006h'; }
+give_back_input() {
     # The rest of a click or an arrow key would land in the shell (console-help).
     while read -rsn1 -t 0.02; do :; done
     printf '\033[?1000l\033[?1006l\033[?25h'
+}
+
+# Sets $key to one key with all its bytes, and leaves the next key for later: a
+# held arrow sends many at once.
+read_key() {
+    local byte
+    IFS= read -rsn1 key || return
+    [ "$key" = $'\033' ] || return 0
+    while IFS= read -rsn1 -t 0.02 byte; do
+        key+="$byte"
+        [[ "$key" =~ ^.(\[[0-9\;\<]*[^0-9\;\<\[]|O.|[^O\[])$ ]] && break
+    done
+    return 0
+}
+
+# Not less: there Esc does not close, and a finger on a phone does not scroll.
+scroll_page() {
+    local lines rows last top=0
+    mapfile -t lines <<< "$page"
+    while true; do
+        rows=$(($(tput lines) - 1))
+        last=$((${#lines[@]} > rows ? ${#lines[@]} - rows : 0))
+        top=$((top > last ? last : top < 0 ? 0 : top))
+        printf '\033[H'
+        printf '%s\033[K\n' "${lines[@]:top:rows}"
+        printf ' %sarrows scroll, other keys close%s\033[J' "$DIM" "$OFF"
+        read_key || return
+        case "$key" in
+            $'\033[A' | $'\033OA') top=$((top - 1)) ;;
+            $'\033[B' | $'\033OB') top=$((top + 1)) ;;
+            $'\033[<64;'*)   top=$((top - 3)) ;; # the wheel
+            $'\033[<65;'*)   top=$((top + 3)) ;;
+            $'\033[5~')      top=$((top - rows)) ;;
+            $'\033[6~')      top=$((top + rows)) ;;
+            *) return ;;
+        esac
+    done
 }
 
 COLS=$(tput cols)
@@ -100,8 +137,13 @@ page=$(render)
 check_in_background 2> /dev/null
 clear
 if [ "$(wc -l <<< "$page")" -gt "$(tput lines)" ]; then
-    less -R -P 'arrows scroll, q closes' <<< "$page"
+    take_input
+    scroll_page
+    give_back_input
+    clear
 else
     printf '%s' "$page"
-    wait_for_input
+    take_input
+    read_key
+    give_back_input
 fi

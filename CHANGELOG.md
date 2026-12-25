@@ -4,6 +4,14 @@ All notable changes to **pTTY** are documented in this file.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versioning is [SemVer](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+- Help (F12) on a screen too small for it, such as a phone: Esc and a tap close it, and a
+  finger or the wheel scrolls it. It does not need `less` any more.
+- `ptty wait --for text` reads a console again only after it has printed something. Before,
+  one with a long history kept a processor busy while nothing happened.
+
 ## [0.3.0] — 2026-12-24
 
 ### Added
