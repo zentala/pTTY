@@ -126,6 +126,13 @@ ptty send 9 'echo READY-0; sleep 2; echo READY-$((40 + 2)); sleep 30'
 assert_eq "wait: text" text "$(ptty wait 9 --for text --match '^READY-[0-9]{2}$' --timeout 10)"
 assert_eq "wait: text printed before the call does not count" 124 \
     "$(code ptty wait 9 --for text --match '^READY-42$' --timeout 1)"
+# A look copies the whole history. Console 9 prints nothing now.
+mkdir -p "$WORK/count"
+printf '#!/bin/bash\n[ "$1" != capture-pane ] || echo look >> "%s/looks"\nexec "%s" "$@"\n' \
+    "$WORK" "$(command -v tmux)" > "$WORK/count/tmux"
+chmod +x "$WORK/count/tmux"
+(PATH="$WORK/count:$PATH"; code ptty wait 9 --for text --match never --timeout 3 > /dev/null)
+assert_eq "wait: text does not read a silent console again and again" 2 "$(wc -l < "$WORK/looks" | tr -d ' ')"
 assert_eq "wait: timeout" 124 "$(code ptty wait 9 --timeout 1)"
 assert_eq "timeout says what to do" yes "$(grep -q 'ptty read 9' "$ERR" && echo yes)"
 

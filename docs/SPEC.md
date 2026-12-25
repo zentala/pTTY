@@ -76,8 +76,8 @@ The [README](../README.md#usage) lists the keys. Rules behind them:
 
 ## Help (`Ctrl+F12`)
 
-One page. Any key closes it. When the screen is too small for it, the arrows scroll
-and `q` closes it. `console-help` shows the same page in any shell.
+One page. Any key closes it. When the screen is too small for it, the arrows, Page Up,
+Page Down and the wheel scroll, and any other key closes it. `console-help` shows the same page in any shell.
 
 ## Reset
 

@@ -106,6 +106,14 @@ test('titles and descriptions differ, and the sitemap lists every page', async (
   expect(await (await request.get('/robots.txt')).text()).toContain('/sitemap.xml')
 })
 
+test('Cloudflare is told to leave an example address alone', async ({ request }) => {
+  for (const path of PAGES) {
+    const html = (await (await request.get(path)).text()).replace(/<!--email_off-->.*?<!--\/email_off-->/gs, '')
+    // Cloudflare replaces text that looks like an e-mail address, and readers without JavaScript lose it.
+    expect(html.match(/[\w.-]+@[\w-]+\.[\w.]+/g), path).toBeNull()
+  }
+})
+
 test('the guide for agents is linked by its name in capitals, with what it is', async ({ page }) => {
   await page.goto('/agents/')
   const guide = page.locator('a[href$="/docs/AGENTS.md"]')

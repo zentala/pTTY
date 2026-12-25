@@ -35,15 +35,51 @@ test_a_click_closes_it() {
     expect "a click returns to the console" back_in_the_console
 }
 
-test_56x30_scrolls() {
-    command -v less > /dev/null || skip "less is not installed"
+open_long_help() {
     open_help 56x30 SWITCH
     not sees "$LAST_LINE" || fail "help fits, so this case tests nothing"
+}
+
+test_56x30_scrolls() {
+    open_long_help
     local i
     for i in {1..20}; do key Down; done
     expect "scrolling down reaches the last line" sees "$LAST_LINE"
     type_text q
     expect "q returns to the console" back_in_the_console
+}
+
+test_56x30_esc_closes_it() {
+    open_long_help
+    key Esc
+    expect "Esc returns to the console" back_in_the_console
+}
+
+# A finger on a phone arrives as the wheel, a tap as a click.
+test_56x30_the_wheel_scrolls_and_a_click_closes() {
+    open_long_help
+    local i
+    for i in {1..8}; do send_bytes '\033[<65;20;10M'; sleep 0.1; done
+    expect "the wheel reaches the last line" sees "$LAST_LINE"
+    for i in {1..8}; do send_bytes '\033[<64;20;10M'; sleep 0.1; done
+    expect "and the first line again" sees SWITCH
+    click 20 10
+    expect "a click returns to the console" back_in_the_console
+}
+
+cursor_and_mouse_are_back() { [ "$(pane_info 1 '#{cursor_flag}#{mouse_any_flag}')" = 10 ]; }
+cursor_is_hidden() { [ "$(pane_info 1 '#{cursor_flag}')" = 0 ]; }
+
+test_ctrl_c_in_console_help_gives_the_cursor_back() {
+    local size
+    for size in 80x24 56x30; do
+        start_ptty "$size"
+        run_here "bash $SRC/src/help-reference.sh"
+        expect "$size: the help waits for a key" cursor_is_hidden
+        send_bytes '\003'
+        expect "$size: the cursor and the mouse are back" cursor_and_mouse_are_back
+        stop_all
+    done
 }
 
 test_40_columns_break_no_word() {

@@ -34,7 +34,7 @@ forget_answered() {
 
 # Polls until one of the conditions holds and prints its name.
 wait_until() { # <conditions> <timeout> <quiet seconds> <regex>
-    local alerts bells active cmd answered start_bells="" start_text="" idle_polls=0 start=$SECONDS
+    local alerts bells active cmd answered start_bells="" start_text="" looked=0 idle_polls=0 start=$SECONDS
     case " $1 " in *" text "*) start_text=$(capture_text) ;; esac
     while true; do
         require_awake
@@ -53,7 +53,11 @@ wait_until() { # <conditions> <timeout> <quiet seconds> <regex>
         case " $1 " in
             *" idle "*)  [ "$idle_polls" -ge 2 ] && { forget_answered; echo idle; return; } ;;
             *" quiet "*) [ $(($(date +%s) - active)) -gt "$3" ] && { echo quiet; return; } ;;
-            *" text "*)  text_appeared "$start_text" "$4" && { echo text; return; } ;;
+            # A look reads the whole history, so it needs output since the last one.
+            *" text "*)  if [ "$active" -ge "$looked" ]; then
+                             looked=$(date +%s)
+                             text_appeared "$start_text" "$4" && { echo text; return; }
+                         fi ;;
         esac
         [ $((SECONDS - start)) -le "$2" ] ||
             die 124 "nothing after $2 s in $SESSION. Look at it with: ptty read $(short_name)"
