@@ -10,7 +10,7 @@ set -e
 umask 022
 trap 'echo "[pTTY] Install failed at line $LINENO. pTTY may be half installed: fix the error above, then run the installer again." >&2' ERR
 
-PTTY_VERSION="0.3.0"
+PTTY_VERSION="0.3.1"
 MIN_TMUX_VERSION="3.2"
 
 # Remote files are pinned to a tagged release by default (integrity-verified
@@ -22,7 +22,7 @@ PTTY_REF="${PTTY_REF:-v$PTTY_VERSION}"
 # sha256 of the SHA256SUMS manifest at $PTTY_REF, generated with
 # tools/gen-sha256sums.sh. Every remote-downloaded file is verified against
 # entries in that manifest before it is made executable.
-MANIFEST_SHA256="b4d4a6a94fcab7d88b461a51d53764274287d260089c67eb87dcbb76ac0de61d"
+MANIFEST_SHA256="6d55a5f3f9e1f5e20b9b060f4ddeb0083aaeed05f7db9c04c14eada73f05ac7a"
 
 # Colors for output
 RED='\033[0;31m'
