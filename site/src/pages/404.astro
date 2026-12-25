@@ -7,6 +7,12 @@ import Page from '../layouts/Page.astro'
 
 <Page title="pTTY: no such page" description="This address holds nothing." noindex>
   <Intro title="This console is asleep">There is no page at this address.</Intro>
-  <p class="wide"><a class="button" href="/"><Icon name="logo" />Open the first page</a></p>
+  <p class="wide back"><a class="button" href="/"><Icon name="logo" />Open the first page</a></p>
   <Next />
 </Page>
+
+<style>
+  .back {
+    padding-bottom: var(--section);
+  }
+</style>
