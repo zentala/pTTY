@@ -47,7 +47,7 @@ for (const path of PAGES) {
       await expect(page.locator('h1')).toHaveCount(1)
       await expect(page.locator('body > header nav a')).toHaveCount(PAGES.length - 1)
       await expect(page.locator('body > header [data-star]')).toBeVisible()
-      await expect(page.locator('body > footer')).toContainText('No cookies, no tracking')
+      await expect(page.locator('body > footer')).toContainText('No cookies. Cloudflare counts visits, not people')
       const current = page.locator('body > header [aria-current="page"]')
       await expect(current).toHaveCount(1)
       await expect(current).toHaveAttribute('href', path)

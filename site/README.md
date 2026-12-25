@@ -107,7 +107,8 @@ meaning one picture. Sources and licences: [src/icons/README.md](src/icons/READM
 
 ## Rules
 
-- No tracking, no cookies, no request to another host. A test checks this.
+- No cookies, and the build asks no other host. A test checks this. On the public address
+  Cloudflare adds its Web Analytics script, which sets no cookie and follows nobody.
 - Every page reads without JavaScript. Only the keys, the demo, the copy buttons
   and the colour switch need it.
 - Light, dark or the system's colours: the switch in the header keeps the choice
