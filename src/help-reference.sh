@@ -3,7 +3,7 @@
 # too small for it the arrows and the wheel scroll, and any other key closes.
 # Runs inside a popup opened by popup.sh.
 
-VERSION="0.3.1"  # `ptty version` prints it too; only scripts/release.sh changes it
+VERSION="0.3.0"  # `ptty version` prints it too; only scripts/release.sh changes it
 
 # Without a UTF-8 locale bash counts the bytes of an arrow, and the columns shift.
 case "${LC_ALL:-${LC_CTYPE:-${LANG:-}}}" in

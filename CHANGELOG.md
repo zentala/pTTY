@@ -4,7 +4,7 @@ All notable changes to **pTTY** are documented in this file.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versioning is [SemVer](https://semver.org/).
 
-## [0.3.1] — 2026-12-25
+## [Unreleased]
 
 ### Fixed
 - Help (F12) on a screen too small for it, such as a phone: Esc and a tap close it, and a
